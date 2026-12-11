@@ -1,7 +1,11 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {game,memoryStore,roomSchema,roomMigration,presenceSchema,sqlRoomStore} from './server.mjs';
+import {game,memoryStore,roomSchema,roomMigration,presenceSchema,sqlRoomStore,ROOM_IDLE_MS} from './server.mjs';
 const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
+const expireRooms=()=>store.expire(Date.now()-ROOM_IDLE_MS);
+await expireRooms();
+const cleanup=setInterval(()=>expireRooms().catch(error=>console.error('Room cleanup failed:',error.message)),1000);
+cleanup.unref();
 async function persistentStore(path) {
   const {DatabaseSync}=await import('node:sqlite');
   const db=new DatabaseSync(path);

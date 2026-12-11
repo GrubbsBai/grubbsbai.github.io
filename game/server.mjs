@@ -32,7 +32,7 @@ const WORDS = [
   '机器人浇花', '宇航员吃面条', '外星人坐公交', '海盗找宝藏', '猴子戴墨镜', '雪人打伞', '恐龙刷牙', '青蛙打鼓',
   '踩到香蕉皮', '在雨里骑车', '鞋带打结', '生日吹蜡烛', '工位上打瞌睡', '行李箱塞不下', '用筷子夹冰块', '骑扫帚送外卖'
 ];
-const TTL = 45 * 60_000;
+export const ROOM_IDLE_MS = 30_000;
 const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
 const ONLINE_MS = 15_000;
@@ -124,7 +124,7 @@ export async function game(request, store, origin) {
     assert(cmd && typeof cmd.action==='string','请求无效');
   } catch { return reply({error:'请求无效或过大'},400); }
   const {action}=cmd;
-  if(action==='rooms') return reply({rooms:await store.list(Date.now()-TTL),limit:MAX_ROOMS});
+  if(action==='rooms') return reply({rooms:await store.list(Date.now()-ROOM_IDLE_MS),limit:MAX_ROOMS});
   if(action==='create') {
     try {
       const password=clean(cmd.password,64);
@@ -138,7 +138,7 @@ export async function game(request, store, origin) {
       const digest=await hash(password,salt);
       for(let attempt=0;attempt<8;attempt++) {
         const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,settings:{seconds,rounds},players:[{token,name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
-        const cutoff=room.touched-TTL;
+        const cutoff=room.touched-ROOM_IDLE_MS;
         if(await store.create(room,cutoff)) return reply({room:await playerView(store,room,0),token});
         assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
       }
@@ -148,7 +148,7 @@ export async function game(request, store, origin) {
   const code=clean(cmd.code,8).toUpperCase();
   const session=typeof cmd.token==='string'&&/^[a-f0-9-]{36}$/.test(cmd.token)?cmd.token:null;
   for(let attempt=0;attempt<8;attempt++) {
-    const record=await store.read(code,session,Date.now()-TTL);
+    const record=await store.read(code,session,Date.now()-ROOM_IDLE_MS);
     const room=record?.state;
     let seat, token;
     try {
@@ -188,7 +188,10 @@ export async function game(request, store, origin) {
           assert(seat!==room.host && room.phase==='lobby','本局已经开始，可刷新页面重新连接');
           room.players.splice(seat,1);
           room.touched=Date.now();
-          if(await store.write(record,room)) return reply({closed:true});
+          if(await store.write(record,room)) {
+            await store.removePresence(room.salt,session);
+            return reply({closed:true});
+          }
           continue;
         }
         if(action==='name') {
@@ -257,17 +260,25 @@ export async function game(request, store, origin) {
 export function memoryStore() {
   const rooms=new Map();
   const presence=new Map();
-  const current=cutoff=>[...rooms.values()].filter(r=>r.state.touched>cutoff);
+  const isActive=(state,cutoff)=>state.touched>cutoff||
+    state.players.some(p=>(presence.get(state.salt)?.get(p.token)??0)>cutoff);
+  const current=cutoff=>[...rooms.values()].filter(r=>isActive(r.state,cutoff));
+  async function expire(cutoff) {
+    for(const [code,{state}] of rooms) {
+      if(!isActive(state,cutoff)) {rooms.delete(code);presence.delete(state.salt);}
+    }
+  }
   return {
+    expire,
     list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
     create:async(state,cutoff)=>{
-      for(const [code,{state:s}] of rooms) if(s.touched<=cutoff) {rooms.delete(code);presence.delete(s.salt);}
+      await expire(cutoff);
       if(rooms.has(state.code)||rooms.size>=MAX_ROOMS) return false;
       rooms.set(state.code,{version:0,state:structuredClone(state)});return true;
     },
     read:async(code,token,cutoff)=>{
       const found=code?rooms.get(code):current(cutoff).find(r=>token&&r.state.players.some(p=>p.token===token));
-      return found&&found.state.touched>cutoff?structuredClone(found):null;
+      return found&&isActive(found.state,cutoff)?structuredClone(found):null;
     },
     write:async({version,state},next)=>{
       const existing=rooms.get(state.code);
@@ -277,10 +288,12 @@ export function memoryStore() {
       return true;
     },
     markPresent:async(code,salt,token,now)=>{
-      if(rooms.get(code)?.state.salt!==salt) return;
+      const state=rooms.get(code)?.state;
+      if(state?.salt!==salt||!state.players.some(p=>p.token===token)||!isActive(state,now-ROOM_IDLE_MS)) return;
       if(!presence.has(salt)) presence.set(salt,new Map());
       presence.get(salt).set(token,now);
     },
+    removePresence:async(salt,token)=>{presence.get(salt)?.delete(token);},
     online:async(salt,cutoff)=>[...(presence.get(salt)??[])].filter(([,seen])=>seen>cutoff).map(([token])=>token)
   };
 }
@@ -295,35 +308,45 @@ export const roomMigration=`INSERT OR IGNORE INTO game_rooms
 export const presenceSchema=`CREATE TABLE IF NOT EXISTS game_presence (
   salt TEXT NOT NULL, token TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY(salt,token)
 )`;
+const activeRoom=`(game_rooms.touched>? OR EXISTS (
+  SELECT 1 FROM game_presence WHERE game_presence.salt=game_rooms.salt AND seen>?
+))`;
 export const roomSql={
-  list:'SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE touched>? ORDER BY touched DESC, code',
-  read:'SELECT version,state FROM game_rooms WHERE code=? AND touched>?',
-  legacyRead:"SELECT version,state FROM game_rooms WHERE touched>? AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)",
-  prune:'DELETE FROM game_rooms WHERE touched<=?',
-  create:'INSERT OR IGNORE INTO game_rooms SELECT ?,?,0,?,?,?,?,? WHERE (SELECT COUNT(*) FROM game_rooms WHERE touched>?) < ?',
+  list:`SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE ${activeRoom} ORDER BY touched DESC, code`,
+  read:`SELECT version,state FROM game_rooms WHERE code=? AND ${activeRoom}`,
+  legacyRead:`SELECT version,state FROM game_rooms WHERE ${activeRoom} AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)`,
+  prune:`DELETE FROM game_rooms WHERE NOT ${activeRoom}`,
+  create:`INSERT OR IGNORE INTO game_rooms SELECT ?,?,0,?,?,?,?,? WHERE (SELECT COUNT(*) FROM game_rooms WHERE ${activeRoom}) < ?`,
   update:'UPDATE game_rooms SET version=version+1,touched=?,mode=?,phase=?,player_count=?,state=? WHERE code=? AND salt=? AND version=?',
   remove:'DELETE FROM game_rooms WHERE code=? AND salt=? AND version=?',
-  presence:`INSERT INTO game_presence SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM game_rooms WHERE code=? AND salt=?)
-    ON CONFLICT(salt,token) DO UPDATE SET seen=excluded.seen WHERE game_presence.seen<=excluded.seen-4000`,
+  presence:`INSERT INTO game_presence SELECT ?,?,? WHERE EXISTS(
+      SELECT 1 FROM game_rooms WHERE code=? AND salt=? AND ${activeRoom}
+      AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)
+    ) ON CONFLICT(salt,token) DO UPDATE SET seen=MAX(game_presence.seen,excluded.seen)`,
   online:'SELECT token FROM game_presence WHERE salt=? AND seen>?',
   prunePresence:'DELETE FROM game_presence WHERE seen<=?',
-  removePresence:'DELETE FROM game_presence WHERE salt=?'
+  removePresence:'DELETE FROM game_presence WHERE salt=?',
+  removePlayerPresence:'DELETE FROM game_presence WHERE salt=? AND token=?'
 };
 export function sqlRoomStore(run) {
   const fields=s=>[s.touched,s.mode,s.phase,s.players.length,JSON.stringify(s)];
+  async function expire(cutoff) {
+    await run('run',roomSql.prune,cutoff,cutoff);
+    await run('run',roomSql.prunePresence,cutoff);
+  }
   return {
+    expire,
     async list(cutoff){
-      const rows=await run('all',roomSql.list,cutoff);
+      const rows=await run('all',roomSql.list,cutoff,cutoff);
       return rows.map(row=>({...row,maxPlayers:MAX_PLAYERS}));
     },
     async read(code,token,cutoff){
-      const row=code?await run('get',roomSql.read,code,cutoff):token?await run('get',roomSql.legacyRead,cutoff,token):null;
+      const row=code?await run('get',roomSql.read,code,cutoff,cutoff):token?await run('get',roomSql.legacyRead,cutoff,cutoff,token):null;
       return row?{version:row.version,state:JSON.parse(row.state)}:null;
     },
     async create(s,cutoff){
-      await run('run',roomSql.prune,cutoff);
-      await run('run',roomSql.prunePresence,cutoff);
-      return (await run('run',roomSql.create,s.code,s.salt,...fields(s),cutoff,MAX_ROOMS))===1;
+      await expire(cutoff);
+      return (await run('run',roomSql.create,s.code,s.salt,...fields(s),cutoff,cutoff,MAX_ROOMS))===1;
     },
     async write({version,state},next){
       const key=[state.code,state.salt,version];
@@ -331,7 +354,11 @@ export function sqlRoomStore(run) {
       if((await run('run',roomSql.remove,...key))!==1) return false;
       await run('run',roomSql.removePresence,state.salt);return true;
     },
-    async markPresent(code,salt,token,now){await run('run',roomSql.presence,salt,token,now,code,salt);},
+    async markPresent(code,salt,token,now){
+      const cutoff=now-ROOM_IDLE_MS;
+      await run('run',roomSql.presence,salt,token,now,code,salt,cutoff,cutoff,token);
+    },
+    async removePresence(salt,token){await run('run',roomSql.removePlayerPresence,salt,token);},
     async online(salt,cutoff){return (await run('all',roomSql.online,salt,cutoff)).map(row=>row.token);}
   };
 }
