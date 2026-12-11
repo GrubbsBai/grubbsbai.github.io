@@ -261,7 +261,15 @@ function render() {
   draw(ctx,strokes);
   $('board').classList.toggle('editable',writable);
   reveal('studio',!!classic||!done);
-  reveal('tools',writable);reveal('guess',classic?!classic.isDrawer&&classic.winner===null:task.kind==='guess'&&!done);
+  const guessing=classic?!classic.isDrawer&&classic.winner===null:task.kind==='guess'&&!done;
+  reveal('tools',writable);reveal('guess',guessing);
+  const hint=guessing?(classic?.hint??task?.hint):null;
+  const hintNode=$('word-hint');
+  if(hintNode) {
+    hintNode.hidden=!hint;
+    const hintText=hint?'提示：'+hint.length+' 字 · '+hint.category:'';
+    if(hintNode.textContent!==hintText) hintNode.textContent=hintText;
+  }
   reveal('submit',!classic&&writable);reveal('next',!!classic&&(host||classic.isDrawer));
   $('turn-label').textContent=classic&&classic.winner!==null?'已猜中':done?'已交卷':writable?'绘画回合':'猜词回合';
   const taskText=classic ?

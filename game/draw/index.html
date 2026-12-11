@@ -9,8 +9,8 @@
     if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
   } catch {}
 </script>
-<link rel="stylesheet" href="../style.css?v=7">
-<script type="module" src="../app.js?v=7"></script>
+<link rel="stylesheet" href="../style.css?v=8">
+<script type="module" src="../app.js?v=8"></script>
 </head>
 <body>
 <header class="topbar">
@@ -95,7 +95,7 @@
 <button id="start" class="primary" type="button">开始游戏</button>
 </div>
 <div id="play" class="play" hidden>
-<div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3><span class="countdown" id="countdown" aria-label="剩余时间" role="timer" hidden></span></div>
+<div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3><p id="word-hint" class="word-hint" aria-live="polite" hidden></p><span class="countdown" id="countdown" aria-label="剩余时间" role="timer" hidden></span></div>
 <div class="panel studio" id="studio">
 <div class="editor-bar office-only"><span>绘图画布</span><button type="button" id="grid-toggle" class="secondary" aria-pressed="true">网格</button></div>
 <div id="tools" class="tools" hidden>

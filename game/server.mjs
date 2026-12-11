@@ -1,37 +1,4 @@
-const WORDS = [
-  // 动物
-  '熊猫', '企鹅', '章鱼', '斑马', '猫头鹰', '恐龙', '长颈鹿', '河马',
-  '袋鼠', '树懒', '刺猬', '鳄鱼', '变色龙', '骆驼', '孔雀', '啄木鸟',
-  '海马', '水母', '大象', '蝙蝠', '蜜蜂', '蜗牛', '龙虾', '独角兽',
-  // 食物
-  '冰糖葫芦', '汉堡包', '披萨', '寿司', '荷包蛋', '煎饼果子', '棉花糖', '爆米花',
-  '甜甜圈', '冰淇淋', '生日蛋糕', '火锅', '肉夹馍', '饺子', '粽子', '月饼',
-  '西瓜', '菠萝', '香蕉', '椰子', '鸡腿', '珍珠奶茶', '蛋挞', '辣椒',
-  // 日用品
-  '行李箱', '烤面包机', '电风扇', '闹钟', '洗衣机', '剪刀', '创可贴', '牙刷',
-  '雨伞', '吹风机', '放大镜', '望远镜', '灭火器', '订书机', '保温杯', '台灯',
-  '衣架', '垃圾桶', '体重秤', '沙漏', '温度计', '吸尘器', '自拍杆', '橡皮鸭',
-  // 景物和地点
-  '火山', '雪人', '仙人掌', '摩天轮', '彩虹', '瀑布', '灯塔', '沙漠绿洲',
-  '龙卷风', '流星雨', '日全食', '月牙', '冰山', '稻草人', '长城', '金字塔',
-  '图书馆', '电影院', '动物园', '水族馆', '游乐园', '钟楼', '露营帐篷', '自动售货机',
-  // 交通和出行
-  '海盗船', '热气球', '直升机', '潜水艇', '火车', '校车', '救护车', '消防车',
-  '碰碰车', '独轮车', '滑板车', '三轮车', '缆车', '帆船', '竹筏', '太空电梯',
-  '宇宙飞船', '交通信号灯', '斑马线', '过山车', '服务区', '立体停车场', '火车站', '加油站',
-  // 人物和物件
-  '宇航员', '木偶', '摇滚乐队', '魔术师', '摄影师', '考古学家', '邮递员', '指挥家',
-  '白胡子船长', '机器人', '吸血鬼', '狼人', '美人鱼', '雪怪', '骑士', '隐形斗篷',
-  '魔法棒', '藏宝图', '宝箱', '耳机', '吉他', '手风琴', '架子鼓', '麦克风',
-  // 活动和动作
-  '风筝', '滑雪', '跳绳', '踢毽子', '打羽毛球', '举重', '射箭', '花样滑冰',
-  '袋鼠跳', '翻跟头', '跳水', '潜水', '攀岩', '赛龙舟', '拔河', '打太极',
-  '钓鱼', '放烟花', '打气球', '吹泡泡', '擀面皮', '堆沙堡', '走钢丝', '倒立',
-  // 情景
-  '猫踩键盘', '狗追尾巴', '企鹅滑冰', '袋鼠送快递', '松鼠藏坚果', '熊猫吃竹子', '乌龟赛跑', '大象玩水',
-  '机器人浇花', '宇航员吃面条', '外星人坐公交', '海盗找宝藏', '猴子戴墨镜', '雪人打伞', '恐龙刷牙', '青蛙打鼓',
-  '踩到香蕉皮', '在雨里骑车', '鞋带打结', '生日吹蜡烛', '工位上打瞌睡', '行李箱塞不下', '用筷子夹冰块', '骑扫帚送外卖'
-];
+import {words as WORD_BANK,normalizeWord,wordHint} from './words.mjs';
 export const ROOM_IDLE_MS = 30_000;
 export const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
@@ -40,6 +7,7 @@ const defaultSettings = {seconds:60,rounds:1,rule:'standard'};
 const uid = () => crypto.randomUUID();
 const clean = (s, max) => typeof s === 'string' ? s.trim().slice(0,max) : '';
 const same = (a,b) => a.normalize('NFKC').replace(/\s/g,'').toLowerCase() === b.normalize('NFKC').replace(/\s/g,'').toLowerCase();
+const sameAnswer = (a,b) => (normalizeWord(a)||a)===(normalizeWord(b)||b);
 const last = (a) => a[a.length-1];
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 export async function hash(password, salt) {
@@ -131,8 +99,13 @@ async function playerView(store,room,seat) {
     code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
     players:await Promise.all(room.players.map(async({name,score,done,token,id})=>({name,score,done,online:online.has(token),...(seat===room.host?{id:await publicPlayerId({token,id})}:{})}))),
     round:room.round, step:room.step, settings:settingsOf(room), deadline:room.deadline??null, serverNow:now,
-    classic:room.phase==='play' && room.mode==='classic' ? {drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),board:room.board,guesses:room.guesses,winner:room.winner,word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null} : null,
-    task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board} : null,
+    classic:room.phase==='play' && room.mode==='classic' ? {
+      drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),
+      board:room.board,guesses:room.guesses,winner:room.winner,
+      word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null,
+      hint:seat!==activeDrawer(room)&&room.winner===null?wordHint(room.words[room.round]):null
+    } : null,
+    task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board,hint:wordHint(promptFor(task))} : null,
     replay:room.phase==='results' ? (room.mode==='relay'?room.chains:room.history) : null
   };
 }
@@ -244,7 +217,7 @@ export async function game(request, store, origin) {
         } else if(action==='start') {
           assert(seat===room.host && room.phase==='lobby','只有房主可以开局');
           assert(room.players.length>=(room.mode==='relay'?3:2) && room.players.every(p=>p.name),'人数不足，或有玩家尚未填写昵称');
-          const words=[...WORDS];
+          const words=[...WORD_BANK];
           for(let i=words.length-1;i>0;i--) { const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1); [words[i],words[j]]=[words[j],words[i]]; }
           room.words=words.slice(0,room.players.length*settingsOf(room).rounds);
           room.chains=room.words.map(word=>({word,entries:[]}));
@@ -260,7 +233,7 @@ export async function game(request, store, origin) {
             } else if(action==='guess') {
               const guess=clean(cmd.text,48);
               assert(seat!==activeDrawer(room) && room.winner===null && guess,'当前无法提交猜词');
-              if(same(guess,room.words[room.round])) {
+              if(sameAnswer(guess,room.words[room.round])) {
                 room.winner=seat;awardGuess(room,seat,activeDrawer(room));
                 room.deadline=Math.min(room.deadline,now+5000);
               } else room.guesses=[...room.guesses,{name:player.name,text:guess}].slice(-12);
@@ -283,7 +256,7 @@ export async function game(request, store, origin) {
                 const guess=clean(cmd.text,48);
                 assert(guess,'请输入猜到的词');
                 const expected=promptFor(chain);
-                const correct=last(chain.entries).board.length>0&&same(guess,expected);
+                const correct=last(chain.entries).board.length>0&&sameAnswer(guess,expected);
                 if(correct) awardGuess(room,seat,last(chain.entries).seat);
                 chain.entries.push({kind:'guess',name:player.name,text:guess,correct});
               }
