@@ -63,6 +63,7 @@ export async function game(request, store, origin) {
         } else {
           assert(room && room.code===clean(cmd.code,8).toUpperCase(),'房间不存在或已过期');
           assert(await hash(password,room.salt)===room.digest,'密码错误');
+          assert(!cmd.mode||cmd.mode===room.mode,'这个房间使用另一种模式，请返回切换模式');
           assert(room.phase==='lobby','游戏已开始');
           assert(room.players.length<8,'房间人数已满');
         }

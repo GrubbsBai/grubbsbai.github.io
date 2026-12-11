@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const reveal=(id,visible)=>{$(id).hidden=!visible;};
+const modeNames={classic:'你画我猜',relay:'猜画传递'};
+let selectedMode=null;
 const backend = location.hostname === 'grubbsbai.github.io'
   ? 'https://218.244.145.79/game/api/game'
   : new URL('api/game', location.href).href;
@@ -14,7 +16,16 @@ async function rpc(action,data={}) {
   return result;
 }
 function leave() {
-  token=null;room=null;sessionStorage.removeItem('draw-relay-token');$('name').reset();render();
+  token=null;room=null;sessionStorage.removeItem('draw-relay-token');$('name').reset();render();showMode(null);
+}
+function showMode(mode) {
+  selectedMode=mode;
+  reveal('mode-gate',!mode);
+  reveal('mode-lobby',!!mode);
+  if(mode) {
+    $('mode-heading').textContent=modeNames[mode];
+    $('mode-heading').focus();
+  }
 }
 async function act(action,data={}) {
   if(busy) return;
@@ -47,6 +58,27 @@ async function poll() {
   } finally {polling=false;}
 }
 function item(tag,text) {const el=document.createElement(tag);el.textContent=text;return el;}
+function renderPlayers(players, phase, classic) {
+  $('players').replaceChildren(...players.map((player, seat) => {
+    const self=seat===room.seat;
+    const drawing=!!classic && seat===room.round && classic.winner===null;
+    const row=item('li','');
+    row.className='player';
+    row.dataset.current=self;
+    row.dataset.drawing=drawing;
+    const avatar=item('span',Array.from(player.name || '?')[0]);
+    avatar.className='avatar';
+    avatar.setAttribute('aria-hidden','true');
+    const name=item('span',(player.name || '正在填写昵称')+(self?'（你）':''));
+    name.className='player-name';
+    const status=drawing?'正在画':phase==='play'&&player.done?'已提交':'';
+    if(status) name.append(item('small',status));
+    const score=item('span',phase==='play'?player.score+' 分':'');
+    score.className='score';
+    row.append(avatar,name,score);
+    return row;
+  }));
+}
 function draw(context,lines) {
   const {width,height}=context.canvas;
   context.clearRect(0,0,width,height);
@@ -71,9 +103,10 @@ function render() {
   $('progress').textContent=(mode==='relay'?'猜画传递':'你画我猜')+' · '+players.length+' 人'+(phase==='play'?' · '+(mode==='relay'?'第 '+(room.step+1)+' / '+players.length+' 步':'第 '+(room.round+1)+' / '+players.length+' 题'):'');
   reveal('close',host);reveal('leave',!host&&(lobby||phase==='results'));
   reveal('name',lobby&&!name);reveal('lobby',lobby&&!!name);
+  reveal('arena',phase==='play'||(lobby&&!!name));
   reveal('start',host);$('start').disabled=!ready;
   $('lobby-help').textContent=ready?'':(mode==='relay'?'至少 3 人':'至少 2 人')+'，所有玩家填写昵称后可开始。';
-  $('players').replaceChildren(...players.map(p=>item('li',p.name||'正在填写昵称')));
+  renderPlayers(players,phase,classic);
   reveal('play',phase==='play');reveal('results',phase==='results');
   if(phase==='results') {if($('results').dataset.code!==room.code) {renderResults();$('results').dataset.code=room.code;}return;}
   if(phase!=='play') return;
@@ -84,12 +117,14 @@ function render() {
   else if(!writable) strokes=(classic??task).board;
   draw(ctx,strokes);
   $('board').classList.toggle('editable',writable);
-  reveal('board',!!classic||!done);
+  reveal('studio',!!classic||!done);
   reveal('tools',writable);reveal('guess',classic?!classic.isDrawer&&classic.winner===null:task.kind==='guess'&&!done);
   reveal('submit',!classic&&writable);reveal('next',!!classic&&(host||classic.isDrawer));
-  $('task').textContent=classic ?
+  $('turn-label').textContent=classic&&classic.winner!==null?'已猜中':done?'已交卷':writable?'绘画回合':'猜词回合';
+  const taskText=classic ?
     (classic.winner!==null ? players[classic.winner].name+' 猜中了：'+classic.word : (classic.isDrawer?'请画：'+classic.word:classic.drawer+' 正在画，轮到你猜')) :
     (done?'已提交，等待其他玩家（'+players.filter(p=>p.done).length+' / '+players.length+'）':task.kind==='draw'?'请画：'+task.word:'看画猜词');
+  if($('task').textContent!==taskText) $('task').textContent=taskText;
   $('guesses').replaceChildren(...(classic?.guesses??[]).map(g=>item('li',g.name+'：'+g.text)));
 }
 function renderResults() {
@@ -98,7 +133,7 @@ function renderResults() {
   $('rank').replaceChildren(...ranking.map((p,i)=>{
     if(p.score!==lastScore) rank=i+1;
     lastScore=p.score;
-    const row=item('li',p.name+' · '+p.score+' 分');row.value=rank;return row;
+    const row=item('li',p.name+' · '+p.score+' 分');row.value=rank;row.dataset.winner=rank===1;return row;
   }));
   $('replay').replaceChildren(...room.replay.map((chain,i)=>{
     const detail=document.createElement('details');
@@ -156,14 +191,31 @@ for(const id of ['create','join','name','guess']) $(id).addEventListener('submit
   event.preventDefault();
   const data=Object.fromEntries(new FormData(event.currentTarget));
   const form=event.currentTarget;
+  if(id==='create'||id==='join') data.mode=selectedMode;
   if(id==='guess') Object.assign(data,{round:room.round,step:room.step});
   if(await act(id==='guess'&&room.mode==='relay'?'submit':id,data)) form.reset();
 });
+for(const entry of document.querySelectorAll('[data-mode]')) {
+  entry.onclick=()=>{message('');showMode(entry.dataset.mode);};
+}
+$('change-mode').onclick=()=>{
+  message('');showMode(null);
+  document.querySelector('[data-mode]').focus();
+};
 $('start').onclick=()=>act('start');
 $('close').onclick=()=>{if(confirm('关闭房间并清除本局记录？'))act('close');};
 $('leave').onclick=()=>room.phase==='lobby'?act('leave'):leave();
 $('undo').onclick=()=>{if(writable){strokes.pop();draw(ctx,strokes);queueDraw();}};
 $('clear').onclick=()=>{if(writable){strokes=[];draw(ctx,strokes);queueDraw();}};
+const colors=[...document.querySelectorAll('[data-color]')];
+function syncPalette() {
+  for(const swatch of colors) swatch.setAttribute('aria-pressed',String(swatch.dataset.color===$('color').value));
+}
+for(const swatch of colors) swatch.onclick=()=>{
+  $('color').value=swatch.dataset.color;
+  syncPalette();
+};
+$('color').addEventListener('input',syncPalette);
 $('submit').onclick=()=>act('submit',{step:room.step,board:strokes});
 $('next').onclick=async()=>{await flushDraw();if(room?.classic)act('next',{round:room.round});};
 setInterval(poll,1250);

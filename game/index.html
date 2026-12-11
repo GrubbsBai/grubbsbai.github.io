@@ -4,45 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>画词接力 · 你画我猜</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="./style.css?v=2">
+<script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
-<header><a href="https://grubbsbai.github.io/">GrubbsBai 的主页</a><span>画词接力</span></header>
+<header class="topbar">
+<a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✦</span>画词接力</a>
+<a class="home" href="https://grubbsbai.github.io/">返回个人主页</a>
+</header>
 <main>
-<section class="intro"><h1>画词接力</h1><p>和朋友开一间房，轮流画、猜，最后一起看回放。</p></section>
 <p id="status" role="status" aria-live="polite" hidden></p>
-<section id="entrance" class="columns">
-<form id="create">
+<section id="entrance">
+<div class="intro">
+<div><h1>画词接力<span aria-hidden="true">!</span></h1><p>画一笔，猜一猜。看看你的画传到最后会变成什么。</p></div>
+<div class="cover-art" aria-hidden="true">
+<span class="spark spark-one">✦</span><span class="spark spark-two">✦</span>
+<div class="sketch-card"><span class="face"><i></i><b>ᴗ</b><i></i></span></div>
+<span class="guess-bubble">?</span><span class="pencil"></span>
+</div>
+</div>
+<section id="mode-gate" class="mode-gate" aria-labelledby="mode-title">
+<h2 id="mode-title">选择游戏模式</h2>
+<div class="mode-select">
+<button type="button" class="mode-tile classic" data-mode="classic"><span class="mode-icon" aria-hidden="true">✎</span><b>你画我猜</b><small>一人画，全员猜 · 2–8 人</small></button>
+<button type="button" class="mode-tile relay" data-mode="relay"><span class="mode-icon" aria-hidden="true">⇄</span><b>猜画传递</b><small>画和词轮流传 · 3–8 人</small></button>
+</div>
+</section>
+<section id="mode-lobby" hidden aria-labelledby="mode-heading">
+<div class="mode-bar"><h2 id="mode-heading" tabindex="-1"></h2><button class="secondary" id="change-mode" type="button">切换模式</button></div>
+<div class="columns">
+<form id="create" class="panel create-panel">
 <h2>创建房间</h2>
-<label>游戏模式 <select name="mode"><option value="classic">你画我猜 · 2–8 人</option><option value="relay">猜画传递 · 3–8 人</option></select></label>
-<label>房间密码 <input type="password" name="password" minlength="4" maxlength="64" required autocomplete="new-password"></label>
-<button>创建房间</button>
+<label>房间密码 <input type="password" name="password" minlength="4" maxlength="64" required autocomplete="new-password" placeholder="至少 4 个字符"></label>
+<button class="primary">创建房间</button>
 </form>
-<form id="join">
+<form id="join" class="panel join-panel">
 <h2>加入房间</h2>
-<label>房间号 <input name="code" maxlength="6" required autocomplete="off" autocapitalize="characters"></label>
-<label>房间密码 <input type="password" name="password" maxlength="64" required autocomplete="current-password"></label>
-<button>加入房间</button>
+<label>房间号 <input name="code" maxlength="6" required autocomplete="off" autocapitalize="characters" placeholder="输入 6 位房间号"></label>
+<label>房间密码 <input type="password" name="password" maxlength="64" required autocomplete="current-password" placeholder="请向房主索取"></label>
+<button class="primary purple">加入房间</button>
 </form>
+</div>
+</section>
 </section>
 <section id="room" hidden>
-<div class="room-head"><div><h2 id="room-title"></h2><p id="progress"></p></div><button type="button" id="close" class="secondary">关闭房间</button><button type="button" id="leave" class="secondary">返回首页</button></div>
-<form id="name" hidden><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button>进入房间</button></form>
-<div id="lobby" hidden><ul id="players"></ul><button id="start" type="button">开始游戏</button><p id="lobby-help"></p></div>
-<div id="play" hidden>
-<h3 id="task"></h3>
+<div class="room-head panel">
+<div><h2 id="room-title"></h2><p id="progress"></p></div>
+<button type="button" id="close" class="secondary">关闭房间</button>
+<button type="button" id="leave" class="secondary">返回大厅</button>
+</div>
+<form id="name" class="panel nickname-panel" hidden><h3>给自己起个昵称</h3><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button class="primary">进入房间</button></form>
+<div class="arena" id="arena" hidden>
+<aside class="panel roster" aria-labelledby="players-title"><h3 id="players-title">玩家</h3><ul id="players" class="players"></ul></aside>
+<div class="panel lobby" id="lobby" hidden><h3>等朋友入场</h3><p>把上方的房间号和密码发给朋友，一起开局。</p><p id="lobby-help"></p><button id="start" class="primary" type="button">开始游戏</button></div>
+<div id="play" class="play" hidden>
+<div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3></div>
+<div class="panel studio" id="studio">
 <div id="tools" class="tools" hidden>
-<label>画笔颜色 <input type="color" id="color" value="#18362b"></label>
-<label>粗细 <select id="size"><option value="3">细</option><option value="7" selected>中</option><option value="15">粗</option><option value="28">特粗</option></select></label>
+<div class="palette" aria-label="常用画笔颜色">
+<button type="button" data-color="#24203a" style="--paint:#24203a" aria-label="墨黑" aria-pressed="true"></button>
+<button type="button" data-color="#e54565" style="--paint:#e54565" aria-label="玫红" aria-pressed="false"></button>
+<button type="button" data-color="#ee9b18" style="--paint:#ee9b18" aria-label="橙黄" aria-pressed="false"></button>
+<button type="button" data-color="#31926b" style="--paint:#31926b" aria-label="草绿" aria-pressed="false"></button>
+<button type="button" data-color="#426cdf" style="--paint:#426cdf" aria-label="湖蓝" aria-pressed="false"></button>
+<button type="button" data-color="#8a51c6" style="--paint:#8a51c6" aria-label="紫色" aria-pressed="false"></button>
+</div>
+<label>自选 <input type="color" id="color" value="#24203a"></label>
+<label>笔触 <select id="size"><option value="3">细</option><option value="7" selected>中</option><option value="15">粗</option><option value="28">特粗</option></select></label>
 <button type="button" id="undo" class="secondary">撤销</button><button type="button" id="clear" class="secondary">清空</button>
 </div>
 <canvas id="board" width="800" height="500" aria-label="绘图画布"></canvas>
-<form id="guess" hidden><label>你猜的词 <input name="text" maxlength="48" required autocomplete="off"></label><button>提交猜词</button></form>
-<div class="actions"><button type="button" id="submit" hidden>提交画作</button><button type="button" id="next" hidden>下一题 / 结束本轮</button></div>
-<ul id="guesses"></ul>
 </div>
-<section id="results" hidden><h3>最终排名</h3><ol id="rank"></ol><h3>回放</h3><div id="replay"></div></section>
+<form id="guess" class="panel guess-form" hidden><label>你猜的词 <input name="text" maxlength="48" required autocomplete="off" placeholder="写下你想到的答案"></label><button class="primary">提交猜词</button></form>
+<div class="actions"><button type="button" id="submit" class="primary" hidden>提交画作</button><button type="button" id="next" class="secondary" hidden>下一题 / 结束本轮</button></div>
+<ul id="guesses" class="guesses"></ul>
+</div>
+</div>
+<section id="results" hidden><div class="panel result-panel"><h3>最终排名</h3><ol id="rank" class="ranking"></ol></div><div class="panel result-panel"><h3>回放</h3><div id="replay"></div></div></section>
 </section>
 </main>
 </body>
