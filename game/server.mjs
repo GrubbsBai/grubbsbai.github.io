@@ -17,7 +17,7 @@ export async function hash(password, salt) {
   const key = await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256)), n=>n.toString(16).padStart(2,'0')).join('');
 }
-const inviteFor=room=>room.invite??hash(room.digest,'invite:'+room.salt);
+export const inviteFor=room=>room.invite??hash(room.digest,'invite:'+room.salt);
 function drawing(value) {
   assert(Array.isArray(value) && value.length <= 96, '画布已满，请清空后再画');
   let total = 0;

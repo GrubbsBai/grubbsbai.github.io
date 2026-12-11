@@ -271,6 +271,7 @@ function render(){
  const finished=phase==='results'&&room.hand>=rounds;
  $('code').textContent='房间 '+room.code;
  $('progress').textContent=(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
+ show('copy-room-invite',!!room.invite);
  show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
  show('nickname',phase==='lobby'&&!room.name);show('roster',!!room.name);
  $('players').replaceChildren(...players.map((p,i)=>{
@@ -351,4 +352,27 @@ $('lobby-settings').onsubmit=async event=>{
 setInterval(poll,1500);
 setInterval(updateTimer,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
-directory();poll();
+$('copy-room-invite').onclick=async()=>{
+ if(!room?.invite) return;
+ const url=new URL(location.pathname,location.origin);
+ url.hash=new URLSearchParams({room:room.code,invite:room.invite});
+ try {
+  await navigator.clipboard.writeText(url.href);
+  message('邀请链接已复制');
+ } catch {
+  window.prompt('复制邀请链接',url.href);
+ }
+};
+directory();
+const invitation=new URLSearchParams(location.hash.slice(1));
+const inviteCode=invitation.get('room');
+const invite=invitation.get('invite');
+if(inviteCode&&invite) {
+ history.replaceState(history.state,'',location.pathname+location.search);
+ const member=inviteCode===session?.code?session:load(key+inviteCode);
+ if(member) resume(member);
+ else act('join',{code:inviteCode,invite}).then(joined=>{
+  if(joined) $('nickname').elements.name.focus();
+  else poll();
+ });
+} else poll();
