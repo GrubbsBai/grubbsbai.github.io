@@ -4,19 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>你画我歪</title>
-<link rel="stylesheet" href="./style.css?v=2">
-<script type="module" src="./app.js?v=2"></script>
+<script>
+  try {
+    if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
+  } catch {}
+</script>
+<link rel="stylesheet" href="./style.css?v=3">
+<script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
 <header class="topbar">
-<a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✦</span>你画我歪</a>
+<a class="brand" href="./">
+<span class="brand-mark" aria-hidden="true"><span class="immersive-only">✦</span><span class="office-only">▦</span></span>
+<span class="immersive-only">你画我歪</span><span class="office-only">协作画板</span>
+</a>
+<div class="header-actions">
+<div class="ui-switch" role="group" aria-label="界面样式">
+<button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button>
+<button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button>
+</div>
 <a class="home" href="https://grubbsbai.github.io/">返回个人主页</a>
+</div>
 </header>
 <main>
 <p id="status" role="status" aria-live="polite" hidden></p>
 <section id="entrance">
 <div class="intro">
-<div><h1>你画我歪<span aria-hidden="true">!</span></h1><p>画一笔，猜一猜。看看你的画传到最后会变成什么。</p></div>
+<div><h1 class="immersive-only">你画我歪<span aria-hidden="true">!</span></h1><h1 class="office-only">协作画板</h1><p class="immersive-only">画一笔，猜一猜。看看你的画传到最后会变成什么。</p><p class="office-only">选择绘图方式后，创建或加入一个画板。</p></div>
 <div class="cover-art" aria-hidden="true">
 <span class="spark spark-one">✦</span><span class="spark spark-two">✦</span>
 <div class="sketch-card"><span class="face"><i></i><b>ᴗ</b><i></i></span></div>
@@ -60,6 +74,7 @@
 <div id="play" class="play" hidden>
 <div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3></div>
 <div class="panel studio" id="studio">
+<div class="editor-bar office-only"><span>绘图画布</span><button type="button" id="grid-toggle" class="secondary" aria-pressed="true">网格</button></div>
 <div id="tools" class="tools" hidden>
 <div class="palette" aria-label="常用画笔颜色">
 <button type="button" data-color="#24203a" style="--paint:#24203a" aria-label="墨黑" aria-pressed="true"></button>

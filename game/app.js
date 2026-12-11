@@ -2,6 +2,24 @@ const $=id=>document.getElementById(id);
 const reveal=(id,visible)=>{$(id).hidden=!visible;};
 const modeNames={classic:'你画我猜',relay:'猜画传递'};
 let selectedMode=null;
+const uiButtons=[...document.querySelectorAll('[data-ui-choice]')];
+function setInterface(mode) {
+  document.documentElement.dataset.ui=mode;
+  for(const button of uiButtons) button.setAttribute('aria-pressed',String(button.dataset.uiChoice===mode));
+}
+setInterface(document.documentElement.dataset.ui==='office'?'office':'immersive');
+for(const button of uiButtons) {
+  button.onclick=()=>{
+    setInterface(button.dataset.uiChoice);
+    try {localStorage.setItem('draw-relay-ui',button.dataset.uiChoice);} catch {}
+  };
+}
+const gridToggle=$('grid-toggle');
+if(gridToggle) gridToggle.onclick=()=>{
+  const show=gridToggle.getAttribute('aria-pressed')!=='true';
+  gridToggle.setAttribute('aria-pressed',String(show));
+  $('studio').classList.toggle('no-grid',!show);
+};
 const backend = location.hostname === 'grubbsbai.github.io'
   ? 'https://218.244.145.79/game/api/game'
   : new URL('api/game', location.href).href;

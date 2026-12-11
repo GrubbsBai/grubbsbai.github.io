@@ -116,3 +116,71 @@ figcaption,details p {margin-bottom:.4rem;font-weight:650}
   .pencil:after {border-top-width:.35rem;border-bottom-width:.35rem}
   .face {border-width:2px}.face i {width:.25rem;height:.42rem}.face b {font-size:1rem}
 }
+.header-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.45rem .85rem}
+.ui-switch {display:inline-flex;align-items:center;gap:.2rem;padding:.17rem;border:2px solid var(--ink);border-radius:.6rem;background:#e9f8ff}
+.ui-switch button {padding:.28rem .45rem;border:1px solid transparent;border-radius:.35rem;background:transparent;color:inherit;font-size:.85rem;font-weight:800;white-space:nowrap}
+.ui-switch button[aria-pressed=true] {background:var(--yellow);border-color:var(--ink)}
+:root:not([data-ui=office]) .office-only,
+:root[data-ui=office] .immersive-only {display:none!important}
+
+:root[data-ui=office] {
+  --ink:#202c40; --muted:#52617a; --paper:#fff; --line:#d9e0eb;
+  color:#202c40;background:#f1f4f9;
+}
+[data-ui=office] body {background-image:none}
+[data-ui=office] .topbar {
+  background:#fff;border-bottom:1px solid var(--line);
+  padding:.55rem max(1rem,calc((100% - 76rem)/2));
+}
+[data-ui=office] .brand {font-size:1rem;font-weight:730}
+[data-ui=office] .brand-mark {background:#e9efff;color:#345bbc;border:0;border-radius:.4rem;transform:none}
+[data-ui=office] .home {color:#465471;font-weight:650}
+[data-ui=office] .ui-switch {border:1px solid #ced8e8;border-radius:.35rem;background:#f3f6fb}
+[data-ui=office] .ui-switch button {border-radius:.25rem;font-weight:650}
+[data-ui=office] .ui-switch button[aria-pressed=true] {background:#fff;border-color:#c4d1e6;color:#234ba1}
+[data-ui=office] main {width:min(76rem,100% - 2rem);padding-top:1.2rem}
+[data-ui=office] .intro,
+[data-ui=office] .panel {border:1px solid var(--line);border-radius:.5rem;box-shadow:none}
+[data-ui=office] .intro {display:block;min-height:0;background:#fff;padding:1.2rem 1.4rem;margin-bottom:1rem}
+[data-ui=office] .intro h1 {font-size:1.7rem;letter-spacing:0;font-weight:720}
+[data-ui=office] .intro p {color:var(--muted);font-size:.95rem;font-weight:500;margin-top:.5rem}
+[data-ui=office] .cover-art {display:none}
+[data-ui=office] h2 {font-size:1.2rem;font-weight:730}
+[data-ui=office] h3 {font-size:1rem;font-weight:720}
+[data-ui=office] .mode-tile {background:#fff;border:1px solid var(--line);border-radius:.5rem;min-height:8rem;box-shadow:none}
+[data-ui=office] .mode-tile:hover {background:#f6f9ff;border-color:#7e9bd5;filter:none}
+[data-ui=office] .mode-tile b {font-size:1.2rem;font-weight:720}
+[data-ui=office] .mode-icon {display:grid;place-items:center;width:2rem;height:2rem;background:#e9efff;color:#345bbc;border-radius:.4rem;font-size:1.18rem}
+[data-ui=office] label {font-weight:620}
+[data-ui=office] input,[data-ui=office] select {border:1px solid #bdc9db;border-radius:.3rem}
+[data-ui=office] .primary,[data-ui=office] .secondary {box-shadow:none;border:1px solid #bfcade;border-radius:.3rem;font-weight:650}
+[data-ui=office] .primary,[data-ui=office] .primary.purple {background:#315ab9;border-color:#315ab9;color:#fff}
+[data-ui=office] .secondary {background:#fff}
+[data-ui=office] .secondary[aria-pressed=true] {background:#edf3ff;color:#224997}
+[data-ui=office] .primary:active,[data-ui=office] .secondary:active {translate:none}
+[data-ui=office] .room-head,[data-ui=office] .turn,[data-ui=office] .roster {background:#fff}
+[data-ui=office] .turn-label {background:#eff4ff;color:#2e51a1;border-radius:.25rem}
+[data-ui=office] .studio {padding:.6rem;background:#eef2f8}
+.editor-bar {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem .6rem;margin:-.15rem -.15rem .55rem;border:1px solid var(--line);border-radius:.3rem;background:#fff;font-size:.86rem;font-weight:720}
+.editor-bar button {padding:.22rem .5rem;font-size:.82rem}
+[data-ui=office] canvas {border:1px solid #bac7d9;border-radius:.22rem}
+[data-ui=office] .studio:not(.no-grid) canvas {
+  background-image:linear-gradient(#e1e8f4 1px,transparent 1px),linear-gradient(90deg,#e1e8f4 1px,transparent 1px);
+  background-size:20px 20px;
+}
+[data-ui=office] .player {border:1px solid var(--line);border-radius:.3rem}
+[data-ui=office] .player[data-current=true],[data-ui=office] .player[data-drawing=true] {background:#eef4ff;border-color:#a3b8e7}
+[data-ui=office] .avatar,[data-ui=office] .player:nth-child(n) .avatar {background:#eaf0ff;border:0;border-radius:.3rem;color:#345bbc}
+[data-ui=office] .player-name,[data-ui=office] .score {font-weight:650}
+[data-ui=office] details,[data-ui=office] .guesses li {border:1px solid var(--line);border-radius:.34rem;background:#fff}
+[data-ui=office] .ranking li {background:#f0f4fb}
+[data-ui=office] .ranking li[data-winner=true] {background:#e2edff}
+@media (min-width:44rem) {
+  [data-ui=office] .arena {grid-template-columns:minmax(0,1fr) minmax(12rem,16rem)}
+  [data-ui=office] .arena .roster {grid-column:2;grid-row:1}
+  [data-ui=office] .arena :is(.play,.lobby) {grid-column:1;grid-row:1}
+}
+@media (max-width:30rem) {
+  .topbar {flex-wrap:wrap}
+  .header-actions {justify-content:flex-start}
+}
