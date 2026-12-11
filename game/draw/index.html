@@ -61,7 +61,7 @@
 <dialog id="word-dialog" aria-labelledby="word-title">
 <form id="word-form">
 <div class="directory-head"><h2 id="word-title">提交词库</h2><button type="button" class="secondary" data-close-dialog="word-dialog">关闭</button></div>
-<label>要添加的词 <input name="word" maxlength="24" required autocomplete="off" placeholder="例如：画龙点睛"></label>
+<label>要添加的词 <input name="word" minlength="2" maxlength="24" required autocomplete="off" placeholder="至少两个字，例如：画龙点睛"></label>
 <label>类别 <select name="category" required><option value="">请选择类别</option></select></label>
 <p id="word-feedback" role="status" hidden></p>
 <button class="primary">添加到词库</button>

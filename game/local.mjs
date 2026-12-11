@@ -20,7 +20,8 @@ async function persistentStore(path) {
     const version=db.prepare('PRAGMA user_version').get().user_version;
     if(version===0) db.exec(`${roomSchema}; ${roomMigration};`);
     if(version<2) db.exec(`${presenceSchema};`);
-    if(version<3) db.exec(`${submittedWordsSchema}; PRAGMA user_version=3;`);
+    if(version<3) db.exec(`${submittedWordsSchema};`);
+    if(version<4) db.exec('DELETE FROM draw_submitted_words WHERE length(key)<2; PRAGMA user_version=4;');
     db.exec('COMMIT');
   } catch(error) {
     db.exec('ROLLBACK');

@@ -173,7 +173,8 @@ export async function game(request, store, origin) {
     const word=typeof cmd.word==='string'?cmd.word.trim().normalize('NFKC'):'';
     const normalized=normalizeWord(word),category=cmd.category;
     if(!/^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u.test(word)||Array.from(word).length>24)
-      return reply({error:'请输入 1–24 个字母、数字或文字，词语不能带标点'},400);
+      return reply({error:'请输入 2–24 个字母、数字或文字，词语不能带标点'},400);
+    if(Array.from(normalized).length<2) return reply({error:'词语至少需要两个字，不能提交单字'},400);
     if(!wordCategories.includes(category)) return reply({error:'请选择词语类别'},400);
     if(BUILT_IN_WORDS.has(normalized)||await store.wordCategory(normalized)) return reply({error:'这个词已经在词库里了'},409);
     if(await store.addWord(normalized,word,category)) return reply({saved:true});
@@ -285,7 +286,7 @@ export async function game(request, store, origin) {
         } else if(action==='start') {
           assert(seat===room.host && room.phase==='lobby','只有房主可以开局');
           assert(room.players.length>=(room.mode==='relay'?3:2) && room.players.every(p=>p.name),'人数不足，或有玩家尚未填写昵称');
-          const words=[...WORD_BANK,...await store.submittedWords()];
+          const words=[...WORD_BANK,...await store.submittedWords()].filter(word=>Array.from(normalizeWord(word)).length>=2);
           for(let i=words.length-1;i>0;i--) { const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1); [words[i],words[j]]=[words[j],words[i]]; }
           room.words=words.slice(0,room.players.length*settingsOf(room).rounds);
           room.chains=room.words.map(word=>({word,entries:[]}));
