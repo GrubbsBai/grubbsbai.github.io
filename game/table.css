@@ -124,3 +124,6 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] [data-game=soup] .board{color:var(--ink)}
 [data-game=soup] .soup-question input{background:#fff;color:#253246;-webkit-text-fill-color:#253246;caret-color:#253246}
 [data-game=soup] #center{overflow-wrap:anywhere;white-space:pre-line}
+
+.soup-progress{display:grid;gap:.35rem;font-size:.9rem}
+.soup-progress progress{width:100%;height:.85rem;accent-color:#46a980}

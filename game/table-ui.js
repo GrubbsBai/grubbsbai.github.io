@@ -196,6 +196,14 @@ function renderSoup(table,phase) {
  const playing=phase==='play';
  $('notice').textContent='汤面';
  $('center').textContent=table.surface;
+ const {found=0,total=0}=table.progress??{};
+ const bar=$('soup-progress-bar');
+ bar.max=total||1;
+ if(total||!playing||!table.judgeReady) bar.value=found;
+ else bar.removeAttribute('value');
+ const progress=total?'还原进度 '+Math.floor(found*100/total)+'%（'+found+' / '+total+' 条线索）':
+   playing&&table.judgeReady?'正在整理线索…':'暂无线索进度';
+ $('soup-progress-label').textContent=progress;
  const chat=$('soup-chat');
  const transcript=JSON.stringify(table.chat);
  if(chat.dataset.transcript!==transcript) {
@@ -214,7 +222,7 @@ function renderSoup(table,phase) {
  show('soup-key-status',playing&&!table.judgeReady);
  show('soup-reveal',playing&&room.host);
  show('result',!playing);
- if(!playing) $('result').replaceChildren(element('h4','汤底'),element('p',table.solution));
+ if(!playing) $('result').replaceChildren(element('h4','汤底'),element('p',room.result.summary),element('p',table.solution));
 }
 if(soup) {
  $('soup-question').onsubmit=async event=>{
