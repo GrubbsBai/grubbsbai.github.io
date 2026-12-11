@@ -1,0 +1,70 @@
+:root{color-scheme:light;--ink:#202842;--paper:#fffdf5;--edge:#242941;--blue:#dceaff;--gold:#ffcf62;--accent:#5964c7;font-family:system-ui,sans-serif;color:var(--ink);background:#edf2ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+a{color:inherit;text-underline-offset:.22em}
+button,input{font:inherit}
+button{cursor:pointer;border:2px solid var(--edge);border-radius:.55rem;padding:.48rem .72rem;background:#fffdf5;color:var(--ink);font-weight:750}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #6042bf;outline-offset:3px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.65rem;min-height:3.4rem;padding:.6rem max(1rem,calc((100% - 70rem)/2));background:#fffdf5;border-bottom:2px solid var(--edge);font-weight:700}
+.mark{font-weight:880}
+.shell{max-width:70rem;margin:auto;padding:1.2rem 1rem 2.2rem}
+.banner{padding:clamp(1.2rem,4vw,2.7rem);background:#bfcaff;border:2px solid var(--edge);border-radius:1rem;box-shadow:4px 5px 0 var(--edge);margin-bottom:1.25rem}
+h1,h2,h3,h4,p{margin:0}
+h1{font-weight:950;font-size:clamp(2rem,7vw,4rem);letter-spacing:-.055em;line-height:1.08}
+h2{font-size:1.2rem}
+h3{font-size:1rem}
+.banner p,.rules p{margin-top:.55rem;line-height:1.65}
+.game-grid,.lobby-grid{display:grid;gap:1rem;align-items:start}
+.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lobby-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.game-card,.panel{min-width:0;background:var(--paper);border:2px solid var(--edge);border-radius:.9rem;padding:1rem;box-shadow:3px 4px 0 var(--edge)}
+.game-card{display:grid;gap:.55rem;text-decoration:none}
+.game-card:hover strong{text-decoration:underline;text-underline-offset:.25em}
+.game-card p{line-height:1.4}
+.art{height:8rem;border:2px solid var(--edge);border-radius:.65rem;display:flex;align-items:center;justify-content:center;padding:.8rem;background:#f6d4ff}
+.mahjong-card .art{background:#b7e7cb}.landlord-card .art{background:#f8d693}
+.art i{font-style:normal;display:grid;place-items:center;width:3.3rem;height:4rem;border:2px solid var(--edge);background:#fffdf5;border-radius:.45rem;box-shadow:3px 4px 0 var(--edge);transform:rotate(-12deg);font-size:1.75rem;font-weight:900}
+.art i+i{transform:rotate(12deg);margin-left:.3rem;color:#a52e4c}
+body[data-game=mahjong]{background:#e1f3e7}
+body[data-game=mahjong] .banner{background:#a8dfbc}
+body[data-game=landlord]{background:#fff1d9}
+body[data-game=landlord] .banner{background:#ffd783}
+form{display:grid;gap:.7rem}
+label{display:grid;gap:.3rem;font-weight:700}
+input{width:100%;padding:.5rem;border:2px solid #66728c;border-radius:.45rem;background:#fff;color:inherit}
+.primary{background:var(--gold)}
+.status{padding:.6rem .8rem;background:#fff0c1;border:2px solid var(--edge);border-radius:.55rem;margin-bottom:.7rem}
+.bar-line,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.bar-line{justify-content:space-between}
+.directory,.players{list-style:none;padding:0;margin:0}
+.directory{display:grid;gap:.35rem;max-height:12rem;overflow:auto}
+.directory button{width:100%;text-align:left}
+#room{display:grid;gap:.85rem}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.5rem;margin:.55rem 0}
+.player{display:grid;gap:.2rem;padding:.48rem;background:#fff;border:1px solid #bec6d7;border-radius:.5rem;overflow-wrap:anywhere}
+.player.current{background:#fff0be;border:2px solid var(--edge)}
+.player span,#progress,#directoryStatus,#waiting{font-size:.9rem;line-height:1.5}
+#start{margin-top:.5rem}
+.board{padding:clamp(.65rem,2vw,1.15rem);background:#304e46;border:2px solid var(--edge);border-radius:1rem;color:#fff;display:grid;gap:.85rem}
+[data-game=landlord] .board{background:#4e455f}
+.board-head{display:flex;justify-content:space-between;gap:.55rem;align-items:center}
+#timer{white-space:nowrap;font-variant-numeric:tabular-nums;background:#ffdc84;color:var(--ink);border-radius:.35rem;padding:.3rem .45rem}
+#center{display:grid;gap:.5rem}
+.table-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;border:1px solid #ffffff60;border-radius:.5rem;padding:.5rem}
+.table-row h4{min-width:5rem}
+.piece-group{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
+.piece-group p{margin-right:.3rem;font-size:.86rem}
+.hand-area{background:#ffffff20;border-radius:.6rem;padding:.65rem}
+.hand{display:flex;flex-wrap:wrap;gap:.32rem;margin-top:.5rem}
+.piece{display:inline-grid;flex:0 0 auto;place-content:center;justify-items:center;width:2.7rem;min-height:3.7rem;padding:.2rem;background:#fffef8;color:#202842;border:2px solid var(--edge);border-radius:.35rem;line-height:1.04;box-shadow:0 2px 0 #182339}
+.piece b{font-size:1rem}.piece small{font-size:.85rem}
+.piece.red{color:#a52e4c}
+.piece[aria-pressed=true]{background:#ffd87c;transform:translateY(-.3rem)}
+.piece.mini{width:1.65rem;min-height:2rem;border-width:1px;box-shadow:none;padding:.1rem}
+.piece.mini b,.piece.mini small{font-size:.72rem}
+.result{color:var(--ink);background:#fff3c9;border-radius:.55rem;padding:.7rem;display:flex;flex-wrap:wrap;gap:.55rem;align-items:center}
+.rules{margin-top:1rem}
+summary{cursor:pointer;font-weight:780}
+@media(max-width:42rem){.game-grid,.lobby-grid{grid-template-columns:1fr}.art{height:5.3rem}.game-card{gap:.4rem}.bar{font-size:.89rem}}

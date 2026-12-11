@@ -21,7 +21,7 @@ if(gridToggle) gridToggle.onclick=()=>{
   $('studio').classList.toggle('no-grid',!show);
 };
 const backend = location.hostname === 'grubbsbai.github.io'
-  ? 'https://218.244.145.79/game/api/game'
+  ? 'https://218.244.145.79/game/draw/api/game'
   : new URL('api/game', location.href).href;
 let token=sessionStorage.getItem('draw-relay-token');
 let roomCode=sessionStorage.getItem('draw-relay-code');

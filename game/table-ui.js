@@ -1,0 +1,229 @@
+const $=id=>document.getElementById(id);
+const mode=document.body.dataset.game;
+const mahjong=mode==='mahjong';
+const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
+const key='party-table:'+mode+':';
+const sessionKey=key+'session';
+function load(key,area=localStorage){try{return JSON.parse(area.getItem(key));}catch{return null;}}
+function save(key,value,area=localStorage){try{if(value)area.setItem(key,JSON.stringify(value));else area.removeItem(key);}catch{}}
+let session=load(sessionKey,sessionStorage)??load(key+'recent');
+let room=null,busy=false,polling=false,requestVersion=0,lastView='',selected=new Set(),clockOffset=0;
+const show=(id,visible)=>{$(id).hidden=!visible;};
+function element(tag,text='',className=''){
+ const node=document.createElement(tag);
+ node.textContent=text;if(className)node.className=className;return node;
+}
+function button(text,execute,primary=false){
+ const node=element('button',text,primary?'primary':'');
+ node.type='button';node.onclick=execute;return node;
+}
+function message(text){$('status').textContent=text;show('status',!!text);}
+async function rpc(action,data={}){
+ const response=await fetch(api,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...(action==='rooms'?{}:session),...data})});
+ const result=await response.json();
+ if(!response.ok) throw Error(result.error||'操作失败');
+ return result;
+}
+function remember(){
+ if(!session)return;
+ save(sessionKey,session,sessionStorage);save(key+session.code,session);save(key+'recent',session);
+}
+function lobby(forget=false){
+ if(session&&load(key+'recent')?.token===session.token)save(key+'recent',null);
+ if(forget&&session&&load(key+session.code)?.token===session.token)save(key+session.code,null);
+ session=null;save(sessionKey,null,sessionStorage);room=null;lastView='';selected.clear();requestVersion++;render();directory();
+}
+async function act(action,data={}){
+ if(busy)return false;
+ busy=true;requestVersion++;
+ try {
+  const result=await rpc(action,data);
+  if(result.closed)lobby(true);
+  else {
+   if(result.token){session={token:result.token,code:result.room.code};remember();}
+   apply(result.room);
+  }
+  message('');return true;
+ } catch(e){message(e.message);return false;}
+ finally{busy=false;}
+}
+async function resume(saved){
+ if(busy)return;
+ busy=true;requestVersion++;
+ try {
+  const result=await rpc('state',saved);
+  session=saved;remember();apply(result.room);message('');
+ }catch(e){
+  if(/关闭|失效|过期/.test(e.message))save(key+saved.code,null);
+  message(e.message);directory();
+ }finally{busy=false;}
+}
+async function poll(){
+ if(!session||polling||busy)return;
+ const version=requestVersion;
+ polling=true;
+ try {
+  const {room:next}=await rpc('state');
+  if(version===requestVersion)apply(next);
+ }catch(e){
+  if(version===requestVersion&&/关闭|失效|过期/.test(e.message)){lobby(true);message(e.message);}
+ }finally{polling=false;}
+}
+async function directory(){
+ $('refresh').disabled=true;
+ try {
+  const {rooms}=await rpc('rooms');
+  $('directoryStatus').textContent=rooms.length?'选择房间，或手动输入房间号。':'暂无房间。';
+  $('directory').replaceChildren(...rooms.map(item=>{
+   const saved=load(key+item.code);
+   const label=item.code+' · '+item.count+'/'+item.maxPlayers+' · '+(saved?'重新进入':item.phase==='play'?'游戏中':item.phase==='results'?'已结算':item.count>=item.maxPlayers?'已满':'可加入');
+   const node=element('li');const action=button(label,()=>{
+    if(saved)resume(saved);
+    else {$('join').elements.code.value=item.code;$('join').elements.password.value='';$('join').elements.password.focus();}
+   });
+   action.disabled=!saved&&(item.phase!=='lobby'||item.count>=item.maxPlayers);
+   node.append(action);return node;
+  }));
+ }catch{$('directoryStatus').textContent='列表加载失败，请刷新或手动输入房间号。';}
+ finally{$('refresh').disabled=false;}
+}
+function apply(next){
+ clockOffset=performance.now()-next.serverNow;
+ if(!room||room.code!==next.code||room.revision!==next.revision)selected.clear();
+ room=next;
+ const {serverNow,...content}=next;
+ const signature=JSON.stringify(content);
+ if(signature!==lastView){lastView=signature;render();}
+ updateTimer();
+}
+function face(value){
+ if(mahjong){
+  if(value===-1)return ['▧','',false];
+  if(value>=27)return [['东','南','西','北','中','发','白'][value-27],'',value===31];
+  const suit=Math.floor(value/9),number='一二三四五六七八九'[value%9];
+  return [number,['万','筒','条'][suit],suit===0];
+ }
+ if(value>=52)return [value===52?'小王':'大王','♛',value===53];
+ const suit=value%4,rank=Math.floor(value/4);
+ return [['3','4','5','6','7','8','9','10','J','Q','K','A','2'][rank],['♠','♥','♣','♦'][suit],suit%2===1];
+}
+function piece(value,interactive=false,index=-1,mini=false){
+ const [rank,suit,red]=face(value);
+ const node=interactive?button('',()=>choose(index),false):element('span');
+ node.className='piece'+(mini?' mini':'')+(red?' red':'');
+ node.append(element('b',rank),element('small',suit));
+ node.setAttribute('aria-label',rank+suit);
+ if(interactive){node.dataset.index=index;node.setAttribute('aria-pressed',String(selected.has(index)));}
+ return node;
+}
+function choose(index){
+ if(mahjong){const already=selected.has(index);selected.clear();if(!already)selected.add(index);}
+ else if(selected.has(index))selected.delete(index);
+ else selected.add(index);
+ for(const node of $('hand').querySelectorAll('button')) node.setAttribute('aria-pressed',String(selected.has(Number(node.dataset.index))));
+ renderActions();
+}
+function selectedPieces(){return [...selected].map(i=>room.table.hand[i]);}
+function move(move,details={}){act('move',{move,revision:room.revision,...details});}
+function group(title,tiles){const box=element('div','','piece-group');box.append(element('p',title),...tiles.map(t=>piece(t,false,-1,true)));return box;}
+function updateTimer(){
+ const end=room?.phase==='play'?room.table?.claim?.deadline:null;
+ show('timer',!!end);
+ if(end)$('timer').textContent=Math.max(0,Math.ceil((end-(performance.now()-clockOffset))/1000))+' 秒应答';
+}
+function renderActions(){
+ const {table,phase,seat}=room;
+ const controls=[];
+ if(phase==='play'){
+  if(!mahjong&&table.turn===seat){
+   if(table.stage==='bid'){
+    controls.push(button('不叫',()=>move('bid',{bid:0})));
+    for(let n=table.highest+1;n<=3;n++)controls.push(button('叫 '+n+' 分',()=>move('bid',{bid:n}),true));
+   }else{
+    const play=button('出牌',()=>move('play',{cards:selectedPieces()}),true);
+    play.disabled=!selected.size;
+    controls.push(play);
+    if(table.lead)controls.push(button('不出',()=>move('pass')));
+   }
+  }
+  if(mahjong){
+   if(table.claim?.options.length){
+    for(const choice of table.claim.options){
+     const label=choice.label+(choice.tiles?' '+choice.tiles.map(t=>face(t).slice(0,2).join('')).join(' '):'');
+     controls.push(button(label,()=>move('claim',{choice:choice.id}),choice.id==='hu'));
+    }
+    controls.push(button('过',()=>move('claim',{choice:'pass'})));
+   }else if(table.stage==='discard'&&table.turn===seat){
+    if(table.hu)controls.push(button('自摸',()=>move('hu'),true));
+    for(const tile of table.kong)controls.push(button('杠 '+face(tile).slice(0,2).join(''),()=>move('kong',{tile})));
+    const discard=button('出牌',()=>move('discard',{tile:selectedPieces()[0]}),true);
+    discard.disabled=!selected.size;controls.push(discard);
+   }
+  }
+ }
+ $('moves').replaceChildren(...controls);
+}
+function render(){
+ show('entrance',!room);show('room',!!room);
+ if(!room)return;
+ const {table,seat,phase,players,limit}=room;
+ $('code').textContent='房间 '+room.code;
+ $('progress').textContent=phase==='lobby'?players.length+' / '+limit+' 人':'第 '+room.hand+' 局';
+ show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
+ show('nickname',phase==='lobby'&&!room.name);show('roster',!!room.name);
+ $('players').replaceChildren(...players.map((p,i)=>{
+  const li=element('li','','player');
+  if(table?.turn===i&&phase==='play')li.classList.add('current');
+  const detail=[p.online?'在线':'离线',table&&!mahjong&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
+    table&&mahjong&&table.dealer===i?'庄家':'',table?table.counts[i]+' 张':''].filter(Boolean).join(' · ');
+  li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',p.score+' 分'));
+  return li;
+ }));
+ const ready=players.length===limit&&players.every(p=>p.name);
+ show('start',room.host&&!!room.name&&phase!=='play');
+ $('start').disabled=!ready;$('start').textContent=phase==='results'?'下一局':'开始游戏';
+ $('waiting').textContent=phase==='lobby'&&!ready?'等待 '+limit+' 位玩家填写昵称。':'';
+ show('board',!!table);
+ if(!table)return;
+ $('notice').textContent=phase==='results'?room.result.summary:table.notice;
+ const center=[];
+ if(mahjong){
+  center.push(element('p','牌墙剩余 '+table.wall+' 张'));
+  if(table.claim)center.push(group(players[table.claim.from].name+' 出牌',[table.claim.tile]));
+  for(let i=0;i<players.length;i++){
+   const row=element('section','','table-row');
+   row.append(element('h4',players[i].name));
+   if(table.melds[i].length)for(const meld of table.melds[i])row.append(group(({chi:'吃',pong:'碰',kong:'杠'})[meld.kind],meld.tiles));
+   if(table.discards[i].length)row.append(group('弃牌',table.discards[i]));
+   center.push(row);
+  }
+ }else{
+  center.push(element('p',table.stage==='bid'?'当前最高叫分：'+table.highest:'底分 '+table.highest+' × '+table.multiplier));
+  if(table.stage==='bid')center.push(element('p',table.bids.map((n,i)=>players[i].name+' '+(n===null?'待叫':n===0?'不叫':n+' 分')).join(' · ')));
+  if(table.kitty.length)center.push(group('底牌',table.kitty));
+  if(table.lead)center.push(group(players[table.lead.seat].name+' · '+table.lead.type.kind,table.lead.cards));
+ }
+ if(phase==='results'&&table.hands)for(let i=0;i<players.length;i++)if(i!==seat&&table.hands[i].length)center.push(group(players[i].name+' 的手牌',table.hands[i]));
+ $('center').replaceChildren(...center);
+ show('result',phase==='results');
+ if(phase==='results'){
+  $('result').replaceChildren(element('h4','本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' '+(delta>0?'+':'')+delta+' 分')));
+ }
+ const canSelect=phase==='play'&&table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play');
+ $('hand').replaceChildren(...table.hand.map((value,index)=>piece(value,canSelect,index)));
+ renderActions();updateTimer();
+}
+for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const data=Object.fromEntries(new FormData(form));
+ if(await act(id==='nickname'?'name':id,data))form.reset();
+};
+$('refresh').onclick=directory;$('back').onclick=()=>lobby();
+$('withdraw').onclick=()=>act('leave');
+$('close').onclick=()=>{if(confirm('关闭该房间？本桌积分和当前牌局将结束。'))act('close');};
+$('start').onclick=()=>act('start');
+setInterval(poll,1500);
+setInterval(updateTimer,250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+directory();poll();

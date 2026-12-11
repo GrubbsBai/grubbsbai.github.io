@@ -33,16 +33,16 @@ const WORDS = [
   '踩到香蕉皮', '在雨里骑车', '鞋带打结', '生日吹蜡烛', '工位上打瞌睡', '行李箱塞不下', '用筷子夹冰块', '骑扫帚送外卖'
 ];
 export const ROOM_IDLE_MS = 30_000;
-const MAX_ROOMS = 10;
+export const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
-const ONLINE_MS = 15_000;
+export const ONLINE_MS = 15_000;
 const defaultSettings = {seconds:60,rounds:1};
 const uid = () => crypto.randomUUID();
 const clean = (s, max) => typeof s === 'string' ? s.trim().slice(0,max) : '';
 const same = (a,b) => a.normalize('NFKC').replace(/\s/g,'').toLowerCase() === b.normalize('NFKC').replace(/\s/g,'').toLowerCase();
 const last = (a) => a[a.length-1];
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
-async function hash(password, salt) {
+export async function hash(password, salt) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256)), n=>n.toString(16).padStart(2,'0')).join('');
@@ -124,7 +124,7 @@ export async function game(request, store, origin) {
     assert(cmd && typeof cmd.action==='string','请求无效');
   } catch { return reply({error:'请求无效或过大'},400); }
   const {action}=cmd;
-  if(action==='rooms') return reply({rooms:await store.list(Date.now()-ROOM_IDLE_MS),limit:MAX_ROOMS});
+  if(action==='rooms') return reply({rooms:(await store.list(Date.now()-ROOM_IDLE_MS)).filter(entry=>['relay','classic'].includes(entry.mode)),limit:MAX_ROOMS});
   if(action==='create') {
     try {
       const password=clean(cmd.password,64);
@@ -149,7 +149,7 @@ export async function game(request, store, origin) {
   const session=typeof cmd.token==='string'&&/^[a-f0-9-]{36}$/.test(cmd.token)?cmd.token:null;
   for(let attempt=0;attempt<8;attempt++) {
     const record=await store.read(code,session,Date.now()-ROOM_IDLE_MS);
-    const room=record?.state;
+    const room=['relay','classic'].includes(record?.state.mode)?record.state:null;
     let seat, token;
     try {
       if (action==='join') {

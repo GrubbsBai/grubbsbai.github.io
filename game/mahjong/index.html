@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>麻将 · 游戏大厅</title><link rel="stylesheet" href="../table.css?v=1"><script type="module" src="../table-ui.js?v=1"></script></head>
+<body data-game="mahjong">
+<header class="bar"><a href="../">返回游戏大厅</a><span class="mark">麻将</span><a href="../../">个人主页</a></header>
+<main class="shell">
+<section class="banner"><h1>麻将</h1><p>四人同桌，吃碰杠胡，积分逐局累计。</p></section>
+<p id="status" class="status" role="status" hidden></p>
+<section id="entrance" class="lobby-grid">
+<form id="create" class="panel">
+<h2>创建房间</h2><label>房间密码<input type="password" name="password" required minlength="4" maxlength="64" autocomplete="new-password"></label><button class="primary">创建房间</button>
+</form>
+<form id="join" class="panel">
+<div class="bar-line"><h2>加入房间</h2><button type="button" id="refresh">刷新房间</button></div>
+<p id="directoryStatus">正在加载房间…</p><ul id="directory" class="directory" aria-label="现有房间"></ul>
+<label>房间号<input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+<label>房间密码<input type="password" name="password" required maxlength="64" autocomplete="current-password"></label><button class="primary">加入房间</button>
+</form>
+</section>
+<section id="room" hidden>
+<div class="panel bar-line"><div><h2 id="code"></h2><p id="progress"></p></div><div class="actions"><button id="back" type="button">返回大厅</button><button id="withdraw" type="button" hidden>退出房间</button><button id="close" type="button" hidden>关闭房间</button></div></div>
+<form id="nickname" class="panel" hidden><label>你的昵称<input name="name" autocomplete="nickname" maxlength="18" required></label><button class="primary">进入房间</button></form>
+<div id="roster" class="panel" hidden><h3>玩家与累计积分</h3><ul id="players" class="players"></ul><p id="waiting"></p><button id="start" class="primary" type="button" hidden>开始游戏</button></div>
+<section id="board" class="board" hidden aria-label="麻将牌桌">
+<div class="board-head"><h3 id="notice"></h3><span id="timer" role="timer" hidden></span></div>
+<div id="center"></div>
+<div id="result" class="result" hidden></div>
+<div class="hand-area"><h3 id="handTitle">我的手牌</h3><div id="hand" class="hand"></div></div>
+<div id="moves" class="actions"></div>
+</section>
+</section>
+<details class="panel rules"><summary>本桌规则</summary><p>136 张牌，含万、筒、条与字牌。支持吃上家、碰、明杠、暗杠、补杠、四组一对和七对。胡优先于碰杠、碰杠优先于吃，同等优先级由离出牌者最近的玩家先得。自摸每家付 1 分，点炮方付 3 分，流局不计分。此桌无番数、花牌、一炮多响和抢杠胡。</p></details>
+</main>
+</body>
+</html>

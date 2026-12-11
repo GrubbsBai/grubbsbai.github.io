@@ -1,6 +1,8 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {game,memoryStore,roomSchema,roomMigration,presenceSchema,sqlRoomStore,ROOM_IDLE_MS} from './server.mjs';
+import {tableGame} from './table-server.mjs';
+import {assets,apiPaths} from './routes.mjs';
 const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
 const expireRooms=()=>store.expire(Date.now()-ROOM_IDLE_MS);
 await expireRooms();
@@ -30,19 +32,23 @@ async function persistentStore(path) {
     return operation==='run'?result.changes:result;
   });
 }
-const assets={'/':['index.html','text/html'],'/style.css':['style.css','text/css'],'/app.js':['app.js','text/javascript']};
 const port=Number(process.env.PORT||4175);
 const server=createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
-    if(url.pathname==='/api/game'){
+    if(Object.hasOwn(apiPaths,url.pathname)){
       const chunks=[];let size=0;
       for await(const chunk of req){size+=chunk.length;if(size>230000){res.writeHead(413);res.end();return;}chunks.push(chunk);}
       const body=chunks.length?Buffer.concat(chunks):undefined;
-      const result=await game(new Request(url,{method:req.method,body}),store,'https://grubbsbai.github.io');
+      const input=new Request(url,{method:req.method,body});
+      const mode=apiPaths[url.pathname], origin='https://grubbsbai.github.io';
+      const result=mode==='draw'?await game(input,store,origin):await tableGame(input,store,origin,mode);
       res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
     }
-    const asset=assets[url.pathname];
+    if(Object.hasOwn(assets,url.pathname+'/')) {
+      res.writeHead(308,{Location:'.'+url.pathname+'/'});res.end();return;
+    }
+    const asset=Object.hasOwn(assets,url.pathname)?assets[url.pathname]:null;
     if(!asset){res.writeHead(404);res.end();return;}
     res.writeHead(200,{'Content-Type':asset[1]+'; charset=utf-8'});
     res.end(await readFile(new URL(asset[0],import.meta.url)));

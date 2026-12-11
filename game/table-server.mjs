@@ -1,0 +1,123 @@
+import {hash,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS} from './server.mjs';
+import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
+import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
+const ROOM_SIZE={landlord:3,mahjong:4};
+const assert=(condition,message)=>{if(!condition) throw new Error(message);};
+const uid=()=>crypto.randomUUID();
+const clean=(s,length)=>typeof s==='string'?s.trim().slice(0,length):'';
+function shuffle(items) {
+  const seeds=crypto.getRandomValues(new Uint32Array(items.length));
+  for(let i=items.length-1;i>0;i--){const j=seeds[i]%(i+1);[items[i],items[j]]=[items[j],items[i]];}
+  return items;
+}
+function finish(room,deltas,summary){
+  room.phase='results';
+  room.players.forEach((player,seat)=>{player.score+=deltas[seat];});
+  room.result={deltas,summary};
+}
+const kit=now=>({now,assert,shuffle,finish});
+function player(token){return {token,name:'',score:0};}
+async function tableView(store,room,seat) {
+  const now=Date.now(), self=room.players[seat];
+  await store.markPresent(room.code,room.salt,self.token,now);
+  const online=new Set(await store.online(room.salt,now-ONLINE_MS));
+  const reveal=room.phase==='results';
+  return {
+    code:room.code,phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
+    players:room.players.map(({name,score,token})=>({name,score,online:online.has(token)})),
+    result:reveal?room.result:null,
+    table:room.table?(room.mode==='landlord'?landlordView:mahjongView)(room.table,seat,reveal):null
+  };
+}
+export async function tableGame(request,store,origin,mode) {
+  const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'};
+  const reply=(body,status=200)=>Response.json(body,{status,headers});
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(request.method!=='POST')return reply({error:'仅支持 POST'},405);
+  let cmd;
+  try {
+    const text=await request.text();
+    assert(text.length<12000,'请求过大');
+    cmd=JSON.parse(text);
+    assert(cmd&&typeof cmd.action==='string','请求无效');
+  } catch{return reply({error:'请求无效或过大'},400);}
+  const {action}=cmd,limit=ROOM_SIZE[mode];
+  if(action==='rooms') {
+    const rooms=(await store.list(Date.now()-ROOM_IDLE_MS)).filter(r=>r.mode===mode);
+    return reply({rooms:rooms.map(r=>({...r,maxPlayers:limit})),limit:MAX_ROOMS});
+  }
+  if(action==='create') {
+    const password=clean(cmd.password,64);
+    if(password.length<4)return reply({error:'房间密码至少 4 个字符'},400);
+    const salt=uid(),digest=await hash(password,salt),token=uid();
+    for(let attempt=0;attempt<8;attempt++){
+      const now=Date.now(),cutoff=now-ROOM_IDLE_MS;
+      const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode,players:[player(token)],hand:0,revision:0,phase:'lobby',touched:now,table:null,result:null};
+      if(await store.create(room,cutoff))return reply({room:await tableView(store,room,0),token});
+      if((await store.list(cutoff)).length>=MAX_ROOMS)return reply({error:'房间已满：全站最多同时开放 10 个房间'},400);
+    }
+    return reply({error:'创建冲突，请重试'},409);
+  }
+  const code=clean(cmd.code,6).toUpperCase();
+  if(!code)return reply({error:'请输入房间号'},400);
+  for(let attempt=0;attempt<8;attempt++){
+    const now=Date.now();
+    const record=await store.read(code,null,now-ROOM_IDLE_MS);
+    const room=record?.state;
+    if(room?.mode!==mode)return reply({error:'房间已关闭或过期'},400);
+    let seat=room.players.findIndex(p=>p.token===cmd.token),token;
+    try {
+      if(action==='join'){
+        assert(await hash(clean(cmd.password,64),room.salt)===room.digest,'密码错误');
+        assert(room.phase==='lobby','游戏已开始');
+        assert(room.players.length<limit,'房间人数已满');
+        token=uid();seat=room.players.length;room.players.push(player(token));
+      } else {
+        assert(seat>=0,'房间会话已失效');
+        if(action==='close'){
+          assert(seat===0,'只有房主可以关闭房间');
+          if(await store.write(record,null))return reply({closed:true});
+          continue;
+        }
+        if(action==='leave'){
+          assert(seat!==0&&room.phase==='lobby','本局已开始，可以返回大厅后重进');
+          room.players.splice(seat,1);
+          room.touched=now;
+          if(await store.write(record,room)){
+            await store.removePresence(room.salt,cmd.token);
+            return reply({closed:true});
+          }
+          continue;
+        }
+        if(mode==='mahjong'&&room.phase==='play'&&room.table.claim?.deadline<=now){
+          resolveMahjong(room,kit(now));room.revision++;room.touched=now;
+          if(!await store.write(record,room))continue;
+          if(action==='state')return reply({room:await tableView(store,room,seat)});
+          return reply({error:'应答时间已结束'},409);
+        }
+        if(action==='state')return reply({room:await tableView(store,room,seat)});
+        if(action==='name'){
+          assert(room.phase==='lobby','本局已开始');
+          const name=clean(cmd.name,18);
+          assert(name&&room.players.every((p,i)=>i===seat||p.name!==name),'请输入未使用的昵称');
+          room.players[seat].name=name;
+        } else if(action==='start'){
+          assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
+          assert(room.players.length===limit&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
+          room.phase='play';room.hand++;room.revision++;room.result=null;
+          if(mode==='landlord')landlordStart(room,shuffle);
+          else mahjongStart(room,shuffle);
+        } else if(action==='move'){
+          assert(room.phase==='play','本局已结束');
+          assert(cmd.revision===room.revision,'牌局已推进，请重试');
+          const pendingClaim=mode==='mahjong'?room.table.claim:null;
+          (mode==='landlord'?landlordMove:mahjongMove)(room,seat,cmd,kit(now));
+          if(!pendingClaim||pendingClaim!==room.table.claim)room.revision++;
+        } else throw new Error('操作无效');
+      }
+    } catch(error){return reply({error:error.message},400);}
+    room.touched=Date.now();
+    if(await store.write(record,room))return reply({room:await tableView(store,room,seat),...(token?{token}:{})});
+  }
+  return reply({error:'操作太频繁，请重试'},409);
+}
