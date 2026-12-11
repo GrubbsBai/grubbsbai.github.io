@@ -268,9 +268,9 @@ function render(){
  const {table,seat,phase,players,limit}=room;
  const {rounds=4,rule='standard'}=room.settings??{};
  const prep=phase==='lobby';
- const finished=phase==='results'&&room.hand>=rounds;
+ const finished=!soup&&phase==='results'&&room.hand>=rounds;
  $('code').textContent='房间 '+room.code;
- $('progress').textContent=(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
+ $('progress').textContent=soup?(prep?'准备阶段 · '+players.length+' / '+limit+' 人':'第 '+room.hand+' 题'):(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
  show('copy-room-invite',!!room.invite);
  show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
  show('nickname',phase==='lobby'&&!room.name);show('roster',!!room.name);
@@ -291,14 +291,14 @@ function render(){
  show('start',room.host&&!!room.name&&(prep||(phase==='results'&&!finished)));
  show('prepare',room.host&&phase==='results');
  $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
- show('lobby-settings',room.host&&prep&&!!room.name);
- if(room.host&&prep) {
+ if(!soup) show('lobby-settings',room.host&&prep&&!!room.name);
+ if(!soup&&room.host&&prep) {
   const form=$('lobby-settings'),version=[room.code,rounds,rule].join('/');
   if(form.dataset.version!==version) {
    form.elements.rounds.value=rounds;form.elements.rule.value=rule;form.dataset.version=version;
   }
  }
- $('start').disabled=!ready;$('start').textContent=phase==='results'?'下一局':'开始游戏';
+ $('start').disabled=!ready;$('start').textContent=phase==='results'?(soup?'下一题':'下一局'):'开始游戏';
  $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
  show('board',!!table);
  if(!table)return;
@@ -343,9 +343,9 @@ $('withdraw').onclick=()=>act('leave');
 $('close').onclick=()=>{if(confirm('关闭该房间？房间积分和当前对局将结束。'))act('close');};
 $('start').onclick=()=>act('start');
 $('prepare').onclick=()=>{
- if(room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
+ if(soup||room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
 };
-$('lobby-settings').onsubmit=async event=>{
+if(!soup) $('lobby-settings').onsubmit=async event=>{
  event.preventDefault();
  if(await act('settings',Object.fromEntries(new FormData(event.currentTarget))))message('房间设置已保存');
 };

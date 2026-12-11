@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 游戏大厅</title><script src="../interface.js?v=1"></script><link rel="stylesheet" href="../table.css?v=9"><script type="module" src="../table-ui.js?v=11"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 游戏大厅</title><script src="../interface.js?v=1"></script><link rel="stylesheet" href="../table.css?v=9"><script type="module" src="../table-ui.js?v=12"></script></head>
 <body data-game="soup">
 <header class="bar"><a href="../">返回游戏大厅</a><span class="mark">海龟汤</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
@@ -9,7 +9,6 @@
 <section id="entrance" class="lobby-grid">
 <form id="create" class="panel">
 <h2>创建房间</h2><label>房间密码<input type="password" name="password" required minlength="4" maxlength="64" autocomplete="new-password"></label>
-<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" value="1" required></label><label>游戏规则<select name="rule"><option value="standard">经典问答</option></select></label></div>
 <button class="primary">创建房间</button>
 </form>
 <form id="join" class="panel">
@@ -24,10 +23,6 @@
 <form id="nickname" class="panel" hidden><label>你的昵称<input name="name" autocomplete="nickname" maxlength="18" required></label><button class="primary">进入房间</button></form>
 <div id="roster" class="panel" hidden>
 <h3>玩家</h3><ul id="players" class="players"></ul><p id="waiting"></p>
-<form class="lobby-settings" id="lobby-settings" hidden>
-<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" required></label><label>游戏规则<select name="rule"><option value="standard">经典问答</option></select></label></div>
-<button>保存设置</button>
-</form>
 <div class="actions table-actions"><button id="start" class="primary" type="button" hidden>开始游戏</button><button id="prepare" type="button" hidden>返回准备阶段</button></div>
 </div>
 <section id="board" class="board" hidden aria-label="海龟汤问答">

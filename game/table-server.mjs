@@ -70,7 +70,7 @@ export async function tableGame(request,store,origin,mode) {
     const password=clean(cmd.password,64);
     if(password.length<4)return reply({error:'房间密码至少 4 个字符'},400);
     let settings;
-    try {settings=parseSettings(mode,cmd);} catch(error) {return reply({error:error.message},400);}
+    try {settings=parseSettings(mode,mode==='soup'?{}:cmd);} catch(error) {return reply({error:error.message},400);}
     const salt=uid(),digest=await hash(password,salt),token=uid();
     for(let attempt=0;attempt<8;attempt++){
       const now=Date.now(),cutoff=now-ROOM_IDLE_MS;
@@ -131,6 +131,7 @@ export async function tableGame(request,store,origin,mode) {
           continue;
         }
         if(action==='settings'){
+          assert(mode!=='soup','海龟汤无需设置局数');
           assert(seat===0&&room.phase==='lobby','只有房主可在准备阶段修改设置');
           room.settings=parseSettings(mode,cmd,tableSettings(room));
         } else if(action==='prepare'){
@@ -143,7 +144,7 @@ export async function tableGame(request,store,origin,mode) {
           room.players[seat].name=name;
         } else if(action==='start'){
           assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
-          assert(room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
+          assert(mode==='soup'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
           assert((mode==='soup'||room.players.length===limit)&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           room.phase='play';room.hand++;room.revision++;room.result=null;
           engines[mode].start(room,shuffle);
