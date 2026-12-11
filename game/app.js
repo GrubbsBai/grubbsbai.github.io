@@ -1,6 +1,8 @@
 const $=id=>document.getElementById(id);
 const reveal=(id,visible)=>{$(id).hidden=!visible;};
-const backend = globalThis.GAME_API || (location.hostname.endsWith('github.io') ? 'https://grubbsbai-draw-relay.coderjoy666.chatgpt.site/api/game' : '/api/game');
+const backend = location.hostname === 'grubbsbai.github.io'
+  ? 'https://218.244.145.79/game/api/game'
+  : new URL('api/game', location.href).href;
 let token=sessionStorage.getItem('draw-relay-token');
 let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false, polling=false, revision=0, sending=Promise.resolve(), dirty=false, statusUntil=0;
 const ctx=$('board').getContext('2d');

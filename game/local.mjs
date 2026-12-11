@@ -1,7 +1,21 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {game,memoryStore} from './server.mjs';
-const store=memoryStore();
+const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
+async function persistentStore(path) {
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(path);
+  db.exec(`PRAGMA busy_timeout=5000;
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, version INTEGER NOT NULL, state TEXT NOT NULL);
+    INSERT OR IGNORE INTO room VALUES (1, 0, 'null');`);
+  const read=db.prepare('SELECT version,state FROM room WHERE id=1');
+  const write=db.prepare('UPDATE room SET version=version+1,state=? WHERE id=1 AND version=?');
+  return {
+    read:async()=>{const row=read.get();return {version:row.version,state:JSON.parse(row.state)};},
+    write:async(version,state)=>write.run(JSON.stringify(state),version).changes===1
+  };
+}
 const assets={'/':['index.html','text/html'],'/style.css':['style.css','text/css'],'/app.js':['app.js','text/javascript']};
 const port=Number(process.env.PORT||4175);
 const server=createServer(async(req,res)=>{
@@ -11,7 +25,7 @@ const server=createServer(async(req,res)=>{
       const chunks=[];let size=0;
       for await(const chunk of req){size+=chunk.length;if(size>230000){res.writeHead(413);res.end();return;}chunks.push(chunk);}
       const body=chunks.length?Buffer.concat(chunks):undefined;
-      const result=await game(new Request(url,{method:req.method,body}),store,'*');
+      const result=await game(new Request(url,{method:req.method,body}),store,'https://grubbsbai.github.io');
       res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;
     }
     const asset=assets[url.pathname];
