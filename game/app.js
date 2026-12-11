@@ -1,0 +1,168 @@
+const $=id=>document.getElementById(id);
+const reveal=(id,visible)=>{$(id).hidden=!visible;};
+const backend = globalThis.GAME_API || (location.hostname.endsWith('github.io') ? 'https://grubbsbai-draw-relay.coderjoy666.chatgpt.site/api/game' : '/api/game');
+let token=sessionStorage.getItem('draw-relay-token');
+let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false, polling=false, revision=0, sending=Promise.resolve(), dirty=false, statusUntil=0;
+const ctx=$('board').getContext('2d');
+function message(text) {$('status').textContent=text;reveal('status',!!text);statusUntil=Date.now()+6000;}
+async function rpc(action,data={}) {
+  const response=await fetch(backend,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...data})});
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error || '操作失败');
+  return result;
+}
+function leave() {
+  token=null;room=null;sessionStorage.removeItem('draw-relay-token');$('name').reset();render();
+}
+async function act(action,data={}) {
+  if(busy) return;
+  busy=true;
+  revision++;
+  try {
+    await sending;
+    const result=await rpc(action,data);
+    if(result.closed) leave();
+    else {
+      if(result.token) {token=result.token;sessionStorage.setItem('draw-relay-token',token);}
+      room=result.room;render();
+    }
+    message('');
+    return true;
+  } catch(e) {message(e.message==='Failed to fetch'?'联机服务暂时无法访问':e.message);}
+  finally {busy=false;}
+}
+async function poll() {
+  if(Date.now()>statusUntil) reveal('status',false);
+  if(!token||busy||polling||dirty||active) return;
+  const known=token;
+  const version=revision;
+  polling=true;
+  try {
+    const result=await rpc('state');
+    if(known===token&&version===revision){room=result.room;render();}
+  } catch(e) {
+    if(known===token&&version===revision&&/关闭|失效|过期/.test(e.message)){leave();message(e.message);}
+  } finally {polling=false;}
+}
+function item(tag,text) {const el=document.createElement(tag);el.textContent=text;return el;}
+function draw(context,lines) {
+  const {width,height}=context.canvas;
+  context.clearRect(0,0,width,height);
+  context.lineCap='round';context.lineJoin='round';
+  for(const {color,size,points} of lines) {
+    context.strokeStyle=color;context.lineWidth=size*width/800;
+    const [[x,y]]=points;
+    context.beginPath();
+    context.moveTo(x*width/1000,y*height/1000);
+    if(points.length===1) context.lineTo(x*width/1000+.04,y*height/1000);
+    else for(const [a,b] of points.slice(1)) context.lineTo(a*width/1000,b*height/1000);
+    context.stroke();
+  }
+}
+function render() {
+  reveal('entrance',!room);reveal('room',!!room);
+  if(!room) {boardKey='';active=null;return;}
+  const {phase,mode,players,host,name,classic,task}=room;
+  const lobby=phase==='lobby';
+  const ready=players.length>=(mode==='relay'?3:2)&&players.every(p=>p.name);
+  $('room-title').textContent='房间 '+room.code;
+  $('progress').textContent=(mode==='relay'?'猜画传递':'你画我猜')+' · '+players.length+' 人'+(phase==='play'?' · '+(mode==='relay'?'第 '+(room.step+1)+' / '+players.length+' 步':'第 '+(room.round+1)+' / '+players.length+' 题'):'');
+  reveal('close',host);reveal('leave',!host&&(lobby||phase==='results'));
+  reveal('name',lobby&&!name);reveal('lobby',lobby&&!!name);
+  reveal('start',host);$('start').disabled=!ready;
+  $('lobby-help').textContent=ready?'':(mode==='relay'?'至少 3 人':'至少 2 人')+'，所有玩家填写昵称后可开始。';
+  $('players').replaceChildren(...players.map(p=>item('li',p.name||'正在填写昵称')));
+  reveal('play',phase==='play');reveal('results',phase==='results');
+  if(phase==='results') {if($('results').dataset.code!==room.code) {renderResults();$('results').dataset.code=room.code;}return;}
+  if(phase!=='play') return;
+  const done=players[room.seat].done;
+  writable=classic ? classic.isDrawer&&classic.winner===null : task.kind==='draw'&&!done;
+  const key=room.code+'-'+(classic?room.round:room.step);
+  if(key!==boardKey) {boardKey=key;strokes=structuredClone((classic??task).board);active=null;}
+  else if(!writable) strokes=(classic??task).board;
+  draw(ctx,strokes);
+  $('board').classList.toggle('editable',writable);
+  reveal('board',!!classic||!done);
+  reveal('tools',writable);reveal('guess',classic?!classic.isDrawer&&classic.winner===null:task.kind==='guess'&&!done);
+  reveal('submit',!classic&&writable);reveal('next',!!classic&&(host||classic.isDrawer));
+  $('task').textContent=classic ?
+    (classic.winner!==null ? players[classic.winner].name+' 猜中了：'+classic.word : (classic.isDrawer?'请画：'+classic.word:classic.drawer+' 正在画，轮到你猜')) :
+    (done?'已提交，等待其他玩家（'+players.filter(p=>p.done).length+' / '+players.length+'）':task.kind==='draw'?'请画：'+task.word:'看画猜词');
+  $('guesses').replaceChildren(...(classic?.guesses??[]).map(g=>item('li',g.name+'：'+g.text)));
+}
+function renderResults() {
+  const ranking=[...room.players].sort((a,b)=>b.score-a.score);
+  let lastScore=-1, rank=0;
+  $('rank').replaceChildren(...ranking.map((p,i)=>{
+    if(p.score!==lastScore) rank=i+1;
+    lastScore=p.score;
+    const row=item('li',p.name+' · '+p.score+' 分');row.value=rank;return row;
+  }));
+  $('replay').replaceChildren(...room.replay.map((chain,i)=>{
+    const detail=document.createElement('details');
+    detail.append(item('summary',(room.mode==='relay'?'传递链 ':'题目 ')+(i+1)+' · '+chain.word));
+    for(const entry of chain.entries) {
+      if(entry.kind==='draw') {
+        const figure=document.createElement('figure'), canvas=document.createElement('canvas');
+        canvas.width=800;canvas.height=500;canvas.setAttribute('aria-label',entry.name+' 的画作');
+        figure.append(item('figcaption',entry.name+' 画'),canvas);detail.append(figure);
+        draw(canvas.getContext('2d'),entry.board);
+      } else detail.append(item('p',entry.name+' 猜：'+entry.text+(entry.correct?' ✓':'')));
+    }
+    return detail;
+  }));
+}
+function coords(event) {
+  const box=$('board').getBoundingClientRect();
+  return [(event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height].map(n=>Math.max(0,Math.min(1000,Math.round(n*1000))));
+}
+$('board').addEventListener('pointerdown',event=>{
+  if(!writable||active||event.button!==0)return;
+  if(strokes.length>=96 || strokes.reduce((n,s)=>n+s.points.length,0)>=4400){message('画布已满，可以撤销或清空');return;}
+  active={color:$('color').value,size:Number($('size').value),points:[coords(event)]};
+  strokes.push(active);$('board').setPointerCapture(event.pointerId);draw(ctx,strokes);
+});
+$('board').addEventListener('pointermove',event=>{
+  if(!active||!$('board').hasPointerCapture(event.pointerId)) return;
+  const point=coords(event),prev=active.points.at(-1);
+  if(Math.hypot(point[0]-prev[0],point[1]-prev[1])<3 || strokes.reduce((n,s)=>n+s.points.length,0)>=4500) return;
+  active.points.push(point);draw(ctx,strokes);
+});
+function finish(event) {
+  if(!active)return;
+  if(event.type!=='lostpointercapture'&&!$('board').hasPointerCapture(event.pointerId))return;
+  active=null;queueDraw();
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture']) $('board').addEventListener(event,finish);
+let drawTimer;
+function queueDraw() {
+  if(!room?.classic) return;
+  const round=room.round, board=structuredClone(strokes);
+  dirty=true;clearTimeout(drawTimer);
+  drawTimer=setTimeout(()=>sendDraw(round,board),180);
+}
+function sendDraw(round,board) {
+  sending=sending.then(()=>rpc('draw',{round,board})).catch(e=>message(e.message)).finally(()=>{dirty=false;});
+  return sending;
+}
+function flushDraw() {
+  if(!dirty||!room?.classic)return sending;
+  clearTimeout(drawTimer);
+  return sendDraw(room.round,structuredClone(strokes));
+}
+for(const id of ['create','join','name','guess']) $(id).addEventListener('submit',async event=>{
+  event.preventDefault();
+  const data=Object.fromEntries(new FormData(event.currentTarget));
+  const form=event.currentTarget;
+  if(id==='guess') Object.assign(data,{round:room.round,step:room.step});
+  if(await act(id==='guess'&&room.mode==='relay'?'submit':id,data)) form.reset();
+});
+$('start').onclick=()=>act('start');
+$('close').onclick=()=>{if(confirm('关闭房间并清除本局记录？'))act('close');};
+$('leave').onclick=()=>room.phase==='lobby'?act('leave'):leave();
+$('undo').onclick=()=>{if(writable){strokes.pop();draw(ctx,strokes);queueDraw();}};
+$('clear').onclick=()=>{if(writable){strokes=[];draw(ctx,strokes);queueDraw();}};
+$('submit').onclick=()=>act('submit',{step:room.step,board:strokes});
+$('next').onclick=async()=>{await flushDraw();if(room?.classic)act('next',{round:room.round});};
+setInterval(poll,1250);
+poll();
