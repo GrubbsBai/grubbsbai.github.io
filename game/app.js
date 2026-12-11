@@ -195,7 +195,13 @@ function renderPlayers(players, phase, classic) {
     name.append(presence);
     const score=item('span',phase==='play'?player.score+' 分':'');
     score.className='score';
-    row.append(avatar,name,score);
+    if(room.host&&phase==='lobby'&&!self&&player.id) {
+      const kick=item('button','踢出','secondary kick');
+      kick.type='button';
+      kick.setAttribute('aria-label','踢出 '+(player.name||'尚未填写昵称的玩家'));
+      kick.onclick=()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:player.id});};
+      row.append(avatar,name,kick);
+    } else row.append(avatar,name,score);
     return row;
   }));
 }
@@ -218,16 +224,28 @@ function render() {
   if(!room) {boardKey='';active=null;return;}
   const {phase,mode,players,host,name,classic,task}=room;
   const lobby=phase==='lobby';
-  const {seconds=60,rounds=1}=room.settings??{};
+  const {seconds=60,rounds=1,rule='standard'}=room.settings??{};
   const position=mode==='relay'?room.step:room.round;
   const stage=(position%players.length)+1;
   const cycle=Math.floor(position/players.length)+1;
   const ready=players.length>=(mode==='relay'?3:2)&&players.every(p=>p.name);
   $('room-title').textContent='房间 '+room.code;
-  $('progress').textContent=modeNames[mode]+' · '+players.length+' 人'+(phase==='play'?' · 第 '+cycle+' / '+rounds+' 轮 · '+stage+' / '+players.length+(mode==='relay'?' 步':' 题'):' · '+rounds+' 轮 · '+seconds+' 秒/步');
+  $('progress').textContent=modeNames[mode]+' · '+players.length+' 人'+(phase==='play'?' · 第 '+cycle+' / '+rounds+' 轮 · '+stage+' / '+players.length+(mode==='relay'?' 步':' 题'):' · '+rounds+' 轮 · '+seconds+' 秒/步 · '+(rule==='guesser-only'?'仅猜中者得分':'猜中者与画手得分'));
   reveal('close',host);reveal('leave',true);reveal('withdraw',!host&&lobby);
   reveal('name',lobby&&!name);reveal('lobby',lobby&&!!name);
   reveal('arena',phase==='play'||(lobby&&!!name));
+  reveal('lobby-settings',lobby&&host);reveal('prepare',phase==='results'&&host);
+  if(lobby) $('results').dataset.code='';
+  if(lobby&&host) {
+    const form=$('lobby-settings');
+    const version=[room.code,seconds,rounds,rule].join('/');
+    if(form.dataset.version!==version) {
+      form.elements.seconds.value=seconds;
+      form.elements.rounds.value=rounds;
+      form.elements.rule.value=rule;
+      form.dataset.version=version;
+    }
+  }
   reveal('start',host);$('start').disabled=!ready;
   $('lobby-help').textContent=ready?'':(mode==='relay'?'至少 3 人':'至少 2 人')+'，所有玩家填写昵称后可开始。';
   renderPlayers(players,phase,classic);
@@ -343,6 +361,11 @@ $('change-mode').onclick=()=>{
   document.querySelector('[data-mode]').focus();
 };
 $('start').onclick=()=>act('start');
+$('prepare').onclick=()=>act('prepare');
+$('lobby-settings').onsubmit=async event=>{
+  event.preventDefault();
+  if(await act('settings',Object.fromEntries(new FormData(event.currentTarget)))) message('房间设置已保存');
+};
 $('close').onclick=()=>{if(confirm('关闭房间并清除本局记录？'))act('close');};
 $('leave').onclick=()=>{flushDraw();leave();};
 $('withdraw').onclick=()=>act('leave');

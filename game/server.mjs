@@ -36,7 +36,7 @@ export const ROOM_IDLE_MS = 30_000;
 export const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
 export const ONLINE_MS = 15_000;
-const defaultSettings = {seconds:60,rounds:1};
+const defaultSettings = {seconds:60,rounds:1,rule:'standard'};
 const uid = () => crypto.randomUUID();
 const clean = (s, max) => typeof s === 'string' ? s.trim().slice(0,max) : '';
 const same = (a,b) => a.normalize('NFKC').replace(/\s/g,'').toLowerCase() === b.normalize('NFKC').replace(/\s/g,'').toLowerCase();
@@ -57,7 +57,32 @@ function drawing(value) {
   }
   return value.map(({color,size,points})=>({color,size,points}));
 }
-const settingsOf=room=>room.settings??defaultSettings;
+const settingsOf=room=>({...defaultSettings,...room.settings});
+function drawSettings(input,previous=defaultSettings) {
+  const seconds=Number(input.seconds??previous.seconds);
+  const rounds=Number(input.rounds??previous.rounds);
+  const rule=input.rule??previous.rule;
+  assert(Number.isInteger(seconds)&&seconds>=15&&seconds<=180,'每步时间须为 15–180 秒');
+  assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=3,'轮数须为 1–3 轮');
+  assert(['standard','guesser-only'].includes(rule),'请选择可用的规则');
+  return {seconds,rounds,rule};
+}
+export async function publicPlayerId(player) {
+  if(player.id) return player.id;
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('room-player:'+player.token));
+  return Array.from(new Uint8Array(bytes).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export async function kickSeat(players,host,seat,phase,target) {
+  assert(seat===host&&phase==='lobby','只有房主可以在准备阶段移除玩家');
+  const ids=await Promise.all(players.map(publicPlayerId));
+  const index=ids.indexOf(target);
+  assert(index>=0&&index!==host,'该玩家已离开或不可移除');
+  return index;
+}
+function awardGuess(room,seat,drawer) {
+  room.players[seat].score+=2;
+  if(settingsOf(room).rule==='standard') room.players[drawer].score+=1;
+}
 const activeDrawer=room=>room.round%room.players.length;
 const relayStep=room=>room.step%room.players.length;
 const relayCycle=room=>Math.floor(room.step/room.players.length);
@@ -104,7 +129,7 @@ async function playerView(store,room,seat) {
   const previous = task && last(task.entries);
   return {
     code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
-    players:room.players.map(({name,score,done,token})=>({name,score,done,online:online.has(token)})),
+    players:await Promise.all(room.players.map(async({name,score,done,token,id})=>({name,score,done,online:online.has(token),...(seat===room.host?{id:await publicPlayerId({token,id})}:{})}))),
     round:room.round, step:room.step, settings:settingsOf(room), deadline:room.deadline??null, serverNow:now,
     classic:room.phase==='play' && room.mode==='classic' ? {drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),board:room.board,guesses:room.guesses,winner:room.winner,word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null} : null,
     task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board} : null,
@@ -130,14 +155,11 @@ export async function game(request, store, origin) {
       const password=clean(cmd.password,64);
       assert(password.length>=4,'房间密码至少 4 个字符');
       assert(['classic','relay'].includes(cmd.mode),'请选择模式');
-      const seconds=Number(cmd.seconds??defaultSettings.seconds);
-      const rounds=Number(cmd.rounds??defaultSettings.rounds);
-      assert(Number.isInteger(seconds)&&seconds>=15&&seconds<=180,'每步时间须为 15–180 秒');
-      assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=3,'轮数须为 1–3 轮');
+      const settings=drawSettings(cmd);
       const salt=uid(), token=uid();
       const digest=await hash(password,salt);
       for(let attempt=0;attempt<8;attempt++) {
-        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,settings:{seconds,rounds},players:[{token,name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
+        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,settings,players:[{token,id:uid(),name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
         const cutoff=room.touched-ROOM_IDLE_MS;
         if(await store.create(room,cutoff)) return reply({room:await playerView(store,room,0),token});
         assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
@@ -161,7 +183,7 @@ export async function game(request, store, origin) {
         assert(room.players.length<MAX_PLAYERS,'房间人数已满');
         seat=room.players.length;
         token=uid();
-        room.players.push({token,name:'',score:0,done:false,board:[]});
+        room.players.push({token,id:uid(),name:'',score:0,done:false,board:[]});
       } else {
         assert(room,'房间已关闭或过期');
         seat=room.players.findIndex(p=>p.token===session);
@@ -194,7 +216,27 @@ export async function game(request, store, origin) {
           }
           continue;
         }
-        if(action==='name') {
+        if(action==='kick') {
+          const index=await kickSeat(room.players,room.host,seat,room.phase,cmd.playerId);
+          const [removed]=room.players.splice(index,1);
+          room.touched=now;
+          if(await store.write(record,room)) {
+            await store.removePresence(room.salt,removed.token);
+            return reply({room:await playerView(store,room,seat)});
+          }
+          continue;
+        }
+        if(action==='settings') {
+          assert(seat===room.host&&room.phase==='lobby','只有房主可在准备阶段修改设置');
+          room.settings=drawSettings(cmd,settingsOf(room));
+        } else if(action==='prepare') {
+          assert(seat===room.host&&room.phase==='results','只有房主可以在结算后返回准备阶段');
+          room.phase='lobby';
+          room.deadline=null;
+          room.round=0;room.step=0;room.board=[];room.guesses=[];room.winner=null;
+          room.history=[];room.chains=[];room.words=[];
+          room.players.forEach(p=>{p.score=0;p.done=false;p.board=[];});
+        } else if(action==='name') {
           assert(room.phase==='lobby','游戏已开始');
           const name=clean(cmd.name,18);
           assert(name && room.players.every((p,i)=>!p.name||i===seat||!same(p.name,name)),'请输入未使用的昵称');
@@ -219,7 +261,7 @@ export async function game(request, store, origin) {
               const guess=clean(cmd.text,48);
               assert(seat!==activeDrawer(room) && room.winner===null && guess,'当前无法提交猜词');
               if(same(guess,room.words[room.round])) {
-                room.winner=seat; player.score+=2; room.players[activeDrawer(room)].score+=1;
+                room.winner=seat;awardGuess(room,seat,activeDrawer(room));
                 room.deadline=Math.min(room.deadline,now+5000);
               } else room.guesses=[...room.guesses,{name:player.name,text:guess}].slice(-12);
             } else if(action==='next') {
@@ -242,7 +284,7 @@ export async function game(request, store, origin) {
                 assert(guess,'请输入猜到的词');
                 const expected=promptFor(chain);
                 const correct=last(chain.entries).board.length>0&&same(guess,expected);
-                if(correct) { player.score+=2; room.players[last(chain.entries).seat].score+=1; }
+                if(correct) awardGuess(room,seat,last(chain.entries).seat);
                 chain.entries.push({kind:'guess',name:player.name,text:guess,correct});
               }
               player.done=true;

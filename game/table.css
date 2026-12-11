@@ -46,7 +46,12 @@ input{width:100%;padding:.5rem;border:2px solid #66728c;border-radius:.45rem;bac
 .player{display:grid;gap:.2rem;padding:.48rem;background:#fff;border:1px solid #bec6d7;border-radius:.5rem;overflow-wrap:anywhere}
 .player.current{background:#fff0be;border:2px solid var(--edge)}
 .player span,#progress,#directoryStatus,#waiting{font-size:.9rem;line-height:1.5}
-#start{margin-top:.5rem}
+.table-actions{margin-top:.65rem}
+.room-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.55rem}
+.room-settings select{width:100%;min-width:0;padding:.5rem;background:#fff;color:inherit;border:2px solid #66728c;border-radius:.45rem;font:inherit}
+.lobby-settings{margin-top:.65rem;padding-top:.75rem;border-top:1px solid #bec6d7}
+.lobby-settings button,.kick{justify-self:start}
+.kick{font-size:.8rem;padding:.22rem .45rem}
 .board{padding:clamp(.65rem,2vw,1.15rem);background:#304e46;border:2px solid var(--edge);border-radius:1rem;color:#fff;display:grid;gap:.85rem}
 [data-game=landlord] .board{background:#4e455f}
 .board-head{display:flex;justify-content:space-between;gap:.55rem;align-items:center}

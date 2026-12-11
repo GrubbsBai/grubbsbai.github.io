@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>斗地主 · 游戏大厅</title><link rel="stylesheet" href="../table.css?v=1"><script type="module" src="../table-ui.js?v=1"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>斗地主 · 游戏大厅</title><link rel="stylesheet" href="../table.css?v=2"><script type="module" src="../table-ui.js?v=2"></script></head>
 <body data-game="landlord">
 <header class="bar"><a href="../">返回游戏大厅</a><span class="mark">斗地主</span><a href="../../">个人主页</a></header>
 <main class="shell">
@@ -8,7 +8,9 @@
 <p id="status" class="status" role="status" hidden></p>
 <section id="entrance" class="lobby-grid">
 <form id="create" class="panel">
-<h2>创建房间</h2><label>房间密码<input type="password" name="password" required minlength="4" maxlength="64" autocomplete="new-password"></label><button class="primary">创建房间</button>
+<h2>创建房间</h2><label>房间密码<input type="password" name="password" required minlength="4" maxlength="64" autocomplete="new-password"></label>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" value="4" required></label><label>游戏规则<select name="rule"><option value="standard">经典计分（春天翻倍）</option><option value="no-spring">春天不翻倍</option></select></label></div>
+<button class="primary">创建房间</button>
 </form>
 <form id="join" class="panel">
 <div class="bar-line"><h2>加入房间</h2><button type="button" id="refresh">刷新房间</button></div>
@@ -20,7 +22,14 @@
 <section id="room" hidden>
 <div class="panel bar-line"><div><h2 id="code"></h2><p id="progress"></p></div><div class="actions"><button id="back" type="button">返回大厅</button><button id="withdraw" type="button" hidden>退出房间</button><button id="close" type="button" hidden>关闭房间</button></div></div>
 <form id="nickname" class="panel" hidden><label>你的昵称<input name="name" autocomplete="nickname" maxlength="18" required></label><button class="primary">进入房间</button></form>
-<div id="roster" class="panel" hidden><h3>玩家与累计积分</h3><ul id="players" class="players"></ul><p id="waiting"></p><button id="start" class="primary" type="button" hidden>开始游戏</button></div>
+<div id="roster" class="panel" hidden>
+<h3>玩家与累计积分</h3><ul id="players" class="players"></ul><p id="waiting"></p>
+<form class="lobby-settings" id="lobby-settings" hidden>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" required></label><label>游戏规则<select name="rule"><option value="standard">经典计分（春天翻倍）</option><option value="no-spring">春天不翻倍</option></select></label></div>
+<button>保存设置</button>
+</form>
+<div class="actions table-actions"><button id="start" class="primary" type="button" hidden>开始游戏</button><button id="prepare" type="button" hidden>返回准备阶段</button></div>
+</div>
 <section id="board" class="board" hidden aria-label="斗地主牌桌">
 <div class="board-head"><h3 id="notice"></h3><span id="timer" role="timer" hidden></span></div>
 <div id="center"></div>

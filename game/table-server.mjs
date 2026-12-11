@@ -1,10 +1,19 @@
-import {hash,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS} from './server.mjs';
+import {hash,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './server.mjs';
 import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
 import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
 const ROOM_SIZE={landlord:3,mahjong:4};
 const assert=(condition,message)=>{if(!condition) throw new Error(message);};
 const uid=()=>crypto.randomUUID();
 const clean=(s,length)=>typeof s==='string'?s.trim().slice(0,length):'';
+const defaults={rounds:4,rule:'standard'};
+const tableSettings=room=>({...defaults,...room.settings});
+function parseSettings(mode,input,prior=defaults) {
+  const rounds=Number(input.rounds??prior.rounds);
+  const rule=input.rule??prior.rule;
+  assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=16,'局数须为 1–16 局');
+  assert(rule==='standard'||rule===(mode==='mahjong'?'self-draw':'no-spring'),'请选择可用的规则');
+  return {rounds,rule};
+}
 function shuffle(items) {
   const seeds=crypto.getRandomValues(new Uint32Array(items.length));
   for(let i=items.length-1;i>0;i--){const j=seeds[i]%(i+1);[items[i],items[j]]=[items[j],items[i]];}
@@ -16,7 +25,7 @@ function finish(room,deltas,summary){
   room.result={deltas,summary};
 }
 const kit=now=>({now,assert,shuffle,finish});
-function player(token){return {token,name:'',score:0};}
+function player(token){return {token,id:uid(),name:'',score:0};}
 async function tableView(store,room,seat) {
   const now=Date.now(), self=room.players[seat];
   await store.markPresent(room.code,room.salt,self.token,now);
@@ -24,7 +33,8 @@ async function tableView(store,room,seat) {
   const reveal=room.phase==='results';
   return {
     code:room.code,phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
-    players:room.players.map(({name,score,token})=>({name,score,online:online.has(token)})),
+    settings:tableSettings(room),
+    players:await Promise.all(room.players.map(async({name,score,token,id})=>({name,score,online:online.has(token),...(seat===0?{id:await publicPlayerId({token,id})}:{})}))),
     result:reveal?room.result:null,
     table:room.table?(room.mode==='landlord'?landlordView:mahjongView)(room.table,seat,reveal):null
   };
@@ -49,10 +59,12 @@ export async function tableGame(request,store,origin,mode) {
   if(action==='create') {
     const password=clean(cmd.password,64);
     if(password.length<4)return reply({error:'房间密码至少 4 个字符'},400);
+    let settings;
+    try {settings=parseSettings(mode,cmd);} catch(error) {return reply({error:error.message},400);}
     const salt=uid(),digest=await hash(password,salt),token=uid();
     for(let attempt=0;attempt<8;attempt++){
       const now=Date.now(),cutoff=now-ROOM_IDLE_MS;
-      const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode,players:[player(token)],hand:0,revision:0,phase:'lobby',touched:now,table:null,result:null};
+      const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode,settings,players:[player(token)],hand:0,revision:0,phase:'lobby',touched:now,table:null,result:null};
       if(await store.create(room,cutoff))return reply({room:await tableView(store,room,0),token});
       if((await store.list(cutoff)).length>=MAX_ROOMS)return reply({error:'房间已满：全站最多同时开放 10 个房间'},400);
     }
@@ -96,13 +108,30 @@ export async function tableGame(request,store,origin,mode) {
           return reply({error:'应答时间已结束'},409);
         }
         if(action==='state')return reply({room:await tableView(store,room,seat)});
-        if(action==='name'){
+        if(action==='kick'){
+          const index=await kickSeat(room.players,0,seat,room.phase,cmd.playerId);
+          const [removed]=room.players.splice(index,1);
+          room.touched=now;
+          if(await store.write(record,room)){
+            await store.removePresence(room.salt,removed.token);
+            return reply({room:await tableView(store,room,seat)});
+          }
+          continue;
+        }
+        if(action==='settings'){
+          assert(seat===0&&room.phase==='lobby','只有房主可在准备阶段修改设置');
+          room.settings=parseSettings(mode,cmd,tableSettings(room));
+        } else if(action==='prepare'){
+          assert(seat===0&&room.phase==='results','只有房主可以在结算后返回准备阶段');
+          room.phase='lobby';room.hand=0;room.revision++;room.table=null;room.result=null;
+        } else if(action==='name'){
           assert(room.phase==='lobby','本局已开始');
           const name=clean(cmd.name,18);
           assert(name&&room.players.every((p,i)=>i===seat||p.name!==name),'请输入未使用的昵称');
           room.players[seat].name=name;
         } else if(action==='start'){
           assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
+          assert(room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
           assert(room.players.length===limit&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           room.phase='play';room.hand++;room.revision++;room.result=null;
           if(mode==='landlord')landlordStart(room,shuffle);

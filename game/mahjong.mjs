@@ -110,7 +110,8 @@ export function mahjongMove(room,seat,cmd,kit) {
   assert(cmd.move==='discard'&&hand.includes(cmd.tile),'请选择手里的牌');
   const tile=cmd.tile;
   remove(hand,[tile]);t.discards[seat].push(tile);t.lastDraw=null;
-  const options=[0,1,2,3].map(other=>claimOptions(t,other,seat,tile).filter(o=>o.id!=='kong'||t.wall.length));
+  const options=[0,1,2,3].map(other=>claimOptions(t,other,seat,tile).filter(o=>
+    (o.id!=='kong'||t.wall.length)&&(o.id!=='hu'||room.settings?.rule!=='self-draw')));
   if(!options.some(list=>list.length)) {draw(room,(seat+1)%4,kit);return;}
   t.stage='claim';t.claim={from:seat,tile,options,answers:{},deadline:now+15_000};
   t.notice=room.players[seat].name+' 已出牌，等待应答';

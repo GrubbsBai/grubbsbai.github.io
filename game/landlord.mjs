@@ -79,7 +79,7 @@ export function landlordMove(room,seat,cmd,kit) {
   if(['炸弹','王炸'].includes(play.kind)) table.multiplier*=2;
   if(table.hands[seat].length===0) {
     const landlordWon=seat===table.landlord;
-    const spring=landlordWon?table.plays.every((count,i)=>i===table.landlord||count===0):table.plays[table.landlord]===1;
+    const spring=room.settings?.rule!=='no-spring'&&(landlordWon?table.plays.every((count,i)=>i===table.landlord||count===0):table.plays[table.landlord]===1);
     if(spring) table.multiplier*=2;
     const unit=table.highest*table.multiplier*(landlordWon?1:-1);
     finish(room,table.plays.map((_,i)=>i===table.landlord?2*unit:-unit),(landlordWon?'地主胜':'农民胜')+(spring?' · 春天':''));

@@ -9,8 +9,8 @@
     if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
   } catch {}
 </script>
-<link rel="stylesheet" href="../style.css?v=5">
-<script type="module" src="../app.js?v=6"></script>
+<link rel="stylesheet" href="../style.css?v=7">
+<script type="module" src="../app.js?v=7"></script>
 </head>
 <body>
 <header class="topbar">
@@ -54,6 +54,7 @@
 <label>每步倒计时 <input type="number" name="seconds" min="15" max="180" step="1" value="60" required> 秒</label>
 <label>游戏轮数 <input type="number" name="rounds" min="1" max="3" step="1" value="1" required> 轮</label>
 </div>
+<label>计分规则 <select name="rule"><option value="standard">猜中者与画手得分</option><option value="guesser-only">仅猜中者得分</option></select></label>
 <p id="round-help" class="setting-help"></p>
 <button class="primary">创建房间</button>
 </form>
@@ -81,7 +82,18 @@
 <form id="name" class="panel nickname-panel" hidden><h3>给自己起个昵称</h3><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button class="primary">进入房间</button></form>
 <div class="arena" id="arena" hidden>
 <aside class="panel roster" aria-labelledby="players-title"><h3 id="players-title">玩家</h3><ul id="players" class="players"></ul></aside>
-<div class="panel lobby" id="lobby" hidden><h3>等朋友入场</h3><p>把上方的房间号和密码发给朋友，一起开局。</p><p id="lobby-help"></p><button id="start" class="primary" type="button">开始游戏</button></div>
+<div class="panel lobby" id="lobby" hidden>
+<h3>准备阶段</h3><p>把上方的房间号和密码发给朋友，一起开局。</p><p id="lobby-help"></p>
+<form class="lobby-settings" id="lobby-settings" hidden>
+<div class="room-settings">
+<label>每步倒计时（秒） <input type="number" name="seconds" min="15" max="180" required></label>
+<label>游戏轮数 <input type="number" name="rounds" min="1" max="3" required></label>
+</div>
+<label>计分规则 <select name="rule"><option value="standard">猜中者与画手得分</option><option value="guesser-only">仅猜中者得分</option></select></label>
+<button class="secondary">保存设置</button>
+</form>
+<button id="start" class="primary" type="button">开始游戏</button>
+</div>
 <div id="play" class="play" hidden>
 <div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3><span class="countdown" id="countdown" aria-label="剩余时间" role="timer" hidden></span></div>
 <div class="panel studio" id="studio">
@@ -106,7 +118,7 @@
 <ul id="guesses" class="guesses"></ul>
 </div>
 </div>
-<section id="results" hidden><div class="panel result-panel"><h3>最终排名</h3><ol id="rank" class="ranking"></ol></div><div class="panel result-panel"><h3>回放</h3><div id="replay"></div></div></section>
+<section id="results" hidden><div class="panel result-panel"><h3>最终排名</h3><ol id="rank" class="ranking"></ol><button id="prepare" class="primary" type="button" hidden>返回准备阶段</button></div><div class="panel result-panel"><h3>回放</h3><div id="replay"></div></div></section>
 </section>
 </main>
 </body>

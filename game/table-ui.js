@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
 const mahjong=mode==='mahjong';
+const ruleLabel=rule=>mahjong?(rule==='self-draw'?'仅自摸':'可点炮或自摸'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
@@ -167,8 +168,11 @@ function render(){
  show('entrance',!room);show('room',!!room);
  if(!room)return;
  const {table,seat,phase,players,limit}=room;
+ const {rounds=4,rule='standard'}=room.settings??{};
+ const prep=phase==='lobby';
+ const finished=phase==='results'&&room.hand>=rounds;
  $('code').textContent='房间 '+room.code;
- $('progress').textContent=phase==='lobby'?players.length+' / '+limit+' 人':'第 '+room.hand+' 局';
+ $('progress').textContent=(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
  show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
  show('nickname',phase==='lobby'&&!room.name);show('roster',!!room.name);
  $('players').replaceChildren(...players.map((p,i)=>{
@@ -177,10 +181,24 @@ function render(){
   const detail=[p.online?'在线':'离线',table&&!mahjong&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     table&&mahjong&&table.dealer===i?'庄家':'',table?table.counts[i]+' 张':''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',p.score+' 分'));
+  if(room.host&&prep&&i!==seat&&p.id) {
+   const kick=button('踢出',()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:p.id});});
+   kick.className='kick';kick.setAttribute('aria-label','踢出 '+(p.name||'尚未填写昵称的玩家'));
+   li.append(kick);
+  }
   return li;
  }));
  const ready=players.length===limit&&players.every(p=>p.name);
- show('start',room.host&&!!room.name&&phase!=='play');
+ show('start',room.host&&!!room.name&&(prep||(phase==='results'&&!finished)));
+ show('prepare',room.host&&phase==='results');
+ $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
+ show('lobby-settings',room.host&&prep&&!!room.name);
+ if(room.host&&prep) {
+  const form=$('lobby-settings'),version=[room.code,rounds,rule].join('/');
+  if(form.dataset.version!==version) {
+   form.elements.rounds.value=rounds;form.elements.rule.value=rule;form.dataset.version=version;
+  }
+ }
  $('start').disabled=!ready;$('start').textContent=phase==='results'?'下一局':'开始游戏';
  $('waiting').textContent=phase==='lobby'&&!ready?'等待 '+limit+' 位玩家填写昵称。':'';
  show('board',!!table);
@@ -207,7 +225,7 @@ function render(){
  $('center').replaceChildren(...center);
  show('result',phase==='results');
  if(phase==='results'){
-  $('result').replaceChildren(element('h4','本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' '+(delta>0?'+':'')+delta+' 分')));
+  $('result').replaceChildren(element('h4',finished?'本组已结束 · 最后一局积分':'本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' '+(delta>0?'+':'')+delta+' 分')));
  }
  const canSelect=phase==='play'&&table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play');
  $('hand').replaceChildren(...table.hand.map((value,index)=>piece(value,canSelect,index)));
@@ -223,6 +241,13 @@ $('refresh').onclick=directory;$('back').onclick=()=>lobby();
 $('withdraw').onclick=()=>act('leave');
 $('close').onclick=()=>{if(confirm('关闭该房间？本桌积分和当前牌局将结束。'))act('close');};
 $('start').onclick=()=>act('start');
+$('prepare').onclick=()=>{
+ if(room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
+};
+$('lobby-settings').onsubmit=async event=>{
+ event.preventDefault();
+ if(await act('settings',Object.fromEntries(new FormData(event.currentTarget))))message('房间设置已保存');
+};
 setInterval(poll,1500);
 setInterval(updateTimer,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
