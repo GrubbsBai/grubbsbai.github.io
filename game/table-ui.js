@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
-const mahjong=mode==='mahjong';
-const ruleLabel=rule=>mahjong?(rule==='self-draw'?'仅自摸':'可点炮或自摸'):(rule==='no-spring'?'春天不翻倍':'经典计分');
+const mahjong=mode==='mahjong',gomoku=mode==='gomoku';
+const ruleLabel=rule=>gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?(rule==='self-draw'?'仅自摸':'可点炮或自摸'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
@@ -164,6 +164,34 @@ function renderActions(){
  }
  $('moves').replaceChildren(...controls);
 }
+function renderGomoku(table,seat,phase,players) {
+ const {turn,black,board,last,line}=table;
+ const playing=phase==='play';
+ $('notice').textContent=playing?(turn===seat?'轮到你落子':players[turn].name+' 落子')+' · '+(turn===black?'黑棋':'白棋'):room.result.summary;
+ const center=$('center');
+ if(!center.firstElementChild) {
+  const grid=element('div','','gomoku-grid');
+  grid.setAttribute('role','group');
+  grid.setAttribute('aria-label','15 行 15 列棋盘');
+  for(let i=0;i<board.length;i++) {
+   const cell=button('',()=>act('move',{kind:'place',x:i%15,y:Math.floor(i/15),revision:room.revision}));
+   cell.className='gomoku-cell';
+   grid.append(cell);
+  }
+  center.append(grid);
+ }
+ [...center.firstElementChild.children].forEach((cell,i)=>{
+  const value=board[i];
+  const stone=value===null?'':value===black?'black':'white';
+  cell.dataset.stone=stone;
+  cell.classList.toggle('last-stone',i===last);
+  cell.classList.toggle('winning-stone',line.includes(i));
+  cell.disabled=!playing||turn!==seat||value!==null;
+  cell.setAttribute('aria-label','第 '+(Math.floor(i/15)+1)+' 行第 '+(i%15+1)+' 列'+(stone==='black'?'，黑棋':stone==='white'?'，白棋':'，空位'));
+ });
+ show('result',!playing);
+ if(!playing) $('result').replaceChildren(element('h4','本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' +'+delta+' 分')));
+}
 function render(){
  show('entrance',!room);show('room',!!room);
  if(!room)return;
@@ -178,8 +206,8 @@ function render(){
  $('players').replaceChildren(...players.map((p,i)=>{
   const li=element('li','','player');
   if(table?.turn===i&&phase==='play')li.classList.add('current');
-  const detail=[p.online?'在线':'离线',table&&!mahjong&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
-    table&&mahjong&&table.dealer===i?'庄家':'',table?table.counts[i]+' 张':''].filter(Boolean).join(' · ');
+  const detail=[p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
+    table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',p.score+' 分'));
   if(room.host&&prep&&i!==seat&&p.id) {
    const kick=button('踢出',()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:p.id});});
@@ -203,6 +231,7 @@ function render(){
  $('waiting').textContent=phase==='lobby'&&!ready?'等待 '+limit+' 位玩家填写昵称。':'';
  show('board',!!table);
  if(!table)return;
+ if(gomoku){renderGomoku(table,seat,phase,players);return;}
  $('notice').textContent=phase==='results'?room.result.summary:table.notice;
  const center=[];
  if(mahjong){
@@ -239,7 +268,7 @@ for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
 };
 $('refresh').onclick=directory;$('back').onclick=()=>lobby();
 $('withdraw').onclick=()=>act('leave');
-$('close').onclick=()=>{if(confirm('关闭该房间？本桌积分和当前牌局将结束。'))act('close');};
+$('close').onclick=()=>{if(confirm('关闭该房间？房间积分和当前对局将结束。'))act('close');};
 $('start').onclick=()=>act('start');
 $('prepare').onclick=()=>{
  if(room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');

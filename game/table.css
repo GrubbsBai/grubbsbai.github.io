@@ -73,3 +73,34 @@ input{width:100%;padding:.5rem;border:2px solid #66728c;border-radius:.45rem;bac
 .rules{margin-top:1rem}
 summary{cursor:pointer;font-weight:780}
 @media(max-width:42rem){.game-grid,.lobby-grid{grid-template-columns:1fr}.art{height:5.3rem}.game-card{gap:.4rem}.bar{font-size:.89rem}}
+
+.ui-switch{display:flex;gap:.3rem;margin-left:auto}
+.ui-switch button{font-size:.82rem;white-space:nowrap}
+.ui-switch button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 -2px 0 var(--accent)}
+.gomoku-card .art{background:#a9d9f4}
+.gomoku-grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));width:min(100%,34rem);margin:.75rem auto;padding:clamp(.2rem,2vw,.65rem);border-radius:.6rem;background:#f2c781;border:2px solid #9c6531}
+.gomoku-cell{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:0;background:transparent;isolation:isolate}
+.gomoku-cell:disabled{opacity:1}
+.gomoku-cell::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#795126,#795126) center/100% 1px no-repeat,linear-gradient(#795126,#795126) center/1px 100% no-repeat}
+.gomoku-cell:nth-child(-n+15)::before{clip-path:inset(50% 0 0)}
+.gomoku-cell:nth-last-child(-n+15)::before{clip-path:inset(0 0 50%)}
+.gomoku-cell:nth-child(15n+1)::before{mask-image:linear-gradient(to right,transparent 50%,#000 50%)}
+.gomoku-cell:nth-child(15n)::before{mask-image:linear-gradient(to left,transparent 50%,#000 50%)}
+.gomoku-cell::after{content:"";width:78%;aspect-ratio:1;border-radius:50%}
+.gomoku-cell[data-stone=black]::after{background:#242832;border:1px solid #111}
+.gomoku-cell[data-stone=white]::after{background:#fffdf5;border:1px solid #776550}
+.gomoku-cell:not(:disabled):hover::after{background:#815d3880}
+.gomoku-cell.last-stone::after{outline:2px solid #1870a0}
+.gomoku-cell.winning-stone::after{outline:2px solid #b23828}
+.gomoku-cell:focus-visible{outline-offset:-1px;z-index:1}
+:root[data-ui=office]{--ink:#253246;--paper:#fff;--edge:#c5d0df;--blue:#e5edfd;--accent:#335fa9;background:#f3f6fa}
+[data-ui=office] :is(.bar,.banner,.game-card,.panel,.board){background:#fff;border:1px solid var(--edge);box-shadow:none;border-radius:.35rem}
+[data-ui=office] .bar{border-radius:0}
+[data-ui=office] h1{font-size:clamp(1.55rem,4vw,2.2rem);letter-spacing:0;font-weight:700}
+[data-ui=office] button{border-width:1px;border-radius:.3rem;background:#fff}
+[data-ui=office] .primary{background:#e5edfd;color:#23467e}
+[data-ui=office] .game-card .art{display:none}
+[data-ui=office] .gomoku-grid{background:#f7faff;border:1px solid var(--edge);border-radius:.25rem}
+[data-ui=office] .gomoku-cell{border:0;border-radius:0;background:transparent}
+[data-ui=office] .gomoku-cell::before{background:linear-gradient(#a0aec0,#a0aec0) center/100% 1px no-repeat,linear-gradient(#a0aec0,#a0aec0) center/1px 100% no-repeat}
+@media(max-width:32rem){.bar{flex-wrap:wrap}.ui-switch{margin-left:0}}

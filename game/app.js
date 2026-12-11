@@ -1,18 +1,6 @@
 const $=id=>document.getElementById(id);
 const reveal=(id,visible)=>{$(id).hidden=!visible;};
 const modeNames={classic:'你画我猜',relay:'猜画传递'};
-const uiButtons=[...document.querySelectorAll('[data-ui-choice]')];
-function setInterface(mode) {
-  document.documentElement.dataset.ui=mode;
-  for(const button of uiButtons) button.setAttribute('aria-pressed',String(button.dataset.uiChoice===mode));
-}
-setInterface(document.documentElement.dataset.ui==='office'?'office':'immersive');
-for(const button of uiButtons) {
-  button.onclick=()=>{
-    setInterface(button.dataset.uiChoice);
-    try {localStorage.setItem('draw-relay-ui',button.dataset.uiChoice);} catch {}
-  };
-}
 const gridToggle=$('grid-toggle');
 if(gridToggle) gridToggle.onclick=()=>{
   const show=gridToggle.getAttribute('aria-pressed')!=='true';

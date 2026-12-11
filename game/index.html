@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>游戏大厅 · GrubbsBai</title><link rel="stylesheet" href="./table.css?v=1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>游戏大厅 · GrubbsBai</title><script src="./interface.js?v=1"></script><link rel="stylesheet" href="./table.css?v=3"></head>
 <body class="hub">
-<header class="bar"><a class="mark" href="./">游戏大厅</a><a href="../">返回个人主页</a></header>
+<header class="bar"><a class="mark" href="./">游戏大厅</a><a href="../">返回个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
 <section class="banner"><h1>选一个游戏开局</h1><p>创建房间，把房间号和密码发给朋友。</p></section>
 <section class="game-grid" aria-label="选择游戏">
 <a class="game-card draw-card" href="./draw/?v=11"><div class="art" aria-hidden="true"><i>✎</i><i>?</i></div><h2>你画我歪</h2><p>你画我猜和猜画传递 · 2–8 人</p><strong>进入游戏</strong></a>
 <a class="game-card mahjong-card" href="./mahjong/"><div class="art" aria-hidden="true"><i>中</i><i>九</i></div><h2>麻将</h2><p>四人基础规则 · 吃碰杠胡</p><strong>进入游戏</strong></a>
 <a class="game-card landlord-card" href="./landlord/"><div class="art" aria-hidden="true"><i>♠</i><i>♥</i></div><h2>斗地主</h2><p>三人叫分 · 地主对农民</p><strong>进入游戏</strong></a>
+<a class="game-card gomoku-card" href="./gomoku/"><div class="art" aria-hidden="true"><i>●</i><i>○</i></div><h2>五子棋</h2><p>两人对弈 · 轮流执黑</p><strong>进入游戏</strong></a>
 </section>
 </main>
 </body>
