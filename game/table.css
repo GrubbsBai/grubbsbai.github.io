@@ -87,6 +87,12 @@ summary{cursor:pointer;font-weight:780}
 .gomoku-cell:nth-last-child(-n+15)::before{clip-path:inset(0 0 50%)}
 .gomoku-cell:nth-child(15n+1)::before{mask-image:linear-gradient(to right,transparent 50%,#000 50%)}
 .gomoku-cell:nth-child(15n)::before{mask-image:linear-gradient(to left,transparent 50%,#000 50%)}
+.gomoku-grid .gomoku-cell:is(:nth-child(49),:nth-child(57),:nth-child(113),:nth-child(169),:nth-child(177)){
+  background:radial-gradient(circle at center,#443324 0 48%,transparent 56%) center / clamp(5px,23%,9px) clamp(5px,23%,9px) no-repeat;
+}
+[data-ui=office] .gomoku-grid .gomoku-cell:is(:nth-child(49),:nth-child(57),:nth-child(113),:nth-child(169),:nth-child(177)){
+  background-image:radial-gradient(circle at center,#44546a 0 48%,transparent 56%);
+}
 .gomoku-cell::after{content:"";width:78%;aspect-ratio:1;border-radius:50%}
 .gomoku-cell[data-stone=black]::after{background:#242832;border:1px solid #111}
 .gomoku-cell[data-stone=white]::after{background:#fffdf5;border:1px solid #776550}
