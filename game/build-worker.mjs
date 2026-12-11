@@ -10,7 +10,7 @@ async function wrapModule(file,name,bindings,expose) {
   const source=(await readFile(path(file),'utf8')).replace(/^import .* from .*;\r?\n/gm,'').replace(/^export /gm,'');
   return `const ${name}=(()=>{${bindings}\n${source}\nreturn {${expose}};})();\n`;
 }
-const wordModule=await wrapModule('words.mjs','wordModule','','words,normalizeWord,wordHint');
+const wordModule=await wrapModule('words.mjs','wordModule','','words,wordCategories,normalizeWord,wordHint');
 const modules=[
   await wrapModule('landlord.mjs','landlordModule','','landlordStart,landlordMove,landlordView'),
   await wrapModule('mahjong.mjs','mahjongModule','','mahjongStart,mahjongMove,mahjongView,resolveMahjong'),
@@ -34,7 +34,7 @@ export default {
  }
 };`;
 for(const dir of ['dist/server/','dist/.openai/','dist/drizzle/']) await mkdir(path(dir),{recursive:true});
-await writeFile(path('dist/server/index.js'),wordModule+'const {words:WORD_BANK,normalizeWord,wordHint}=wordModule;\n'+server+'\n'+modules+worker);
+await writeFile(path('dist/server/index.js'),wordModule+'const {words:WORD_BANK,wordCategories,normalizeWord,wordHint}=wordModule;\n'+server+'\n'+modules+worker);
 await copyFile(path('.openai/hosting.json'),path('dist/.openai/hosting.json'));
 for(const migration of await readdir(path('drizzle/'))) {
   if(migration.endsWith('.sql')) await copyFile(path('drizzle/'+migration),path('dist/drizzle/'+migration));

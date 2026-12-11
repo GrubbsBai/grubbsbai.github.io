@@ -66,6 +66,7 @@ const categories = [
 export const normalizeWord = word => word.normalize('NFKC').replace(/[\p{P}\s]/gu,'').toLowerCase();
 const categoryByWord = new Map(categories.flatMap(([category,words])=>words.map(word=>[normalizeWord(word),category])));
 export const words = categories.flatMap(([,items])=>items);
+export const wordCategories = categories.map(([name])=>name);
 export function wordHint(word) {
   const normalized=normalizeWord(word);
   return {length:Array.from(normalized||word.trim()).length,category:categoryByWord.get(normalized)??'未分类'};

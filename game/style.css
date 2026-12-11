@@ -68,6 +68,18 @@ button:enabled:active {translate:1px 2px;box-shadow:none}
 .room-choice span:last-child {text-align:right}
 .room-choice small {font-size:.8rem;color:var(--muted)}
 .room-choice:disabled {opacity:.7}
+.home-grid {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem;align-items:start}
+.home-grid .mode-gate > .directory-head {margin-bottom:.8rem}
+.home-grid .mode-gate h2 {margin:0}
+.home-grid .room-directory > button {justify-self:start}
+.room-choice .mode-badge {justify-self:start;padding:.1rem .35rem;border:1px solid var(--ink);border-radius:.35rem;color:var(--ink);background:#ffec9d}
+.room-choice .mode-badge.relay {background:#e3d5ff}
+dialog {width:min(100% - 2rem,28rem);max-height:calc(100% - 2rem);padding:1.1rem;border:2px solid var(--ink);border-radius:1rem;background:var(--paper);color:var(--ink);box-shadow:4px 5px 0 var(--ink)}
+dialog::backdrop {background:#1a203980}
+dialog label :is(input,select) {width:100%}
+#join-error,#word-feedback {font-size:.9rem;color:var(--muted)}
+.room-invite {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem;margin-bottom:.95rem}
+#room-password {font-variant-numeric:tabular-nums;letter-spacing:.07em;user-select:all}
 .room-settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
 .room-settings input {width:100%}
 .setting-help {font-size:.85rem;color:var(--muted);line-height:1.5}
@@ -128,7 +140,7 @@ summary {cursor:pointer;font-weight:800}
 figure {margin:.75rem 0}
 figcaption,details p {margin-bottom:.4rem;font-weight:650}
 @media (max-width:43rem) {
-  .columns,.arena {grid-template-columns:1fr}
+  .columns,.arena,.home-grid {grid-template-columns:1fr}
   .players {grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
   .roster {order:2}
 }
@@ -184,6 +196,7 @@ figcaption,details p {margin-bottom:.4rem;font-weight:650}
 [data-ui=office] .secondary[aria-pressed=true] {background:#edf3ff;color:#224997}
 [data-ui=office] .primary:active,[data-ui=office] .secondary:active {translate:none}
 [data-ui=office] .room-head,[data-ui=office] .turn,[data-ui=office] .roster {background:#fff}
+[data-ui=office] dialog {border:1px solid var(--line);border-radius:.5rem;box-shadow:0 1rem 2.5rem #202c4026}
 [data-ui=office] .turn-label {background:#eff4ff;color:#2e51a1;border-radius:.25rem}
 [data-ui=office] .countdown {border-color:var(--line);border-radius:.3rem}
 [data-ui=office] .word-hint {background:#eff4ff;color:#2e51a1;border-color:var(--line);border-radius:.3rem}

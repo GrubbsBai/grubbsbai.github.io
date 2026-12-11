@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {game,memoryStore,roomSchema,roomMigration,presenceSchema,sqlRoomStore,ROOM_IDLE_MS} from './server.mjs';
+import {game,memoryStore,roomSchema,roomMigration,presenceSchema,submittedWordsSchema,sqlRoomStore,ROOM_IDLE_MS} from './server.mjs';
 import {tableGame} from './table-server.mjs';
 import {assets,apiPaths} from './routes.mjs';
 const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
@@ -19,7 +19,8 @@ async function persistentStore(path) {
   try {
     const version=db.prepare('PRAGMA user_version').get().user_version;
     if(version===0) db.exec(`${roomSchema}; ${roomMigration};`);
-    if(version<2) db.exec(`${presenceSchema}; PRAGMA user_version=2;`);
+    if(version<2) db.exec(`${presenceSchema};`);
+    if(version<3) db.exec(`${submittedWordsSchema}; PRAGMA user_version=3;`);
     db.exec('COMMIT');
   } catch(error) {
     db.exec('ROLLBACK');

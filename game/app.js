@@ -1,7 +1,6 @@
 const $=id=>document.getElementById(id);
 const reveal=(id,visible)=>{$(id).hidden=!visible;};
 const modeNames={classic:'你画我猜',relay:'猜画传递'};
-let selectedMode=null;
 const uiButtons=[...document.querySelectorAll('[data-ui-choice]')];
 function setInterface(mode) {
   document.documentElement.dataset.ui=mode;
@@ -28,6 +27,16 @@ let roomCode=sessionStorage.getItem('draw-relay-code');
 function remembered(code) {
   try {return localStorage.getItem('draw-relay-member:'+code);} catch {return null;}
 }
+function roomPassword(code) {
+  try {return sessionStorage.getItem('draw-relay-password:'+code)??localStorage.getItem('draw-relay-password:'+code);}
+  catch {return null;}
+}
+function saveRoomPassword(code,password) {
+  try {
+    sessionStorage.setItem('draw-relay-password:'+code,password);
+    localStorage.setItem('draw-relay-password:'+code,password);
+  } catch {}
+}
 if(!token) {
   try {
     roomCode=localStorage.getItem('draw-relay-active');
@@ -39,7 +48,7 @@ let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false,
 const ctx=$('board').getContext('2d');
 function message(text) {$('status').textContent=text;reveal('status',!!text);statusUntil=Date.now()+6000;}
 async function rpc(action,data={}) {
-  const credentials=action==='rooms'?{}:{token,code:roomCode};
+  const credentials=['rooms','word-categories','submit-word'].includes(action)?{}:{token,code:roomCode};
   const response=await fetch(backend,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...credentials,...data})});
   const result=await response.json();
   if(!response.ok) throw new Error(result.error || '操作失败');
@@ -57,13 +66,17 @@ function remember() {
 function leave(forget=false) {
   revision++;
   try {
-    if(forget&&remembered(roomCode)===token) localStorage.removeItem('draw-relay-member:'+roomCode);
+    if(forget&&remembered(roomCode)===token) {
+      localStorage.removeItem('draw-relay-member:'+roomCode);
+      localStorage.removeItem('draw-relay-password:'+roomCode);
+      sessionStorage.removeItem('draw-relay-password:'+roomCode);
+    }
     if(localStorage.getItem('draw-relay-active')===roomCode) localStorage.removeItem('draw-relay-active');
   } catch {}
   token=null;room=null;roomCode=null;
   sessionStorage.removeItem('draw-relay-token');
   sessionStorage.removeItem('draw-relay-code');
-  $('name').reset();render();showMode(null);
+  $('name').reset();render();refreshRooms();
 }
 async function resume(code,savedToken) {
   if(busy) return;
@@ -80,21 +93,16 @@ async function resume(code,savedToken) {
     message(error.message);
   } finally {busy=false;}
 }
-function showMode(mode, focus=true) {
-  selectedMode=mode;
-  reveal('mode-gate',!mode);
-  reveal('mode-lobby',!!mode);
-  if(mode) {
-    $('mode-heading').textContent=modeNames[mode];
-    $('round-help').textContent=mode==='relay'?'每轮完成一整圈猜画传递，倒计时按每一步计算。':'每轮所有玩家各画一题，倒计时按每题计算。';
-    if(focus) $('mode-heading').focus();
-    if(focus) refreshRooms();
-  } else {
-    directoryRequest++;
-  }
+function openJoin(code='') {
+  const form=$('join');
+  form.reset();
+  form.elements.code.value=code;
+  reveal('join-error',false);
+  $('join-dialog').showModal();
+  form.elements[code?'password':'code'].focus();
 }
 async function refreshRooms() {
-  if(!selectedMode||room) return;
+  if(room) return;
   const request=++directoryRequest;
   const button=$('refresh-rooms');
   button.disabled=true;
@@ -112,18 +120,14 @@ async function refreshRooms() {
       const saved=remembered(entry.code);
       choice.disabled=!saved&&(entry.phase!=='lobby'||entry.count>=entry.maxPlayers);
       const info=item('span','');
-      info.append(item('strong',entry.code),item('small',modeNames[entry.mode]));
+      info.append(item('strong',entry.code),item('small',modeNames[entry.mode],'mode-badge '+entry.mode));
       const status=saved?'重新进入':entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':'可加入';
       const availability=item('span','');
       availability.append(item('strong',entry.count+' / '+entry.maxPlayers),item('small',status));
       choice.append(info,availability);
       choice.onclick=()=>{
         if(saved) {resume(entry.code,saved);return;}
-        showMode(entry.mode,false);
-        const {code,password}=$('join').elements;
-        code.value=entry.code;
-        password.value='';
-        password.focus();
+        openJoin(entry.code);
       };
       row.append(choice);
       return row;
@@ -134,10 +138,46 @@ async function refreshRooms() {
     $('directory-status').textContent='房间列表暂不可用，请刷新或输入房间号。';
     reveal('directory-status',true);
   } finally {
-    if(request===directoryRequest||!selectedMode) button.disabled=false;
+    if(request===directoryRequest) button.disabled=false;
   }
 }
 $('refresh-rooms').onclick=refreshRooms;
+$('open-join').onclick=()=>openJoin();
+for(const button of document.querySelectorAll('[data-close-dialog]')) {
+  button.onclick=()=>$(button.dataset.closeDialog).close();
+}
+const wordForm=$('word-form');
+const feedback=$('word-feedback');
+function wordFeedback(text) {feedback.textContent=text;feedback.hidden=!text;}
+$('open-word-submit').onclick=async()=>{
+  if($('word-dialog').open) return;
+  wordFeedback('');
+  $('word-dialog').showModal();
+  wordForm.elements.word.focus();
+  const list=wordForm.elements.category;
+  if(list.options.length>1) return;
+  try {
+    const {categories}=await rpc('word-categories');
+    list.options.length=1;
+    for(const category of categories) {
+      const option=item('option',category);
+      option.value=category;list.append(option);
+    }
+  } catch {wordFeedback('词库类别加载失败，请关闭后重试。');}
+};
+wordForm.onsubmit=async event=>{
+  event.preventDefault();
+  const submit=wordForm.querySelector('button[type=submit],button:not([type])');
+  if(submit.disabled) return;
+  submit.disabled=true;
+  try {
+    await rpc('submit-word',Object.fromEntries(new FormData(wordForm)));
+    wordForm.elements.word.value='';
+    wordFeedback('已添加到词库，新开局有机会抽到。');
+    wordForm.elements.word.focus();
+  } catch(error) {wordFeedback(error.message);}
+  finally {submit.disabled=false;}
+};
 function updateRoom(next) {
   room=next;
   timeOrigin=performance.now()-(room.serverNow??Date.now());
@@ -154,11 +194,16 @@ async function act(action,data={}) {
     if(result.closed) leave(true);
     else {
       if(result.token) {token=result.token;roomCode=null;}
+      if(action==='create') saveRoomPassword(result.room.code,data.password);
       updateRoom(result.room);
     }
     message('');
     return true;
-  } catch(e) {message(e.message==='Failed to fetch'?'联机服务暂时无法访问':e.message);}
+  } catch(e) {
+    const error=e.message==='Failed to fetch'?'联机服务暂时无法访问':e.message;
+    if(action==='join'&&$('join-dialog').open) {$('join-error').textContent=error;reveal('join-error',true);}
+    else message(error);
+  }
   finally {busy=false;}
 }
 async function poll() {
@@ -224,6 +269,9 @@ function render() {
   if(!room) {boardKey='';active=null;return;}
   const {phase,mode,players,host,name,classic,task}=room;
   const lobby=phase==='lobby';
+  const password=host&&lobby?roomPassword(room.code):null;
+  reveal('room-invite',!!password);
+  if(password) $('room-password').textContent=password;
   const {seconds=60,rounds=1,rule='standard'}=room.settings??{};
   const position=mode==='relay'?room.step:room.round;
   const stage=(position%players.length)+1;
@@ -238,8 +286,9 @@ function render() {
   if(lobby) $('results').dataset.code='';
   if(lobby&&host) {
     const form=$('lobby-settings');
-    const version=[room.code,seconds,rounds,rule].join('/');
+    const version=[room.code,mode,seconds,rounds,rule].join('/');
     if(form.dataset.version!==version) {
+      form.elements.mode.value=mode;
       form.elements.seconds.value=seconds;
       form.elements.rounds.value=rounds;
       form.elements.rule.value=rule;
@@ -353,20 +402,34 @@ function flushDraw() {
   drawTimer=null;
   return sendDraw({round:room.round,step:room.step,token,code:roomCode},structuredClone(strokes));
 }
-for(const id of ['create','join','name','guess']) $(id).addEventListener('submit',async event=>{
+for(const id of ['join','name','guess']) $(id).addEventListener('submit',async event=>{
   event.preventDefault();
   const data=Object.fromEntries(new FormData(event.currentTarget));
   const form=event.currentTarget;
-  if(id==='create'||id==='join') data.mode=selectedMode;
   if(id==='guess') Object.assign(data,{round:room.round,step:room.step});
-  if(await act(id==='guess'&&room.mode==='relay'?'submit':id,data)) form.reset();
+  if(await act(id==='guess'&&room.mode==='relay'?'submit':id,data)) {
+    form.reset();
+    if(id==='join') $('join-dialog').close();
+  }
 });
 for(const entry of document.querySelectorAll('[data-mode]')) {
-  entry.onclick=()=>{message('');showMode(entry.dataset.mode);};
+  entry.onclick=async()=>{
+    if(busy||room) return;
+    const choiceButtons=[...document.querySelectorAll('[data-mode]')];
+    for(const button of choiceButtons) button.disabled=true;
+    try {
+      const password=Array.from(crypto.getRandomValues(new Uint8Array(4)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
+      if(await act('create',{mode:entry.dataset.mode,password})) $('name').elements.name.focus();
+    } finally {for(const button of choiceButtons) button.disabled=false;}
+  };
 }
-$('change-mode').onclick=()=>{
-  message('');showMode(null);
-  document.querySelector('[data-mode]').focus();
+$('copy-invite').onclick=async()=>{
+  const password=roomPassword(room.code);
+  if(!password) return;
+  try {
+    await navigator.clipboard.writeText('房间号：'+room.code+'\n房间密码：'+password);
+    message('房间号和密码已复制');
+  } catch {message('请手动复制房间号和密码');}
 };
 $('start').onclick=()=>act('start');
 $('prepare').onclick=()=>act('prepare');
@@ -393,4 +456,5 @@ $('next').onclick=async()=>{await flushDraw();if(room?.classic)act('next',{round
 setInterval(poll,1250);
 setInterval(renderCountdown,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) poll();});
+refreshRooms();
 poll();

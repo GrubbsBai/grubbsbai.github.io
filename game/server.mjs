@@ -1,7 +1,9 @@
-import {words as WORD_BANK,normalizeWord,wordHint} from './words.mjs';
+import {words as WORD_BANK,wordCategories,normalizeWord,wordHint} from './words.mjs';
 export const ROOM_IDLE_MS = 30_000;
 export const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
+const MAX_SUBMITTED_WORDS = 1000;
+const BUILT_IN_WORDS = new Set(WORD_BANK.map(normalizeWord));
 export const ONLINE_MS = 15_000;
 const defaultSettings = {seconds:60,rounds:1,rule:'standard'};
 const uid = () => crypto.randomUUID();
@@ -62,6 +64,12 @@ function chainFor(room,seat) {
 function promptFor(chain) {
   return chain.entries.findLast(entry=>entry.kind==='guess'&&entry.text)?.text??chain.word;
 }
+async function hintFor(store,word) {
+  const hint=wordHint(word);
+  return hint.category==='未分类'
+    ? {...hint,category:await store.wordCategory(normalizeWord(word))??hint.category}
+    : hint;
+}
 function nextClassic(room,now) {
   room.history.push({word:room.words[room.round],entries:[{kind:'draw',name:room.players[activeDrawer(room)].name,board:room.board},...(room.winner===null?[]:[{kind:'guess',name:room.players[room.winner].name,text:room.words[room.round],correct:true}])]});
   room.round++;
@@ -103,9 +111,9 @@ async function playerView(store,room,seat) {
       drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),
       board:room.board,guesses:room.guesses,winner:room.winner,
       word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null,
-      hint:seat!==activeDrawer(room)&&room.winner===null?wordHint(room.words[room.round]):null
+      hint:seat!==activeDrawer(room)&&room.winner===null?await hintFor(store,room.words[room.round]):null
     } : null,
-    task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board,hint:wordHint(promptFor(task))} : null,
+    task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board,hint:await hintFor(store,promptFor(task))} : null,
     replay:room.phase==='results' ? (room.mode==='relay'?room.chains:room.history) : null
   };
 }
@@ -123,6 +131,18 @@ export async function game(request, store, origin) {
   } catch { return reply({error:'请求无效或过大'},400); }
   const {action}=cmd;
   if(action==='rooms') return reply({rooms:(await store.list(Date.now()-ROOM_IDLE_MS)).filter(entry=>['relay','classic'].includes(entry.mode)),limit:MAX_ROOMS});
+  if(action==='word-categories') return reply({categories:wordCategories});
+  if(action==='submit-word') {
+    const word=typeof cmd.word==='string'?cmd.word.trim().normalize('NFKC'):'';
+    const normalized=normalizeWord(word),category=cmd.category;
+    if(!/^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u.test(word)||Array.from(word).length>24)
+      return reply({error:'请输入 1–24 个字母、数字或文字，词语不能带标点'},400);
+    if(!wordCategories.includes(category)) return reply({error:'请选择词语类别'},400);
+    if(BUILT_IN_WORDS.has(normalized)||await store.wordCategory(normalized)) return reply({error:'这个词已经在词库里了'},409);
+    if(await store.addWord(normalized,word,category)) return reply({saved:true});
+    if(await store.wordCategory(normalized)) return reply({error:'这个词已经在词库里了'},409);
+    return reply({error:'玩家词库已满'},409);
+  }
   if(action==='create') {
     try {
       const password=clean(cmd.password,64);
@@ -201,7 +221,10 @@ export async function game(request, store, origin) {
         }
         if(action==='settings') {
           assert(seat===room.host&&room.phase==='lobby','只有房主可在准备阶段修改设置');
+          const mode=cmd.mode??room.mode;
+          assert(['classic','relay'].includes(mode),'请选择模式');
           room.settings=drawSettings(cmd,settingsOf(room));
+          room.mode=mode;
         } else if(action==='prepare') {
           assert(seat===room.host&&room.phase==='results','只有房主可以在结算后返回准备阶段');
           room.phase='lobby';
@@ -217,7 +240,7 @@ export async function game(request, store, origin) {
         } else if(action==='start') {
           assert(seat===room.host && room.phase==='lobby','只有房主可以开局');
           assert(room.players.length>=(room.mode==='relay'?3:2) && room.players.every(p=>p.name),'人数不足，或有玩家尚未填写昵称');
-          const words=[...WORD_BANK];
+          const words=[...WORD_BANK,...await store.submittedWords()];
           for(let i=words.length-1;i>0;i--) { const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1); [words[i],words[j]]=[words[j],words[i]]; }
           room.words=words.slice(0,room.players.length*settingsOf(room).rounds);
           room.chains=room.words.map(word=>({word,entries:[]}));
@@ -275,6 +298,7 @@ export async function game(request, store, origin) {
 export function memoryStore() {
   const rooms=new Map();
   const presence=new Map();
+  const submitted=new Map();
   const isActive=(state,cutoff)=>state.touched>cutoff||
     state.players.some(p=>(presence.get(state.salt)?.get(p.token)??0)>cutoff);
   const current=cutoff=>[...rooms.values()].filter(r=>isActive(r.state,cutoff));
@@ -285,6 +309,12 @@ export function memoryStore() {
   }
   return {
     expire,
+    submittedWords:async()=>[...submitted.values()].map(({word})=>word),
+    wordCategory:async key=>submitted.get(key)?.category??null,
+    addWord:async(key,word,category)=>{
+      if(submitted.has(key)||submitted.size>=MAX_SUBMITTED_WORDS) return false;
+      submitted.set(key,{word,category});return true;
+    },
     list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
     create:async(state,cutoff)=>{
       await expire(cutoff);
@@ -323,9 +353,17 @@ export const roomMigration=`INSERT OR IGNORE INTO game_rooms
 export const presenceSchema=`CREATE TABLE IF NOT EXISTS game_presence (
   salt TEXT NOT NULL, token TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY(salt,token)
 )`;
+export const submittedWordsSchema=`CREATE TABLE IF NOT EXISTS draw_submitted_words (
+  key TEXT PRIMARY KEY, word TEXT NOT NULL, category TEXT NOT NULL
+)`;
 const activeRoom=`(game_rooms.touched>? OR EXISTS (
   SELECT 1 FROM game_presence WHERE game_presence.salt=game_rooms.salt AND seen>?
 ))`;
+const wordSql={
+  all:'SELECT word FROM draw_submitted_words',
+  category:'SELECT category FROM draw_submitted_words WHERE key=?',
+  insert:'INSERT OR IGNORE INTO draw_submitted_words SELECT ?,?,? WHERE (SELECT COUNT(*) FROM draw_submitted_words) < ?'
+};
 export const roomSql={
   list:`SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE ${activeRoom} ORDER BY touched DESC, code`,
   read:`SELECT version,state FROM game_rooms WHERE code=? AND ${activeRoom}`,
@@ -351,6 +389,9 @@ export function sqlRoomStore(run) {
   }
   return {
     expire,
+    async submittedWords(){return (await run('all',wordSql.all)).map(row=>row.word);},
+    async wordCategory(key){return (await run('get',wordSql.category,key))?.category??null;},
+    async addWord(key,word,category){return (await run('run',wordSql.insert,key,word,category,MAX_SUBMITTED_WORDS))===1;},
     async list(cutoff){
       const rows=await run('all',roomSql.list,cutoff,cutoff);
       return rows.map(row=>({...row,maxPlayers:MAX_PLAYERS}));

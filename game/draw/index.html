@@ -9,8 +9,8 @@
     if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
   } catch {}
 </script>
-<link rel="stylesheet" href="../style.css?v=8">
-<script type="module" src="../app.js?v=8"></script>
+<link rel="stylesheet" href="../style.css?v=9">
+<script type="module" src="../app.js?v=9"></script>
 </head>
 <body>
 <header class="topbar">
@@ -37,41 +37,40 @@
 <span class="guess-bubble">?</span><span class="pencil"></span>
 </div>
 </div>
-<section id="mode-gate" class="mode-gate" aria-labelledby="mode-title">
-<h2 id="mode-title">选择游戏模式</h2>
+<div class="home-grid">
+<section class="mode-gate" aria-labelledby="mode-title">
+<div class="directory-head"><h2 id="mode-title">选择模式开房</h2><button class="secondary" type="button" id="open-word-submit">提交词库</button></div>
 <div class="mode-select">
 <button type="button" class="mode-tile classic" data-mode="classic"><span class="mode-icon" aria-hidden="true">✎</span><b>你画我猜</b><small>一人画，全员猜 · 2–8 人</small></button>
 <button type="button" class="mode-tile relay" data-mode="relay"><span class="mode-icon" aria-hidden="true">⇄</span><b>猜画传递</b><small>画和词轮流传 · 3–8 人</small></button>
 </div>
 </section>
-<section id="mode-lobby" hidden aria-labelledby="mode-heading">
-<div class="mode-bar"><h2 id="mode-heading" tabindex="-1"></h2><button class="secondary" id="change-mode" type="button">切换模式</button></div>
-<div class="columns">
-<form id="create" class="panel create-panel">
-<h2>创建房间</h2>
-<label>房间密码 <input type="password" name="password" minlength="4" maxlength="64" required autocomplete="new-password" placeholder="至少 4 个字符"></label>
-<div class="room-settings">
-<label>每步倒计时 <input type="number" name="seconds" min="15" max="180" step="1" value="60" required> 秒</label>
-<label>游戏轮数 <input type="number" name="rounds" min="1" max="3" step="1" value="1" required> 轮</label>
-</div>
-<label>计分规则 <select name="rule"><option value="standard">猜中者与画手得分</option><option value="guesser-only">仅猜中者得分</option></select></label>
-<p id="round-help" class="setting-help"></p>
-<button class="primary">创建房间</button>
-</form>
-<form id="join" class="panel join-panel">
-<h2>加入房间</h2>
-<section class="room-directory" aria-labelledby="directory-title">
-<div class="directory-head"><h3 id="directory-title">现有房间 <span id="directory-count"></span></h3><button type="button" class="secondary" id="refresh-rooms">刷新</button></div>
+<section class="panel room-directory" aria-labelledby="directory-title">
+<div class="directory-head"><h2 id="directory-title">现有房间 <span id="directory-count"></span></h2><button type="button" class="secondary" id="refresh-rooms">刷新</button></div>
 <p id="directory-status" role="status">正在加载房间…</p>
 <ul id="room-list" aria-label="现有房间"></ul>
+<button type="button" class="secondary" id="open-join">输入房间号加入</button>
 </section>
-<label>房间号 <input name="code" maxlength="6" required autocomplete="off" autocapitalize="characters" placeholder="输入 6 位房间号"></label>
-<label>房间密码 <input type="password" name="password" maxlength="64" required autocomplete="current-password" placeholder="请向房主索取"></label>
-<button class="primary purple">加入房间</button>
-</form>
 </div>
 </section>
-</section>
+<dialog id="join-dialog" aria-labelledby="join-title">
+<form id="join">
+<div class="directory-head"><h2 id="join-title">加入房间</h2><button type="button" class="secondary" data-close-dialog="join-dialog">取消</button></div>
+<label>房间号 <input name="code" maxlength="6" required autocomplete="off" autocapitalize="characters" placeholder="输入 6 位房间号"></label>
+<label>房间密码 <input type="password" name="password" maxlength="64" required autocomplete="current-password" placeholder="请向房主索取"></label>
+<p id="join-error" role="status" hidden></p>
+<button class="primary purple">加入房间</button>
+</form>
+</dialog>
+<dialog id="word-dialog" aria-labelledby="word-title">
+<form id="word-form">
+<div class="directory-head"><h2 id="word-title">提交词库</h2><button type="button" class="secondary" data-close-dialog="word-dialog">关闭</button></div>
+<label>要添加的词 <input name="word" maxlength="24" required autocomplete="off" placeholder="例如：画龙点睛"></label>
+<label>类别 <select name="category" required><option value="">请选择类别</option></select></label>
+<p id="word-feedback" role="status" hidden></p>
+<button class="primary">添加到词库</button>
+</form>
+</dialog>
 <section id="room" hidden>
 <div class="room-head panel">
 <div><h2 id="room-title"></h2><p id="progress"></p></div>
@@ -79,12 +78,14 @@
 <button type="button" id="leave" class="secondary">返回大厅</button>
 <button type="button" id="withdraw" class="secondary" hidden>退出房间</button>
 </div>
+<div class="panel room-invite" id="room-invite" hidden><p>房间密码 <strong id="room-password"></strong></p><button type="button" id="copy-invite" class="secondary">复制房间号和密码</button></div>
 <form id="name" class="panel nickname-panel" hidden><h3>给自己起个昵称</h3><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button class="primary">进入房间</button></form>
 <div class="arena" id="arena" hidden>
 <aside class="panel roster" aria-labelledby="players-title"><h3 id="players-title">玩家</h3><ul id="players" class="players"></ul></aside>
 <div class="panel lobby" id="lobby" hidden>
 <h3>准备阶段</h3><p>把上方的房间号和密码发给朋友，一起开局。</p><p id="lobby-help"></p>
 <form class="lobby-settings" id="lobby-settings" hidden>
+<label>游戏模式 <select name="mode"><option value="classic">你画我猜</option><option value="relay">猜画传递</option></select></label>
 <div class="room-settings">
 <label>每步倒计时（秒） <input type="number" name="seconds" min="15" max="180" required></label>
 <label>游戏轮数 <input type="number" name="rounds" min="1" max="3" required></label>
