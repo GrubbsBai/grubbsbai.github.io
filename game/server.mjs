@@ -17,6 +17,7 @@ export async function hash(password, salt) {
   const key = await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256)), n=>n.toString(16).padStart(2,'0')).join('');
 }
+const inviteFor=room=>room.invite??hash(room.digest,'invite:'+room.salt);
 function drawing(value) {
   assert(Array.isArray(value) && value.length <= 96, '画布已满，请清空后再画');
   let total = 0;
@@ -66,7 +67,7 @@ function redact(text,word) {
 }
 function classicChat(room) {
   return room.chat??(room.guesses??[]).map((entry,index)=>({
-    id:'old-'+room.round+'-'+index,name:entry.name,text:redact(entry.text,room.words[room.round])
+    id:'old-'+room.round+'-'+index,name:entry.name,text:redact(entry.text,room.words?.[room.round])
   }));
 }
 function postClassic(room,seat,text) {
@@ -139,6 +140,8 @@ async function playerView(store,room,seat) {
   return {
     code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
     players:await Promise.all(room.players.map(async({name,score,done,token,id})=>({name,score,done,online:online.has(token),...(seat===room.host?{id:await publicPlayerId({token,id})}:{})}))),
+    ...(room.phase==='lobby'&&room.host===seat?{invite:await inviteFor(room)}:{}),
+    ...(room.phase==='lobby'&&room.mode==='classic'?{chat:classicChat(room)}:{}),
     round:room.round, step:room.step, settings:settingsOf(room), deadline:room.deadline??null, serverNow:now,
     classic:classic ? {
       drawer:drawer.name,drawerSeat,isDrawer:seat===drawerSeat,hasSolved,
@@ -186,7 +189,7 @@ export async function game(request, store, origin) {
       const salt=uid(), token=uid();
       const digest=await hash(password,salt);
       for(let attempt=0;attempt<8;attempt++) {
-        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,settings,players:[{token,id:uid(),name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
+        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,invite:uid(),mode:cmd.mode,settings,players:[{token,id:uid(),name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
         const cutoff=room.touched-ROOM_IDLE_MS;
         if(await store.create(room,cutoff)) return reply({room:await playerView(store,room,0),token});
         assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
@@ -204,7 +207,9 @@ export async function game(request, store, origin) {
       if (action==='join') {
         const password=clean(cmd.password,64);
         assert(code&&room,'房间不存在或已过期');
-        assert(await hash(password,room.salt)===room.digest,'密码错误');
+        if(cmd.invite!==undefined) {
+          assert(clean(cmd.invite,64)===await inviteFor(room),'邀请链接无效');
+        } else assert(await hash(password,room.salt)===room.digest,'密码错误');
         assert(!cmd.mode||cmd.mode===room.mode,'这个房间使用另一种模式，请返回切换模式');
         assert(room.phase==='lobby','游戏已开始');
         assert(room.players.length<MAX_PLAYERS,'房间人数已满');
@@ -271,6 +276,12 @@ export async function game(request, store, origin) {
           const name=clean(cmd.name,18);
           assert(name && room.players.every((p,i)=>!p.name||i===seat||!same(p.name,name)),'请输入未使用的昵称');
           player.name=name;
+        } else if(action==='chat'&&room.phase==='lobby') {
+          assert(room.mode==='classic'&&player.name,'请先填写昵称并进入你画我猜模式');
+          assert(cmd.phase!=='play','本局已结束');
+          const text=clean(cmd.text,120);
+          assert(text,'请输入消息');
+          room.chat=[...classicChat(room),{id:uid(),name:player.name,text}].slice(-60);
         } else if(action==='start') {
           assert(seat===room.host && room.phase==='lobby','只有房主可以开局');
           assert(room.players.length>=(room.mode==='relay'?3:2) && room.players.every(p=>p.name),'人数不足，或有玩家尚未填写昵称');
@@ -288,6 +299,7 @@ export async function game(request, store, origin) {
               assert(seat===activeDrawer(room),'当前无法绘画');
               room.board=drawing(cmd.board);
             } else if(action==='guess'||action==='chat') {
+              assert(cmd.phase!=='lobby','游戏已开始，请重新发送');
               const text=clean(cmd.text,120);
               assert(text,'请输入消息');
               postClassic(room,seat,text);

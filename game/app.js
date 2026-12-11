@@ -272,7 +272,10 @@ function render() {
   const {phase,mode,players,host,name,classic,task}=room;
   const lobby=phase==='lobby';
   const password=host&&lobby?roomPassword(room.code):null;
-  reveal('room-invite',!!password);
+  reveal('room-invite',!!password||!!room.invite);
+  reveal('password-line',!!password);
+  reveal('copy-invite',!!password);
+  reveal('copy-invite-link',!!room.invite);
   if(password) $('room-password').textContent=password;
   const {seconds=60,rounds=1,rule='standard'}=room.settings??{};
   const position=mode==='relay'?room.step:room.round;
@@ -331,21 +334,34 @@ function render() {
 const chatPanel=$('chat-panel'),chatLog=$('chat-log'),danmu=$('danmu');
 let chatRoom=null,chatRound=null,previousChat=new Set(),lane=0,drag=null;
 function renderChat(classic) {
-  reveal('chat-panel',!!classic);
+  const waiting=room?.mode==='classic'&&room.phase==='lobby'&&!!room.name;
+  reveal('chat-panel',waiting||!!classic);
   $('drawing-area').classList.toggle('chat-active',!!classic);
-  if(!classic) {
+  if(!waiting&&!classic) {
+    $('chat-input').value='';
+    toggleEmoji(false);
     if(chatRoom!==null){chatRoom=null;previousChat.clear();chatLog.replaceChildren();danmu.replaceChildren();resetChatPosition();}
     return;
   }
+  const destination=$(waiting?'lobby':'drawing-area');
+  if(chatPanel.parentElement!==destination) {
+    const focus=chatPanel.contains(document.activeElement)?document.activeElement:null;
+    destination.append(chatPanel);
+    if(focus) requestAnimationFrame(()=>focus.isConnected&&focus.focus());
+  }
+  $('chat-title').textContent=waiting?'房间聊天':'猜词和聊天';
+  const inputLabel=waiting?'输入消息':'输入猜词或消息';
+  $('chat-input').placeholder=inputLabel;
+  $('chat-form').querySelector('label').textContent=inputLabel;
   const initialized=chatRoom===room.code;
   if(!initialized) {
     chatRoom=room.code;
     previousChat.clear();
     chatLog.replaceChildren();
   }
-  if(chatRound!==room.round||classic.isDrawer) danmu.replaceChildren();
+  if(waiting||chatRound!==room.round||classic?.isDrawer) danmu.replaceChildren();
   chatRound=room.round;
-  const messages=classic.chat??[];
+  const messages=(waiting?room.chat:classic.chat)??[];
   const current=new Set(messages.map(entry=>entry.id));
   for(const node of [...chatLog.children]) if(!current.has(node.dataset.id)) node.remove();
   let appended=false;
@@ -357,7 +373,7 @@ function renderChat(classic) {
     if(entry.points) line.append(item('small',' +'+entry.points+' 分'));
     chatLog.append(line);
     appended=true;
-    if(initialized&&!classic.isDrawer) emitDanmu(entry);
+    if(initialized&&classic&&!classic.isDrawer) emitDanmu(entry);
   }
   previousChat=current;
   if(appended) chatLog.scrollTop=chatLog.scrollHeight;
@@ -406,11 +422,11 @@ window.addEventListener('resize',()=>{
 });
 $('chat-form').onsubmit=async event=>{
   event.preventDefault();
-  if(!room?.classic) return;
+  if(chatPanel.hidden) return;
   const input=$('chat-input');
   const text=input.value.trim();
   if(!text) return;
-  if(await act('chat',{round:room.round,text})&&input.value.trim()===text) input.value='';
+  if(await act('chat',{phase:room.phase,round:room.round,text})&&input.value.trim()===text) input.value='';
 };
 function toggleEmoji(shown) {
   reveal('emoji-picker',shown);
@@ -534,6 +550,17 @@ $('copy-invite').onclick=async()=>{
     message('房间号和密码已复制');
   } catch {message('请手动复制房间号和密码');}
 };
+$('copy-invite-link').onclick=async()=>{
+  if(!room?.invite) return;
+  const url=new URL(location.pathname,location.origin);
+  url.hash=new URLSearchParams({room:room.code,invite:room.invite});
+  try {
+    await navigator.clipboard.writeText(url.href);
+    message('邀请链接已复制');
+  } catch {
+    window.prompt('复制邀请链接',url.href);
+  }
+};
 $('start').onclick=()=>act('start');
 $('prepare').onclick=()=>act('prepare');
 $('lobby-settings').onsubmit=async event=>{
@@ -559,4 +586,18 @@ setInterval(poll,1250);
 setInterval(renderCountdown,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) poll();});
 refreshRooms();
-poll();
+const invitation=new URLSearchParams(location.hash.slice(1));
+const invitedCode=invitation.get('room');
+const invite=invitation.get('invite');
+if(invitedCode&&invite) {
+  history.replaceState(history.state,'',location.pathname+location.search);
+  const member=invitedCode===roomCode?token:remembered(invitedCode);
+  if(member) {
+    token=member;roomCode=invitedCode;poll();
+  } else {
+    act('join',{code:invitedCode,invite}).then(joined=>{
+      if(joined) $('name').elements.name.focus();
+      else poll();
+    });
+  }
+} else poll();
