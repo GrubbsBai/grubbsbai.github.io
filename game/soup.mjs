@@ -16,10 +16,14 @@ export function soupStart(room) {
   const used=room.soupSurfaces??[];
   const unused=puzzles.filter(p=>!used.includes(p.surface));
   const choices=unused.length?unused:puzzles;
-  const {surface,solution}=choices[crypto.getRandomValues(new Uint32Array(1))[0]%choices.length];
+  const {surface,solution,clues}=choices[crypto.getRandomValues(new Uint32Array(1))[0]%choices.length];
   room.soupSurfaces=[...(unused.length?used:[]),surface];
-  room.table={surface,solution,chat:[]};
+  room.table={surface,solution,chat:[],...(validSoupClues(clues)?{clues}:{})};
 }
+
+export const validSoupClues=clues=>Array.isArray(clues)
+  && clues.length>=5 && new Set(clues).size===clues.length
+  && clues.every(clue=>typeof clue==='string'&&clue.trim()&&clue.length<=130);
 
 const clueCache=new Map();
 const puzzleKey=table=>JSON.stringify({汤面:table.surface,汤底:table.solution});

@@ -159,7 +159,7 @@ export async function tableGame(request,store,origin,mode) {
     } catch(error){return reply({error:error.message},400);}
     room.touched=Date.now();
     if(await store.write(record,room)){
-      if(mode==='soup'&&action==='start') {
+      if(mode==='soup'&&action==='start'&&!room.table.clues) {
         void warmSoup(room.table).catch(()=>console.warn('Soup AI warm-up failed'));
       }
       return reply({room:await tableView(store,room,seat),...(token?{token}:{})});
