@@ -2,7 +2,7 @@ import {hash,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './s
 import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
 import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
-import {soupStart,soupMove,soupView} from './soup.mjs';
+import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
 const engines={
@@ -154,7 +154,12 @@ export async function tableGame(request,store,origin,mode) {
       }
     } catch(error){return reply({error:error.message},400);}
     room.touched=Date.now();
-    if(await store.write(record,room))return reply({room:await tableView(store,room,seat),...(token?{token}:{})});
+    if(await store.write(record,room)){
+      if(mode==='soup'&&action==='start') {
+        void warmSoup(room.table).catch(()=>console.warn('Soup AI warm-up failed'));
+      }
+      return reply({room:await tableView(store,room,seat),...(token?{token}:{})});
+    }
     if(mode==='soup'&&action==='move')return reply({error:'对话已更新，请重试'},409);
   }
   return reply({error:'操作太频繁，请重试'},409);
