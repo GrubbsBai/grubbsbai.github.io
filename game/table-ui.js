@@ -34,7 +34,7 @@ function lobby(forget=false){
  if(forget&&session&&load(key+session.code)?.token===session.token)save(key+session.code,null);
  session=null;save(sessionKey,null,sessionStorage);room=null;lastView='';selected.clear();requestVersion++;render();directory();
 }
-async function act(action,data={}){
+async function act(action,data={},reportError=message){
  if(busy)return false;
  busy=true;requestVersion++;
  try {
@@ -45,7 +45,7 @@ async function act(action,data={}){
    apply(result.room);
   }
   message('');return true;
- } catch(e){message(e.message);return false;}
+ } catch(e){reportError(e.message);return false;}
  finally{busy=false;}
 }
 async function resume(saved){
@@ -221,8 +221,34 @@ if(soup) {
   event.preventDefault();
   const field=event.currentTarget.elements.text;
   const text=field.value.trim();
-  if(text&&await act('move',{kind:'ask',text,revision:room.revision})&&field.value.trim()===text) field.value='';
+  const send=$('soup-send');
+  const status=$('soup-send-status');
+  if(send.disabled) return;
+  if(!text) {
+   status.textContent='请输入问题';
+   return;
+  }
+  if(busy) {
+   status.textContent='房间操作正在进行，请稍后再发送';
+   return;
+  }
+  send.disabled=true;
+  status.textContent='已发送，等待 AI 主持人回答…';
+  try {
+   const sent=await act('move',{kind:'ask',text,revision:room.revision},error=>{
+    status.textContent=error+'。问题已保留。';
+   });
+   if(sent) {
+    if(field.value.trim()===text) field.value='';
+    status.textContent='';
+   }
+  } finally {
+   send.disabled=false;
+  }
  };
+ $('soup-question').addEventListener('keydown',event=>{
+  if(event.key==='Enter'&&event.isComposing) event.preventDefault();
+ });
  $('soup-reveal').onclick=()=>{
   if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});
  };

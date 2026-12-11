@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 游戏大厅</title><script src="../interface.js?v=1"></script><link rel="stylesheet" href="../table.css?v=4"><script type="module" src="../table-ui.js?v=4"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 游戏大厅</title><script src="../interface.js?v=1"></script><link rel="stylesheet" href="../table.css?v=5"><script type="module" src="../table-ui.js?v=5"></script></head>
 <body data-game="soup">
 <header class="bar"><a href="../">返回游戏大厅</a><span class="mark">海龟汤</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
@@ -33,12 +33,16 @@
 <section id="board" class="board" hidden aria-label="海龟汤问答">
 <div class="board-head"><h3 id="notice"></h3><span id="timer" role="timer" hidden></span></div>
 <div id="center"></div>
-<ol id="soup-chat" class="soup-chat" aria-label="问答记录"></ol>
+<section class="soup-conversation" aria-labelledby="soup-conversation-title">
+<h4 id="soup-conversation-title">本题问答</h4>
+<ol id="soup-chat" role="log" class="soup-chat" aria-label="问答记录"></ol>
 <form id="soup-question" class="soup-question">
-<label>向 AI 主持人提问<input name="text" maxlength="300" required autocomplete="off"></label>
-<button class="primary">发送</button>
+<label>向 AI 主持人提问<input name="text" type="text" inputmode="text" enterkeyhint="send" maxlength="300" required autocomplete="off"></label>
+<button id="soup-send" type="submit" class="primary">发送</button>
 </form>
+<p id="soup-send-status" role="status"></p>
 <p id="soup-key-status" hidden>AI 判题尚未配置 API Key。</p>
+</section>
 <button id="soup-reveal" type="button" hidden>揭晓汤底</button>
 <div id="result" class="result" hidden></div>
 

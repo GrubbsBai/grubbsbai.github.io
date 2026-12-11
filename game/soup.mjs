@@ -59,5 +59,5 @@ export async function soupMove(room,seat,cmd,{assert,finish}) {
     answer=payload.choices?.[0]?.message?.content?.trim();
   } catch {throw new Error('AI 暂时无法回答，请稍后重试');}
   assert(['是','否','无关'].includes(answer),'AI 未返回有效判定，请重试');
-  table.chat=[...table.chat,{name:room.players[seat].name,question,answer}].slice(-80);
+  table.chat.push({name:room.players[seat].name,question,answer});
 }
