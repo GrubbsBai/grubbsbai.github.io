@@ -60,14 +60,15 @@ async function resume(saved){
  }finally{busy=false;}
 }
 async function poll(){
- if(!session||polling||busy)return;
+ if(!session||polling||(busy&&!soup))return;
+ const heartbeatOnly=busy;
  const version=requestVersion;
  polling=true;
  try {
   const {room:next}=await rpc('state');
-  if(version===requestVersion)apply(next);
+  if(!heartbeatOnly&&version===requestVersion)apply(next);
  }catch(e){
-  if(version===requestVersion&&/关闭|失效|过期/.test(e.message)){lobby(true);message(e.message);}
+  if(!heartbeatOnly&&version===requestVersion&&/关闭|失效|过期/.test(e.message)){lobby(true);message(e.message);}
  }finally{polling=false;}
 }
 async function directory(){
