@@ -114,10 +114,16 @@ export async function soupMove(room,seat,cmd,{assert,finish}) {
     {线索:clues,问题:question},192);
   const {a:answer,k,r,s:sideDetail}=result??{};
   assert(verdicts.includes(answer)&&Array.isArray(k)&&Array.isArray(r),'AI 未返回有效判定，请重试');
-  const hits=[
+  let hits=[
     ...k.map(id=>({id,level:'key'})),
     ...r.map(id=>({id,level:'related'}))
   ];
+  // A real-versus-fiction question rules out one interpretation only.
+  const realityOnly=answer==='否'&&/^(?:这辆|那辆|这个|那个)?[^，。！？、]{1,16}(?:是现实中(?:的)?|是真实(?:的)?|是真(?:的)?)[^，。！？、]{1,12}(?:吗|么)[？?]?$/.test(question);
+  if(realityOnly) {
+    const match=hits.find(hit=>hit.level==='related')??hits[0];
+    hits=match?[{id:match.id,level:'related'}]:[];
+  }
   const found=new Set(table.found??[]);
   const related=new Set(table.related??[]);
   for(const hit of hits) {
