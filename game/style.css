@@ -89,14 +89,22 @@ dialog label :is(input,select) {width:100%}
 .room-head > div {flex:1 1 12rem}
 .room-head p,.lobby p {line-height:1.55;margin-top:.35rem;color:var(--muted);font-weight:650}
 .nickname-panel {max-width:29rem;margin-inline:auto}
-.arena {display:grid;grid-template-columns:minmax(11rem,1fr) minmax(0,3.2fr);gap:1rem;align-items:start}
+.arena {display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;align-items:start}
+.arena-sidebar {display:contents}
+.arena .chat-panel {order:1}
+.arena .roster {order:2}
+@media (orientation:landscape) {
+  .arena {grid-template-columns:minmax(0,1fr) minmax(12rem,28%);column-gap:clamp(.55rem,2vw,1rem)}
+  .arena-sidebar {display:grid;gap:.85rem;grid-column:2;grid-row:1;min-width:0}
+  .arena-sidebar .roster {order:0}
+  .arena > :is(.play,.lobby) {grid-column:1;grid-row:1;min-width:0}
+}
 .roster {background:#f5edff}
 .players {margin:0;padding:0;list-style:none}
 .players {display:grid;gap:.5rem;margin-top:.65rem}
 .player {display:grid;grid-template-columns:1.7rem minmax(0,1fr) auto;align-items:center;gap:.4rem;border:1px solid #aea2c8;border-radius:.6rem;padding:.4rem;background:#fff}
 .player[data-current=true],.player[data-drawing=true] {border:2px solid var(--ink);background:#ffefaf}
-.avatar {display:grid;place-items:center;width:1.7rem;height:1.7rem;border:1px solid var(--ink);border-radius:.55rem;background:var(--pink);font-weight:900;font-size:.8rem}
-.player:nth-child(2n) .avatar {background:var(--sky)}.player:nth-child(3n) .avatar {background:var(--purple)}
+.avatar {display:grid;place-items:center;width:1.7rem;height:1.7rem;border:1px solid var(--ink);border-radius:.55rem;background:var(--player-color,var(--pink));color:#201a2f;font-weight:900;font-size:.8rem}
 .player-name {overflow-wrap:anywhere;font-weight:800;font-size:.92rem}
 .player-name small {display:block;color:var(--muted);font-weight:650}
 .player-name .presence::before {content:'';display:inline-block;width:.5rem;height:.5rem;margin-right:.3rem;border-radius:50%;background:#8993a4}
@@ -129,16 +137,14 @@ canvas.editable {touch-action:none;cursor:crosshair}
 .guess-form {display:flex;flex-wrap:wrap;gap:.65rem;align-items:end}
 .guess-form label {flex:1 1 12rem}
 .visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.lobby .chat-panel:not(.floating) {margin-top:1rem}
 .drawing-area {display:grid;align-items:start;min-width:0;gap:.7rem}
 .canvas-frame {position:relative}
-.danmu-layer {position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.danmu {position:absolute;left:100%;top:calc(9% + var(--lane)*14%);padding:.12rem .45rem;background:#fff8e1eb;border-radius:.35rem;box-shadow:0 0 0 1px #25203b70;color:#25203b;font-size:clamp(.8rem,2.6vw,1rem);line-height:1.4;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:danmu-cross 6.2s linear both}
-.danmu.correct {background:#e7ffe6}
-@keyframes danmu-cross {to {left:0;transform:translateX(-101%)}}
-@media (prefers-reduced-motion:reduce) {
-  .danmu {left:.35rem;animation:none;opacity:.85}
-}
+.danmu-layer {position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:.6rem}
+.danmu {position:absolute;left:100%;top:calc(5% + var(--lane)*17%);padding:.2rem .6rem;background:#27292cdd;border-radius:999px;color:#fff;font-size:clamp(.75rem,2.3vw,1rem);line-height:1.4;width:max-content;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:danmu-cross 7s linear both}
+.danmu strong {font-weight:850}
+:root:not([data-ui=office]) .danmu {box-shadow:inset 0 0 0 1px var(--player-color,#ffffff66)}
+:root:not([data-ui=office]) .danmu strong {color:var(--player-color,#fff)}
+@keyframes danmu-cross {to {left:0;transform:translateX(-100%)}}
 .chat-panel {padding:.6rem;display:grid;gap:.5rem;min-width:0}
 .chat-panel.floating {position:fixed;z-index:5;width:min(23rem,calc(100vw - 12px));max-height:calc(100dvh - 12px);overflow:auto;box-shadow:4px 5px 0 var(--ink)}
 .chat-grip {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.25rem .3rem;cursor:grab;touch-action:none;user-select:none}
@@ -150,13 +156,13 @@ canvas.editable {touch-action:none;cursor:crosshair}
 .chat-log li strong {color:var(--muted)}
 .chat-log li small {color:#255a44;font-weight:800}
 .chat-compose {position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.33rem;align-items:center}
-.chat-compose :is(input,button) {min-width:0;padding:.34rem .38rem;font-size:.88rem}
+.chat-compose > :is(input,button) {min-width:0;height:2.55rem;margin:0;padding:.25rem .45rem;font-size:.88rem;line-height:1.2}
 .chat-compose input {width:100%;font-size:16px}
-.chat-compose button {white-space:nowrap}
+.chat-compose > button {display:grid;place-items:center;white-space:nowrap}
+.chat-compose > .emoji-toggle {width:2.55rem}
 .emoji-picker {position:absolute;z-index:4;bottom:calc(100% + .35rem);right:0;width:min(100%,16rem);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.15rem;padding:.38rem;background:#fffdfa;border:2px solid var(--ink);border-radius:.55rem}
 .emoji-picker button {border:0;border-radius:.25rem;background:none;font-size:1.05rem;padding:.22rem 0}
 .emoji-picker button:hover,.emoji-picker button:focus-visible {background:#ffec9d}
-@media (min-width:66rem) {.drawing-area.chat-active:not(.chat-floating) {grid-template-columns:minmax(0,1fr) minmax(14rem,34%)}}
 #results {display:grid;gap:1rem}
 .result-panel h3 {margin-bottom:.7rem}
 .ranking {display:grid;gap:.45rem;margin:0;padding-left:1.7rem}
@@ -167,9 +173,8 @@ summary {cursor:pointer;font-weight:800}
 figure {margin:.75rem 0}
 figcaption,details p {margin-bottom:.4rem;font-weight:650}
 @media (max-width:43rem) {
-  .columns,.arena,.home-grid {grid-template-columns:1fr}
+  .columns,.home-grid {grid-template-columns:1fr}
   .players {grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))}
-  .roster {order:2}
 }
 @media (max-width:30rem) {
   .intro {grid-template-columns:minmax(0,1fr) minmax(4.5rem,32%);min-height:9rem;padding:.9rem}
@@ -239,16 +244,11 @@ figcaption,details p {margin-bottom:.4rem;font-weight:650}
 }
 [data-ui=office] .player {border:1px solid var(--line);border-radius:.3rem}
 [data-ui=office] .player[data-current=true],[data-ui=office] .player[data-drawing=true] {background:#eef4ff;border-color:#a3b8e7}
-[data-ui=office] .avatar,[data-ui=office] .player:nth-child(n) .avatar {background:#eaf0ff;border:0;border-radius:.3rem;color:#345bbc}
+[data-ui=office] .avatar,[data-ui=office] .player .avatar {background:#eaf0ff;border:0;border-radius:.3rem;color:#345bbc}
 [data-ui=office] .player-name,[data-ui=office] .score {font-weight:650}
 [data-ui=office] details {border:1px solid var(--line);border-radius:.34rem;background:#fff}
 [data-ui=office] .ranking li {background:#f0f4fb}
 [data-ui=office] .ranking li[data-winner=true] {background:#e2edff}
-@media (min-width:44rem) {
-  [data-ui=office] .arena {grid-template-columns:minmax(0,1fr) minmax(12rem,16rem)}
-  [data-ui=office] .arena .roster {grid-column:2;grid-row:1}
-  [data-ui=office] .arena :is(.play,.lobby) {grid-column:1;grid-row:1}
-}
 @media (max-width:30rem) {
   .topbar {flex-wrap:wrap}
   .header-actions {justify-content:flex-start}

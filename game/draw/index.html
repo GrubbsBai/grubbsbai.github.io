@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>你画我歪</title>
 <script src="../interface.js?v=1"></script>
-<link rel="stylesheet" href="../style.css?v=11">
-<script type="module" src="../app.js?v=12"></script>
+<link rel="stylesheet" href="../style.css?v=13">
+<script type="module" src="../app.js?v=13"></script>
 </head>
 <body>
 <header class="topbar">
@@ -77,7 +77,20 @@
 <div class="panel room-invite" id="room-invite" hidden><p id="password-line" hidden>房间密码 <strong id="room-password"></strong></p><button type="button" id="copy-invite" class="secondary" hidden>复制房间号和密码</button><button type="button" id="copy-invite-link" class="secondary" hidden>复制邀请链接</button></div>
 <form id="name" class="panel nickname-panel" hidden><h3>给自己起个昵称</h3><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button class="primary">进入房间</button></form>
 <div class="arena" id="arena" hidden>
+<div class="arena-sidebar">
 <aside class="panel roster" aria-labelledby="players-title"><h3 id="players-title">玩家</h3><ul id="players" class="players"></ul></aside>
+<aside id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
+<div id="chat-grip" class="chat-grip"><h3 id="chat-title">猜词和聊天</h3><button id="chat-reset" type="button" class="secondary" hidden>归位</button></div>
+<ol id="chat-log" class="chat-log" role="log" aria-label="聊天记录"></ol>
+<form id="chat-form" class="chat-compose">
+<label for="chat-input" class="visually-hidden">输入猜词或消息</label>
+<input id="chat-input" name="text" maxlength="120" required autocomplete="off" placeholder="输入猜词或消息">
+<button id="emoji-toggle" type="button" class="secondary emoji-toggle" aria-label="选择表情" aria-expanded="false" aria-controls="emoji-picker">😊</button>
+<button class="primary">发送</button>
+<div id="emoji-picker" class="emoji-picker" aria-label="常用表情" hidden></div>
+</form>
+</aside>
+</div>
 <div class="panel lobby" id="lobby" hidden>
 <h3>准备阶段</h3><p>房主可以复制邀请链接给好友，一起开局。</p><p id="lobby-help"></p>
 <form class="lobby-settings" id="lobby-settings" hidden>
@@ -111,17 +124,6 @@
 </div>
 <div class="canvas-frame"><canvas id="board" width="800" height="500" aria-label="绘图画布"></canvas><div class="danmu-layer" id="danmu" aria-hidden="true"></div></div>
 </div>
-<aside id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
-<div id="chat-grip" class="chat-grip"><h3 id="chat-title">猜词和聊天</h3><button id="chat-reset" type="button" class="secondary" hidden>归位</button></div>
-<ol id="chat-log" class="chat-log" role="log" aria-label="聊天记录"></ol>
-<form id="chat-form" class="chat-compose">
-<label for="chat-input" class="visually-hidden">输入猜词或消息</label>
-<input id="chat-input" name="text" maxlength="120" required autocomplete="off" placeholder="输入猜词或消息">
-<button id="emoji-toggle" type="button" class="secondary emoji-toggle" aria-label="选择表情" aria-expanded="false" aria-controls="emoji-picker">😊</button>
-<button class="primary">发送</button>
-<div id="emoji-picker" class="emoji-picker" aria-label="常用表情" hidden></div>
-</form>
-</aside>
 </div>
 <form id="guess" class="panel guess-form" hidden><label>你猜的词 <input name="text" maxlength="48" required autocomplete="off" placeholder="写下你想到的答案"></label><button class="primary">提交猜词</button></form>
 <div class="actions"><button type="button" id="submit" class="primary" hidden>提交画作</button></div>

@@ -208,6 +208,7 @@ async function poll() {
   } finally {polling=false;}
 }
 function item(tag,text) {const el=document.createElement(tag);el.textContent=text;return el;}
+const playerColors=['#ffb4c2','#8edaff','#ffd078','#bba8ff','#8ce0ba','#ffad82','#d9eb87','#f9a9eb'];
 function renderPlayers(players, phase, classic) {
   $('players').replaceChildren(...players.map((player, seat) => {
     const self=seat===room.seat;
@@ -219,6 +220,7 @@ function renderPlayers(players, phase, classic) {
     row.dataset.drawing=drawing;
     const avatar=item('span',Array.from(player.name || '?')[0]);
     avatar.className='avatar';
+    avatar.style.setProperty('--player-color',playerColors[seat]);
     avatar.setAttribute('aria-hidden','true');
     const name=item('span',(player.name || '正在填写昵称')+(self?'（你）':''));
     name.className='player-name';
@@ -324,18 +326,11 @@ let chatRoom=null,chatRound=null,previousChat=new Set(),lane=0,drag=null;
 function renderChat(classic) {
   const waiting=room?.mode==='classic'&&room.phase==='lobby'&&!!room.name;
   reveal('chat-panel',waiting||!!classic);
-  $('drawing-area').classList.toggle('chat-active',!!classic);
   if(!waiting&&!classic) {
     $('chat-input').value='';
     toggleEmoji(false);
     if(chatRoom!==null){chatRoom=null;previousChat.clear();chatLog.replaceChildren();danmu.replaceChildren();resetChatPosition();}
     return;
-  }
-  const destination=$(waiting?'lobby':'drawing-area');
-  if(chatPanel.parentElement!==destination) {
-    const focus=chatPanel.contains(document.activeElement)?document.activeElement:null;
-    destination.append(chatPanel);
-    if(focus) requestAnimationFrame(()=>focus.isConnected&&focus.focus());
   }
   $('chat-title').textContent=waiting?'房间聊天':'猜词和聊天';
   const inputLabel=waiting?'输入消息':'输入猜词或消息';
@@ -368,11 +363,15 @@ function renderChat(classic) {
 }
 function emitDanmu(entry) {
   if(danmu.childElementCount>=12) danmu.firstElementChild.remove();
-  const bullet=item('span',entry.text,'danmu');
+  const bullet=item('span','');
+  bullet.className='danmu';
+  const seat=room.players.findIndex(player=>player.name===entry.name);
+  const color=playerColors[seat];
+  if(color) bullet.style.setProperty('--player-color',color);
+  bullet.append(item('strong',entry.name+':'),document.createTextNode(' '+entry.text));
   bullet.style.setProperty('--lane',lane++%5);
-  if(entry.points) bullet.classList.add('correct');
+  bullet.addEventListener('animationend',()=>bullet.remove(),{once:true});
   danmu.append(bullet);
-  setTimeout(()=>bullet.remove(),6500);
 }
 function moveChat(x,y) {
   const edge=6;
@@ -381,7 +380,6 @@ function moveChat(x,y) {
 }
 function resetChatPosition() {
   chatPanel.classList.remove('floating');
-  $('drawing-area').classList.remove('chat-floating');
   chatPanel.style.removeProperty('top');chatPanel.style.removeProperty('left');
   reveal('chat-reset',false);
 }
@@ -398,7 +396,7 @@ grip.addEventListener('pointermove',event=>{
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
   if(!drag.moving&&Math.hypot(dx,dy)<5) return;
   drag.moving=true;
-  chatPanel.classList.add('floating');$('drawing-area').classList.add('chat-floating');
+  chatPanel.classList.add('floating');
   reveal('chat-reset',true);
   moveChat(drag.left+dx,drag.top+dy);
 });
