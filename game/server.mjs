@@ -167,6 +167,14 @@ export async function game(request, store, origin) {
     assert(cmd && typeof cmd.action==='string','请求无效');
   } catch { return reply({error:'请求无效或过大'},400); }
   const {action}=cmd;
+  if(action==='playing-counts') {
+    const counts={draw:0,mahjong:0,landlord:0,gomoku:0};
+    for(const {mode,count} of await store.playingCounts(Date.now()-ONLINE_MS)) {
+      const key=['classic','relay'].includes(mode)?'draw':mode;
+      if(Object.hasOwn(counts,key)) counts[key]+=count;
+    }
+    return reply({counts});
+  }
   if(action==='rooms') return reply({rooms:(await store.list(Date.now()-ROOM_IDLE_MS)).filter(entry=>['relay','classic'].includes(entry.mode)),limit:MAX_ROOMS});
   if(action==='word-categories') return reply({categories:wordCategories});
   if(action==='submit-word') {
@@ -361,6 +369,10 @@ export function memoryStore() {
       if(submitted.has(key)||submitted.size>=MAX_SUBMITTED_WORDS) return false;
       submitted.set(key,{word,category});return true;
     },
+    playingCounts:async cutoff=>[...rooms.values()].filter(({state})=>state.phase==='play').map(({state})=>({
+      mode:state.mode,
+      count:state.players.filter(player=>presence.get(state.salt)?.get(player.token)>cutoff).length
+    })),
     list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
     create:async(state,cutoff)=>{
       await expire(cutoff);
@@ -411,6 +423,9 @@ const wordSql={
   insert:'INSERT OR IGNORE INTO draw_submitted_words SELECT ?,?,? WHERE (SELECT COUNT(*) FROM draw_submitted_words) < ?'
 };
 export const roomSql={
+  playingCounts:`SELECT r.mode,COUNT(*) AS count FROM game_rooms r
+    JOIN game_presence p ON p.salt=r.salt AND p.seen>?
+    WHERE r.phase='play' GROUP BY r.mode`,
   list:`SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE ${activeRoom} ORDER BY touched DESC, code`,
   read:`SELECT version,state FROM game_rooms WHERE code=? AND ${activeRoom}`,
   legacyRead:`SELECT version,state FROM game_rooms WHERE ${activeRoom} AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)`,
@@ -438,6 +453,7 @@ export function sqlRoomStore(run) {
     async submittedWords(){return (await run('all',wordSql.all)).map(row=>row.word);},
     async wordCategory(key){return (await run('get',wordSql.category,key))?.category??null;},
     async addWord(key,word,category){return (await run('run',wordSql.insert,key,word,category,MAX_SUBMITTED_WORDS))===1;},
+    async playingCounts(cutoff){return run('all',roomSql.playingCounts,cutoff);},
     async list(cutoff){
       const rows=await run('all',roomSql.list,cutoff,cutoff);
       return rows.map(row=>({...row,maxPlayers:MAX_PLAYERS}));

@@ -6,11 +6,39 @@
 <main class="shell">
 <section class="banner"><h1>选一个游戏开局</h1><p>创建房间，把房间号和密码发给朋友。</p></section>
 <section class="game-grid" aria-label="选择游戏">
-<a class="game-card draw-card" href="./draw/?v=13"><div class="art" aria-hidden="true"><i>✎</i><i>?</i></div><h2>你画我歪</h2><p>你画我猜和猜画传递 · 2–8 人</p><strong>进入游戏</strong></a>
-<a class="game-card mahjong-card" href="./mahjong/"><div class="art" aria-hidden="true"><i>中</i><i>九</i></div><h2>麻将</h2><p>四人基础规则 · 吃碰杠胡</p><strong>进入游戏</strong></a>
-<a class="game-card landlord-card" href="./landlord/"><div class="art" aria-hidden="true"><i>♠</i><i>♥</i></div><h2>斗地主</h2><p>三人叫分 · 地主对农民</p><strong>进入游戏</strong></a>
-<a class="game-card gomoku-card" href="./gomoku/"><div class="art" aria-hidden="true"><i>●</i><i>○</i></div><h2>五子棋</h2><p>两人对弈 · 轮流执黑</p><strong>进入游戏</strong></a>
+<a class="game-card draw-card" href="./draw/?v=13"><div class="art" aria-hidden="true"><i>✎</i><i>?</i></div><h2>你画我歪</h2><p>你画我猜和猜画传递 · 2–8 人</p><p data-playing="draw">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card mahjong-card" href="./mahjong/"><div class="art" aria-hidden="true"><i>中</i><i>九</i></div><h2>麻将</h2><p>四人基础规则 · 吃碰杠胡</p><p data-playing="mahjong">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card landlord-card" href="./landlord/"><div class="art" aria-hidden="true"><i>♠</i><i>♥</i></div><h2>斗地主</h2><p>三人叫分 · 地主对农民</p><p data-playing="landlord">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card gomoku-card" href="./gomoku/"><div class="art" aria-hidden="true"><i>●</i><i>○</i></div><h2>五子棋</h2><p>两人对弈 · 轮流执黑</p><p data-playing="gomoku">-- 人在玩</p><strong>进入游戏</strong></a>
 </section>
 </main>
+<script type="module">
+const endpoint=location.hostname==='grubbsbai.github.io'
+  ? 'https://218.244.145.79/game/draw/api/game'
+  : './draw/api/game';
+const badges=document.querySelectorAll('[data-playing]');
+let loading=false;
+async function updateCounts() {
+  if(document.hidden||loading) return;
+  loading=true;
+  try {
+    const response=await fetch(endpoint,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'playing-counts'})
+    });
+    if(!response.ok) throw new Error();
+    const {counts}=await response.json();
+    for(const badge of badges) badge.textContent=counts[badge.dataset.playing]+' 人在玩';
+  } catch {
+    for(const badge of badges) badge.textContent='人数暂不可用';
+  } finally {
+    loading=false;
+  }
+}
+document.addEventListener('visibilitychange',updateCounts);
+setInterval(updateCounts,5000);
+updateCounts();
+</script>
 </body>
 </html>
