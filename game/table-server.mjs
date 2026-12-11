@@ -2,12 +2,14 @@ import {hash,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './s
 import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
 import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
-const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2};
+import {soupStart,soupMove,soupView} from './soup.mjs';
+const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
 const engines={
   landlord:{start:landlordStart,move:landlordMove,view:landlordView},
   mahjong:{start:mahjongStart,move:mahjongMove,view:mahjongView},
-  gomoku:{start:gomokuStart,move:gomokuMove,view:gomokuView}
+  gomoku:{start:gomokuStart,move:gomokuMove,view:gomokuView},
+  soup:{start:soupStart,move:soupMove,view:soupView}
 };
 const assert=(condition,message)=>{if(!condition) throw new Error(message);};
 const uid=()=>crypto.randomUUID();
@@ -18,7 +20,7 @@ function parseSettings(mode,input,prior=defaults) {
   const rounds=Number(input.rounds??prior.rounds);
   const rule=input.rule??prior.rule;
   assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=16,'局数须为 1–16 局');
-  assert(rule==='standard'||rule===alternateRule[mode],'请选择可用的规则');
+  assert(rule==='standard'||(Object.hasOwn(alternateRule,mode)&&rule===alternateRule[mode]),'请选择可用的规则');
   return {rounds,rule};
 }
 function shuffle(items) {
@@ -139,20 +141,21 @@ export async function tableGame(request,store,origin,mode) {
         } else if(action==='start'){
           assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
           assert(room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
-          assert(room.players.length===limit&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
+          assert((mode==='soup'||room.players.length===limit)&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           room.phase='play';room.hand++;room.revision++;room.result=null;
           engines[mode].start(room,shuffle);
         } else if(action==='move'){
           assert(room.phase==='play','本局已结束');
           assert(cmd.revision===room.revision,'对局已推进，请重试');
           const pendingClaim=mode==='mahjong'?room.table.claim:null;
-          engines[mode].move(room,seat,cmd,kit(now));
+          await engines[mode].move(room,seat,cmd,kit(now));
           if(!pendingClaim||pendingClaim!==room.table.claim)room.revision++;
         } else throw new Error('操作无效');
       }
     } catch(error){return reply({error:error.message},400);}
     room.touched=Date.now();
     if(await store.write(record,room))return reply({room:await tableView(store,room,seat),...(token?{token}:{})});
+    if(mode==='soup'&&action==='move')return reply({error:'对话已更新，请重试'},409);
   }
   return reply({error:'操作太频繁，请重试'},409);
 }

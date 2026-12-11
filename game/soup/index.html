@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 游戏大厅</title><script src="../interface.js?v=1"></script><link rel="stylesheet" href="../table.css?v=4"><script type="module" src="../table-ui.js?v=4"></script></head>
+<body data-game="soup">
+<header class="bar"><a href="../">返回游戏大厅</a><span class="mark">海龟汤</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
+<main class="shell">
+<section class="banner"><h1>海龟汤</h1><p>读汤面、提问，一起还原故事。</p></section>
+<p id="status" class="status" role="status" hidden></p>
+<section id="entrance" class="lobby-grid">
+<form id="create" class="panel">
+<h2>创建房间</h2><label>房间密码<input type="password" name="password" required minlength="4" maxlength="64" autocomplete="new-password"></label>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" value="1" required></label><label>游戏规则<select name="rule"><option value="standard">经典问答</option></select></label></div>
+<button class="primary">创建房间</button>
+</form>
+<form id="join" class="panel">
+<div class="bar-line"><h2>加入房间</h2><button type="button" id="refresh">刷新房间</button></div>
+<p id="directoryStatus">正在加载房间…</p><ul id="directory" class="directory" aria-label="现有房间"></ul>
+<label>房间号<input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+<label>房间密码<input type="password" name="password" required maxlength="64" autocomplete="current-password"></label><button class="primary">加入房间</button>
+</form>
+</section>
+<section id="room" hidden>
+<div class="panel bar-line"><div><h2 id="code"></h2><p id="progress"></p></div><div class="actions"><button id="back" type="button">返回大厅</button><button id="withdraw" type="button" hidden>退出房间</button><button id="close" type="button" hidden>关闭房间</button></div></div>
+<form id="nickname" class="panel" hidden><label>你的昵称<input name="name" autocomplete="nickname" maxlength="18" required></label><button class="primary">进入房间</button></form>
+<div id="roster" class="panel" hidden>
+<h3>玩家</h3><ul id="players" class="players"></ul><p id="waiting"></p>
+<form class="lobby-settings" id="lobby-settings" hidden>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" required></label><label>游戏规则<select name="rule"><option value="standard">经典问答</option></select></label></div>
+<button>保存设置</button>
+</form>
+<div class="actions table-actions"><button id="start" class="primary" type="button" hidden>开始游戏</button><button id="prepare" type="button" hidden>返回准备阶段</button></div>
+</div>
+<section id="board" class="board" hidden aria-label="海龟汤问答">
+<div class="board-head"><h3 id="notice"></h3><span id="timer" role="timer" hidden></span></div>
+<div id="center"></div>
+<ol id="soup-chat" class="soup-chat" aria-label="问答记录"></ol>
+<form id="soup-question" class="soup-question">
+<label>向 AI 主持人提问<input name="text" maxlength="300" required autocomplete="off"></label>
+<button class="primary">发送</button>
+</form>
+<p id="soup-key-status" hidden>AI 判题尚未配置 API Key。</p>
+<button id="soup-reveal" type="button" hidden>揭晓汤底</button>
+<div id="result" class="result" hidden></div>
+
+</section>
+</section>
+</main>
+</body>
+</html>

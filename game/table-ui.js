@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
-const mahjong=mode==='mahjong',gomoku=mode==='gomoku';
-const ruleLabel=rule=>gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?(rule==='self-draw'?'仅自摸':'可点炮或自摸'):(rule==='no-spring'?'春天不翻倍':'经典计分');
+const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup';
+const ruleLabel=rule=>soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?(rule==='self-draw'?'仅自摸':'可点炮或自摸'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
@@ -192,6 +192,41 @@ function renderGomoku(table,seat,phase,players) {
  show('result',!playing);
  if(!playing) $('result').replaceChildren(element('h4','本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' +'+delta+' 分')));
 }
+function renderSoup(table,phase) {
+ const playing=phase==='play';
+ $('notice').textContent='汤面';
+ $('center').textContent=table.surface;
+ const chat=$('soup-chat');
+ const transcript=JSON.stringify(table.chat);
+ if(chat.dataset.transcript!==transcript) {
+  chat.dataset.transcript=transcript;
+  chat.replaceChildren(...table.chat.map(({name,question,answer})=>{
+   const entry=element('li');
+   entry.append(element('p',name+'：'+question));
+   const reply=element('div','','soup-reply');
+   reply.append(element('blockquote',name+'：'+question),element('strong','AI 主持人：'+answer));
+   entry.append(reply);
+   return entry;
+  }));
+  chat.scrollTop=chat.scrollHeight;
+ }
+ show('soup-question',playing&&table.judgeReady);
+ show('soup-key-status',playing&&!table.judgeReady);
+ show('soup-reveal',playing&&room.host);
+ show('result',!playing);
+ if(!playing) $('result').replaceChildren(element('h4','汤底'),element('p',table.solution));
+}
+if(soup) {
+ $('soup-question').onsubmit=async event=>{
+  event.preventDefault();
+  const field=event.currentTarget.elements.text;
+  const text=field.value.trim();
+  if(text&&await act('move',{kind:'ask',text,revision:room.revision})&&field.value.trim()===text) field.value='';
+ };
+ $('soup-reveal').onclick=()=>{
+  if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});
+ };
+}
 function render(){
  show('entrance',!room);show('room',!!room);
  if(!room)return;
@@ -208,7 +243,7 @@ function render(){
   if(table?.turn===i&&phase==='play')li.classList.add('current');
   const detail=[p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):''].filter(Boolean).join(' · ');
-  li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',p.score+' 分'));
+  li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',soup?'':p.score+' 分'));
   if(room.host&&prep&&i!==seat&&p.id) {
    const kick=button('踢出',()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:p.id});});
    kick.className='kick';kick.setAttribute('aria-label','踢出 '+(p.name||'尚未填写昵称的玩家'));
@@ -216,7 +251,7 @@ function render(){
   }
   return li;
  }));
- const ready=players.length===limit&&players.every(p=>p.name);
+ const ready=(soup||players.length===limit)&&players.every(p=>p.name);
  show('start',room.host&&!!room.name&&(prep||(phase==='results'&&!finished)));
  show('prepare',room.host&&phase==='results');
  $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
@@ -228,9 +263,10 @@ function render(){
   }
  }
  $('start').disabled=!ready;$('start').textContent=phase==='results'?'下一局':'开始游戏';
- $('waiting').textContent=phase==='lobby'&&!ready?'等待 '+limit+' 位玩家填写昵称。':'';
+ $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
  show('board',!!table);
  if(!table)return;
+ if(soup){renderSoup(table,phase);return;}
  if(gomoku){renderGomoku(table,seat,phase,players);return;}
  $('notice').textContent=phase==='results'?room.result.summary:table.notice;
  const center=[];
