@@ -44,7 +44,7 @@ export async function soupMove(room,seat,cmd,{assert,finish}) {
     const response=await fetch(url+'/chat/completions',{
       method:'POST',
       headers:{Authorization:'Bearer '+env.SOUP_AI_API_KEY,'Content-Type':'application/json'},
-      signal:AbortSignal.timeout(12000),
+      signal:AbortSignal.timeout(40000),
       body:JSON.stringify({
         model:env.SOUP_AI_MODEL??'XingChenAGI/Xing4.1-Preview',
         temperature:0,max_tokens:48,
@@ -57,7 +57,10 @@ export async function soupMove(room,seat,cmd,{assert,finish}) {
     if(!response.ok) throw new Error();
     const payload=await response.json();
     answer=payload.choices?.[0]?.message?.content?.trim();
-  } catch {throw new Error('AI 暂时无法回答，请稍后重试');}
+  } catch(error) {
+    if(error.name==='TimeoutError') throw new Error('AI 回答超时，请重试');
+    throw new Error('AI 暂时无法回答，请稍后重试');
+  }
   assert(['是','否','无关'].includes(answer),'AI 未返回有效判定，请重试');
   table.chat.push({name:room.players[seat].name,question,answer});
 }
