@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {game,memoryStore} from './server.mjs';
+import {game,memoryStore,roomSchema,roomMigration,sqlRoomStore} from './server.mjs';
 const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
 async function persistentStore(path) {
   const {DatabaseSync}=await import('node:sqlite');
@@ -9,12 +9,22 @@ async function persistentStore(path) {
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, version INTEGER NOT NULL, state TEXT NOT NULL);
     INSERT OR IGNORE INTO room VALUES (1, 0, 'null');`);
-  const read=db.prepare('SELECT version,state FROM room WHERE id=1');
-  const write=db.prepare('UPDATE room SET version=version+1,state=? WHERE id=1 AND version=?');
-  return {
-    read:async()=>{const row=read.get();return {version:row.version,state:JSON.parse(row.state)};},
-    write:async(version,state)=>write.run(JSON.stringify(state),version).changes===1
-  };
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if(db.prepare('PRAGMA user_version').get().user_version===0) {
+      db.exec(`${roomSchema}; ${roomMigration}; PRAGMA user_version=1;`);
+    }
+    db.exec('COMMIT');
+  } catch(error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  const statements=new Map();
+  return sqlRoomStore((operation,query,...params)=>{
+    if(!statements.has(query)) statements.set(query,db.prepare(query));
+    const result=statements.get(query)[operation](...params);
+    return operation==='run'?result.changes:result;
+  });
 }
 const assets={'/':['index.html','text/html'],'/style.css':['style.css','text/css'],'/app.js':['app.js','text/javascript']};
 const port=Number(process.env.PORT||4175);

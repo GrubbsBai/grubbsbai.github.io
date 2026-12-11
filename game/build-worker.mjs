@@ -1,4 +1,4 @@
-import {readFile,mkdir,writeFile,copyFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
 const path=(name)=>new URL(name,import.meta.url);
 const assets={};
 for(const [route,file,type] of [['/','index.html','text/html'],['/style.css','style.css','text/css'],['/app.js','app.js','text/javascript']]){
@@ -22,4 +22,6 @@ export default {
 for(const dir of ['dist/server/','dist/.openai/','dist/drizzle/']) await mkdir(path(dir),{recursive:true});
 await writeFile(path('dist/server/index.js'),server+worker);
 await copyFile(path('.openai/hosting.json'),path('dist/.openai/hosting.json'));
-await copyFile(path('drizzle/0000_room.sql'),path('dist/drizzle/0000_room.sql'));
+for(const migration of await readdir(path('drizzle/'))) {
+  if(migration.endsWith('.sql')) await copyFile(path('drizzle/'+migration),path('dist/drizzle/'+migration));
+}

@@ -33,6 +33,8 @@ const WORDS = [
   '踩到香蕉皮', '在雨里骑车', '鞋带打结', '生日吹蜡烛', '工位上打瞌睡', '行李箱塞不下', '用筷子夹冰块', '骑扫帚送外卖'
 ];
 const TTL = 45 * 60_000;
+const MAX_ROOMS = 10;
+const MAX_PLAYERS = 8;
 const uid = () => crypto.randomUUID();
 const clean = (s, max) => typeof s === 'string' ? s.trim().slice(0,max) : '';
 const same = (a,b) => a.normalize('NFKC').replace(/\s/g,'').toLowerCase() === b.normalize('NFKC').replace(/\s/g,'').toLowerCase();
@@ -79,46 +81,57 @@ export async function game(request, store, origin) {
     cmd = JSON.parse(raw);
     assert(cmd && typeof cmd.action==='string','请求无效');
   } catch { return reply({error:'请求无效或过大'},400); }
-  for(let attempt=0;attempt<8;attempt++) {
-    const {version,state} = await store.read();
-    let room = state && Date.now()-state.touched<TTL ? state : null;
-    let seat, token;
-    const {action} = cmd;
+  const {action}=cmd;
+  if(action==='rooms') return reply({rooms:await store.list(Date.now()-TTL),limit:MAX_ROOMS});
+  if(action==='create') {
     try {
-      if (action==='create' || action==='join') {
+      const password=clean(cmd.password,64);
+      assert(password.length>=4,'房间密码至少 4 个字符');
+      assert(['classic','relay'].includes(cmd.mode),'请选择模式');
+      const salt=uid(), token=uid();
+      const digest=await hash(password,salt);
+      for(let attempt=0;attempt<8;attempt++) {
+        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,players:[{token,name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
+        const cutoff=room.touched-TTL;
+        if(await store.create(room,cutoff)) return reply({room:view(room,0),token});
+        assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
+      }
+      return reply({error:'创建冲突，请重试'},409);
+    } catch(e) {return reply({error:e.message},400);}
+  }
+  const code=clean(cmd.code,8).toUpperCase();
+  const session=typeof cmd.token==='string'&&/^[a-f0-9-]{36}$/.test(cmd.token)?cmd.token:null;
+  for(let attempt=0;attempt<8;attempt++) {
+    const record=await store.read(code,session,Date.now()-TTL);
+    const room=record?.state;
+    let seat, token;
+    try {
+      if (action==='join') {
         const password=clean(cmd.password,64);
-        if(action==='create') {
-          assert(!room,'房间已满：首版同时只开放一个房间');
-          assert(password.length>=4,'房间密码至少 4 个字符');
-          assert(['classic','relay'].includes(cmd.mode),'请选择模式');
-          const salt=uid();
-          room={code:uid().slice(0,6).toUpperCase(),salt,digest:await hash(password,salt),mode:cmd.mode,players:[],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[]};
-        } else {
-          assert(room && room.code===clean(cmd.code,8).toUpperCase(),'房间不存在或已过期');
-          assert(await hash(password,room.salt)===room.digest,'密码错误');
-          assert(!cmd.mode||cmd.mode===room.mode,'这个房间使用另一种模式，请返回切换模式');
-          assert(room.phase==='lobby','游戏已开始');
-          assert(room.players.length<8,'房间人数已满');
-        }
+        assert(code&&room,'房间不存在或已过期');
+        assert(await hash(password,room.salt)===room.digest,'密码错误');
+        assert(!cmd.mode||cmd.mode===room.mode,'这个房间使用另一种模式，请返回切换模式');
+        assert(room.phase==='lobby','游戏已开始');
+        assert(room.players.length<MAX_PLAYERS,'房间人数已满');
         seat=room.players.length;
         token=uid();
         room.players.push({token,name:'',score:0,done:false,board:[]});
       } else {
         assert(room,'房间已关闭或过期');
-        seat=room.players.findIndex(p=>p.token===cmd.token);
+        seat=room.players.findIndex(p=>p.token===session);
         assert(seat>=0,'房间会话已失效');
         const player=room.players[seat];
         if(action==='state') return reply({room:view(room,seat)});
         if(action==='close') {
           assert(seat===room.host,'只有房主可以关闭房间');
-          if(await store.write(version,null)) return reply({closed:true});
+          if(await store.write(record,null)) return reply({closed:true});
           continue;
         }
         if(action==='leave') {
           assert(seat!==room.host && room.phase==='lobby','本局已经开始，可刷新页面重新连接');
           room.players.splice(seat,1);
           room.touched=Date.now();
-          if(await store.write(version,room)) return reply({closed:true});
+          if(await store.write(record,room)) return reply({closed:true});
           continue;
         }
         if(action==='name') {
@@ -185,20 +198,76 @@ export async function game(request, store, origin) {
       }
     } catch(e) {return reply({error:e.message},400);}
     room.touched=Date.now();
-    if(await store.write(version,room)) return reply({room:view(room,seat),...(token?{token}:{})});
+    if(await store.write(record,room)) return reply({room:view(room,seat),...(token?{token}:{})});
   }
   return reply({error:'操作太频繁，请重试'},409);
 }
 export function memoryStore() {
-  let version=0,state=null;
-  return {read:async()=>({version,state:structuredClone(state)}),write:async(v,s)=>{
-    if(v!==version) return false;
-    version++;state=structuredClone(s);return true;
-  }};
+  const rooms=new Map();
+  const current=cutoff=>[...rooms.values()].filter(r=>r.state.touched>cutoff);
+  return {
+    list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
+    create:async(state,cutoff)=>{
+      for(const [code,{state:s}] of rooms) if(s.touched<=cutoff) rooms.delete(code);
+      if(rooms.has(state.code)||rooms.size>=MAX_ROOMS) return false;
+      rooms.set(state.code,{version:0,state:structuredClone(state)});return true;
+    },
+    read:async(code,token,cutoff)=>{
+      const found=code?rooms.get(code):current(cutoff).find(r=>token&&r.state.players.some(p=>p.token===token));
+      return found&&found.state.touched>cutoff?structuredClone(found):null;
+    },
+    write:async({version,state},next)=>{
+      const existing=rooms.get(state.code);
+      if(!existing||existing.version!==version||existing.state.salt!==state.salt) return false;
+      if(next) rooms.set(state.code,{version:version+1,state:structuredClone(next)});
+      else rooms.delete(state.code);
+      return true;
+    }
+  };
+}
+export const roomSchema=`CREATE TABLE IF NOT EXISTS game_rooms (
+  code TEXT PRIMARY KEY, salt TEXT NOT NULL, version INTEGER NOT NULL, touched INTEGER NOT NULL,
+  mode TEXT NOT NULL, phase TEXT NOT NULL, player_count INTEGER NOT NULL, state TEXT NOT NULL
+)`;
+export const roomMigration=`INSERT OR IGNORE INTO game_rooms
+  SELECT json_extract(state,'$.code'), json_extract(state,'$.salt'), version, json_extract(state,'$.touched'),
+  json_extract(state,'$.mode'), json_extract(state,'$.phase'), json_array_length(state,'$.players'), state
+  FROM room WHERE id=1 AND json_type(state)='object'`;
+export const roomSql={
+  list:'SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE touched>? ORDER BY touched DESC, code',
+  read:'SELECT version,state FROM game_rooms WHERE code=? AND touched>?',
+  legacyRead:"SELECT version,state FROM game_rooms WHERE touched>? AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)",
+  prune:'DELETE FROM game_rooms WHERE touched<=?',
+  create:'INSERT OR IGNORE INTO game_rooms SELECT ?,?,0,?,?,?,?,? WHERE (SELECT COUNT(*) FROM game_rooms WHERE touched>?) < ?',
+  update:'UPDATE game_rooms SET version=version+1,touched=?,mode=?,phase=?,player_count=?,state=? WHERE code=? AND salt=? AND version=?',
+  remove:'DELETE FROM game_rooms WHERE code=? AND salt=? AND version=?'
+};
+export function sqlRoomStore(run) {
+  const fields=s=>[s.touched,s.mode,s.phase,s.players.length,JSON.stringify(s)];
+  return {
+    async list(cutoff){
+      const rows=await run('all',roomSql.list,cutoff);
+      return rows.map(row=>({...row,maxPlayers:MAX_PLAYERS}));
+    },
+    async read(code,token,cutoff){
+      const row=code?await run('get',roomSql.read,code,cutoff):token?await run('get',roomSql.legacyRead,cutoff,token):null;
+      return row?{version:row.version,state:JSON.parse(row.state)}:null;
+    },
+    async create(s,cutoff){
+      await run('run',roomSql.prune,cutoff);
+      return (await run('run',roomSql.create,s.code,s.salt,...fields(s),cutoff,MAX_ROOMS))===1;
+    },
+    async write({version,state},next){
+      const key=[state.code,state.salt,version];
+      return (next?await run('run',roomSql.update,...fields(next),...key):await run('run',roomSql.remove,...key))===1;
+    }
+  };
 }
 export function d1Store(db) {
-  return {
-    async read(){const row=await db.prepare('SELECT version, state FROM room WHERE id=1').first();return {version:row.version,state:JSON.parse(row.state)};},
-    async write(version,state){const result=await db.prepare('UPDATE room SET version=version+1, state=? WHERE id=1 AND version=?').bind(JSON.stringify(state),version).run();return result.meta.changes===1;}
-  };
+  return sqlRoomStore(async(operation,query,...params)=>{
+    const statement=db.prepare(query).bind(...params);
+    if(operation==='get') return statement.first();
+    const result=await (operation==='all'?statement.all():statement.run());
+    return operation==='all'?result.results:result.meta.changes;
+  });
 }

@@ -24,26 +24,86 @@ const backend = location.hostname === 'grubbsbai.github.io'
   ? 'https://218.244.145.79/game/api/game'
   : new URL('api/game', location.href).href;
 let token=sessionStorage.getItem('draw-relay-token');
+let roomCode=sessionStorage.getItem('draw-relay-code');
+let directoryRequest=0;
 let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false, polling=false, revision=0, sending=Promise.resolve(), dirty=false, statusUntil=0;
 const ctx=$('board').getContext('2d');
 function message(text) {$('status').textContent=text;reveal('status',!!text);statusUntil=Date.now()+6000;}
 async function rpc(action,data={}) {
-  const response=await fetch(backend,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...data})});
+  const credentials=action==='rooms'?{}:{token,code:roomCode};
+  const response=await fetch(backend,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...credentials,...data})});
   const result=await response.json();
   if(!response.ok) throw new Error(result.error || '操作失败');
   return result;
 }
 function leave() {
-  token=null;room=null;sessionStorage.removeItem('draw-relay-token');$('name').reset();render();showMode(null);
+  token=null;room=null;roomCode=null;
+  sessionStorage.removeItem('draw-relay-token');
+  sessionStorage.removeItem('draw-relay-code');
+  $('name').reset();render();showMode(null);
 }
-function showMode(mode) {
+function showMode(mode, focus=true) {
   selectedMode=mode;
   reveal('mode-gate',!mode);
   reveal('mode-lobby',!!mode);
   if(mode) {
     $('mode-heading').textContent=modeNames[mode];
-    $('mode-heading').focus();
+    if(focus) $('mode-heading').focus();
+    if(focus) refreshRooms();
+  } else {
+    directoryRequest++;
   }
+}
+async function refreshRooms() {
+  if(!selectedMode||room) return;
+  const request=++directoryRequest;
+  const button=$('refresh-rooms');
+  button.disabled=true;
+  try {
+    const {rooms,limit}=await rpc('rooms');
+    if(request!==directoryRequest||room) return;
+    $('directory-count').textContent=rooms.length+' / '+limit;
+    $('directory-status').textContent=rooms.length?'':'还没有开放的房间。';
+    reveal('directory-status',!rooms.length);
+    $('room-list').replaceChildren(...rooms.map(entry=>{
+      const row=item('li','');
+      const choice=item('button','');
+      choice.type='button';
+      choice.className='room-choice secondary';
+      choice.disabled=entry.phase!=='lobby'||entry.count>=entry.maxPlayers;
+      const info=item('span','');
+      info.append(item('strong',entry.code),item('small',modeNames[entry.mode]));
+      const status=entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':'可加入';
+      const availability=item('span','');
+      availability.append(item('strong',entry.count+' / '+entry.maxPlayers),item('small',status));
+      choice.append(info,availability);
+      choice.onclick=()=>{
+        showMode(entry.mode,false);
+        const {code,password}=$('join').elements;
+        code.value=entry.code;
+        password.value='';
+        password.focus();
+      };
+      row.append(choice);
+      return row;
+    }));
+  } catch {
+    if(request!==directoryRequest||room) return;
+    $('directory-count').textContent='';
+    $('directory-status').textContent='房间列表暂不可用，请刷新或输入房间号。';
+    reveal('directory-status',true);
+  } finally {
+    if(request===directoryRequest||!selectedMode) button.disabled=false;
+  }
+}
+$('refresh-rooms').onclick=refreshRooms;
+function updateRoom(next) {
+  room=next;
+  if(roomCode!==room.code) {
+    roomCode=room.code;
+    sessionStorage.setItem('draw-relay-code',roomCode);
+  }
+  render();
 }
 async function act(action,data={}) {
   if(busy) return;
@@ -55,7 +115,7 @@ async function act(action,data={}) {
     if(result.closed) leave();
     else {
       if(result.token) {token=result.token;sessionStorage.setItem('draw-relay-token',token);}
-      room=result.room;render();
+      updateRoom(result.room);
     }
     message('');
     return true;
@@ -70,7 +130,7 @@ async function poll() {
   polling=true;
   try {
     const result=await rpc('state');
-    if(known===token&&version===revision){room=result.room;render();}
+    if(known===token&&version===revision) updateRoom(result.room);
   } catch(e) {
     if(known===token&&version===revision&&/关闭|失效|过期/.test(e.message)){leave();message(e.message);}
   } finally {polling=false;}

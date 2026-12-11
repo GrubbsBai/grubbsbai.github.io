@@ -55,6 +55,19 @@ button:enabled:active {translate:1px 2px;box-shadow:none}
 .mode-tile small {color:var(--muted);font-weight:700;line-height:1.35}
 .mode-icon {font-size:2rem;line-height:1}
 .mode-bar {display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.8rem}
+.room-directory {display:grid;gap:.45rem;min-width:0}
+.directory-head {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.directory-head h3 {font-size:1rem}
+#directory-count {color:var(--muted);font-size:.85rem;white-space:nowrap}
+.directory-head button {padding:.3rem .55rem;font-size:.85rem}
+#directory-status {font-size:.9rem;color:var(--muted)}
+#room-list {display:grid;gap:.35rem;list-style:none;max-height:16rem;overflow:auto;margin:0;padding:.15rem}
+#room-list:empty {display:none}
+.room-choice {display:flex;width:100%;justify-content:space-between;gap:.5rem;padding:.45rem .55rem;text-align:left;font-weight:650}
+.room-choice span {display:grid;gap:.1rem}
+.room-choice span:last-child {text-align:right}
+.room-choice small {font-size:.8rem;color:var(--muted)}
+.room-choice:disabled {opacity:.7}
 #code,input[name=code] {text-transform:uppercase;letter-spacing:.07em}
 #status {position:sticky;top:.5rem;z-index:2;border:2px solid var(--ink);border-radius:.6rem;background:#ffe2a2;color:#442d13;padding:.65rem .85rem;margin-bottom:.9rem;font-weight:750}
 .room-head {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-bottom:1.1rem;background:var(--purple)}
