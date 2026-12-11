@@ -9,8 +9,8 @@
     if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
   } catch {}
 </script>
-<link rel="stylesheet" href="../style.css?v=9">
-<script type="module" src="../app.js?v=9"></script>
+<link rel="stylesheet" href="../style.css?v=10">
+<script type="module" src="../app.js?v=10"></script>
 </head>
 <body>
 <header class="topbar">
@@ -97,6 +97,7 @@
 </div>
 <div id="play" class="play" hidden>
 <div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3><p id="word-hint" class="word-hint" aria-live="polite" hidden></p><span class="countdown" id="countdown" aria-label="剩余时间" role="timer" hidden></span></div>
+<div class="drawing-area" id="drawing-area">
 <div class="panel studio" id="studio">
 <div class="editor-bar office-only"><span>绘图画布</span><button type="button" id="grid-toggle" class="secondary" aria-pressed="true">网格</button></div>
 <div id="tools" class="tools" hidden>
@@ -112,11 +113,22 @@
 <label>笔触 <select id="size"><option value="3">细</option><option value="7" selected>中</option><option value="15">粗</option><option value="28">特粗</option></select></label>
 <button type="button" id="undo" class="secondary">撤销</button><button type="button" id="clear" class="secondary">清空</button>
 </div>
-<canvas id="board" width="800" height="500" aria-label="绘图画布"></canvas>
+<div class="canvas-frame"><canvas id="board" width="800" height="500" aria-label="绘图画布"></canvas><div class="danmu-layer" id="danmu" aria-hidden="true"></div></div>
+</div>
+<aside id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title" hidden>
+<div id="chat-grip" class="chat-grip"><h3 id="chat-title">猜词和聊天</h3><button id="chat-reset" type="button" class="secondary" hidden>归位</button></div>
+<ol id="chat-log" class="chat-log" role="log" aria-label="聊天记录"></ol>
+<form id="chat-form" class="chat-compose">
+<label for="chat-input" class="visually-hidden">输入猜词或消息</label>
+<input id="chat-input" name="text" maxlength="120" required autocomplete="off" placeholder="输入猜词或消息">
+<button id="emoji-toggle" type="button" class="secondary emoji-toggle" aria-label="选择表情" aria-expanded="false" aria-controls="emoji-picker">😊</button>
+<button class="primary">发送</button>
+<div id="emoji-picker" class="emoji-picker" aria-label="常用表情" hidden></div>
+</form>
+</aside>
 </div>
 <form id="guess" class="panel guess-form" hidden><label>你猜的词 <input name="text" maxlength="48" required autocomplete="off" placeholder="写下你想到的答案"></label><button class="primary">提交猜词</button></form>
-<div class="actions"><button type="button" id="submit" class="primary" hidden>提交画作</button><button type="button" id="next" class="secondary" hidden>下一题 / 结束本轮</button></div>
-<ul id="guesses" class="guesses"></ul>
+<div class="actions"><button type="button" id="submit" class="primary" hidden>提交画作</button></div>
 </div>
 </div>
 <section id="results" hidden><div class="panel result-panel"><h3>最终排名</h3><ol id="rank" class="ranking"></ol><button id="prepare" class="primary" type="button" hidden>返回准备阶段</button></div><div class="panel result-panel"><h3>回放</h3><div id="replay"></div></div></section>

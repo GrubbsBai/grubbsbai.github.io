@@ -223,7 +223,8 @@ function item(tag,text) {const el=document.createElement(tag);el.textContent=tex
 function renderPlayers(players, phase, classic) {
   $('players').replaceChildren(...players.map((player, seat) => {
     const self=seat===room.seat;
-    const drawing=!!classic && seat===classic.drawerSeat && classic.winner===null;
+    const drawing=!!classic && seat===classic.drawerSeat;
+    const solved=classic?.solved?.find(entry=>entry.seat===seat);
     const row=item('li','');
     row.className='player';
     row.dataset.current=self;
@@ -233,7 +234,7 @@ function renderPlayers(players, phase, classic) {
     avatar.setAttribute('aria-hidden','true');
     const name=item('span',(player.name || '正在填写昵称')+(self?'（你）':''));
     name.className='player-name';
-    const status=drawing?'正在画':phase==='play'&&player.done?'已提交':'';
+    const status=drawing?'正在画':solved?'第 '+(classic.solved.indexOf(solved)+1)+' 位猜中':phase==='play'&&player.done?'已提交':'';
     const presence=item('small',(player.online?'在线':'离线')+(status?' · '+status:''));
     presence.className='presence';
     presence.dataset.online=player.online===true;
@@ -266,6 +267,7 @@ function draw(context,lines) {
 }
 function render() {
   reveal('entrance',!room);reveal('room',!!room);
+  renderChat(room?.classic??null);
   if(!room) {boardKey='';active=null;return;}
   const {phase,mode,players,host,name,classic,task}=room;
   const lobby=phase==='lobby';
@@ -303,15 +305,15 @@ function render() {
   if(phase==='results') {if($('results').dataset.code!==room.code) {renderResults();$('results').dataset.code=room.code;}return;}
   if(phase!=='play') return;
   const done=players[room.seat].done;
-  writable=classic ? classic.isDrawer&&classic.winner===null : task.kind==='draw'&&!done;
+  writable=classic ? classic.isDrawer : task.kind==='draw'&&!done;
   const key=room.code+'-'+(classic?room.round:room.step);
   if(key!==boardKey) {boardKey=key;strokes=structuredClone((classic??task).board);active=null;}
   else if(!writable) strokes=(classic??task).board;
   draw(ctx,strokes);
   $('board').classList.toggle('editable',writable);
   reveal('studio',!!classic||!done);
-  const guessing=classic?!classic.isDrawer&&classic.winner===null:task.kind==='guess'&&!done;
-  reveal('tools',writable);reveal('guess',guessing);
+  const guessing=classic?!classic.isDrawer&&!classic.hasSolved:task.kind==='guess'&&!done;
+  reveal('tools',writable);reveal('guess',!classic&&guessing);
   const hint=guessing?(classic?.hint??task?.hint):null;
   const hintNode=$('word-hint');
   if(hintNode) {
@@ -319,14 +321,115 @@ function render() {
     const hintText=hint?'提示：'+hint.length+' 字 · '+hint.category:'';
     if(hintNode.textContent!==hintText) hintNode.textContent=hintText;
   }
-  reveal('submit',!classic&&writable);reveal('next',!!classic&&(host||classic.isDrawer));
-  $('turn-label').textContent=classic&&classic.winner!==null?'已猜中':done?'已交卷':writable?'绘画回合':'猜词回合';
+  reveal('submit',!classic&&writable);
+  $('turn-label').textContent=classic?.hasSolved?'已猜中':done?'已交卷':writable?'绘画回合':'猜词回合';
   const taskText=classic ?
-    (classic.winner!==null ? players[classic.winner].name+' 猜中了：'+classic.word : (classic.isDrawer?'请画：'+classic.word:classic.drawer+' 正在画，轮到你猜')) :
+    (classic.isDrawer?'请画：'+classic.word:classic.hasSolved?'你已猜中，等其他玩家继续猜':classic.drawer+' 正在画，轮到你猜') :
     (done?'已提交，等待其他玩家（'+players.filter(p=>p.done).length+' / '+players.length+'）':task.kind==='draw'?'请画：'+task.word:'看画猜词');
   if($('task').textContent!==taskText) $('task').textContent=taskText;
-  $('guesses').replaceChildren(...(classic?.guesses??[]).map(g=>item('li',g.name+'：'+g.text)));
 }
+const chatPanel=$('chat-panel'),chatLog=$('chat-log'),danmu=$('danmu');
+let chatRoom=null,chatRound=null,previousChat=new Set(),lane=0,drag=null;
+function renderChat(classic) {
+  reveal('chat-panel',!!classic);
+  $('drawing-area').classList.toggle('chat-active',!!classic);
+  if(!classic) {
+    if(chatRoom!==null){chatRoom=null;previousChat.clear();chatLog.replaceChildren();danmu.replaceChildren();resetChatPosition();}
+    return;
+  }
+  const initialized=chatRoom===room.code;
+  if(!initialized) {
+    chatRoom=room.code;
+    previousChat.clear();
+    chatLog.replaceChildren();
+  }
+  if(chatRound!==room.round||classic.isDrawer) danmu.replaceChildren();
+  chatRound=room.round;
+  const messages=classic.chat??[];
+  const current=new Set(messages.map(entry=>entry.id));
+  for(const node of [...chatLog.children]) if(!current.has(node.dataset.id)) node.remove();
+  let appended=false;
+  for(const entry of messages) {
+    if(previousChat.has(entry.id)) continue;
+    const line=item('li','');
+    line.dataset.id=entry.id;
+    line.append(item('strong',entry.name+'：'),item('span',entry.text));
+    if(entry.points) line.append(item('small',' +'+entry.points+' 分'));
+    chatLog.append(line);
+    appended=true;
+    if(initialized&&!classic.isDrawer) emitDanmu(entry);
+  }
+  previousChat=current;
+  if(appended) chatLog.scrollTop=chatLog.scrollHeight;
+}
+function emitDanmu(entry) {
+  if(danmu.childElementCount>=12) danmu.firstElementChild.remove();
+  const bullet=item('span',entry.text,'danmu');
+  bullet.style.setProperty('--lane',lane++%5);
+  if(entry.points) bullet.classList.add('correct');
+  danmu.append(bullet);
+  setTimeout(()=>bullet.remove(),6500);
+}
+function moveChat(x,y) {
+  const edge=6;
+  chatPanel.style.left=Math.max(edge,Math.min(x,innerWidth-chatPanel.offsetWidth-edge))+'px';
+  chatPanel.style.top=Math.max(edge,Math.min(y,innerHeight-chatPanel.offsetHeight-edge))+'px';
+}
+function resetChatPosition() {
+  chatPanel.classList.remove('floating');
+  $('drawing-area').classList.remove('chat-floating');
+  chatPanel.style.removeProperty('top');chatPanel.style.removeProperty('left');
+  reveal('chat-reset',false);
+}
+$('chat-reset').onclick=resetChatPosition;
+const grip=$('chat-grip');
+grip.addEventListener('pointerdown',event=>{
+  if(event.button!==0||event.target.closest('button')) return;
+  const bounds=chatPanel.getBoundingClientRect();
+  drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:bounds.left,top:bounds.top,moving:false};
+  grip.setPointerCapture(event.pointerId);
+});
+grip.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId) return;
+  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+  if(!drag.moving&&Math.hypot(dx,dy)<5) return;
+  drag.moving=true;
+  chatPanel.classList.add('floating');$('drawing-area').classList.add('chat-floating');
+  reveal('chat-reset',true);
+  moveChat(drag.left+dx,drag.top+dy);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture']) grip.addEventListener(event,()=>{drag=null;});
+window.addEventListener('resize',()=>{
+  if(!chatPanel.classList.contains('floating')) return;
+  const bounds=chatPanel.getBoundingClientRect();
+  moveChat(bounds.left,bounds.top);
+});
+$('chat-form').onsubmit=async event=>{
+  event.preventDefault();
+  if(!room?.classic) return;
+  const input=$('chat-input');
+  const text=input.value.trim();
+  if(!text) return;
+  if(await act('chat',{round:room.round,text})&&input.value.trim()===text) input.value='';
+};
+function toggleEmoji(shown) {
+  reveal('emoji-picker',shown);
+  $('emoji-toggle').setAttribute('aria-expanded',String(shown));
+}
+$('emoji-toggle').onclick=()=>toggleEmoji($('emoji-picker').hidden);
+for(const emoji of ['😀','😂','🤔','😮','🥳','😭','😅','🤯','😎','🙈','👏','👍','💡','🎉','❤️','⭐','😜','👀','🎨','🔥','🫡','🙌','🍿','🤝']) {
+  const choice=item('button',emoji);
+  choice.type='button';
+  choice.onclick=()=>{
+    const input=$('chat-input'),start=input.selectionStart,end=input.selectionEnd;
+    if(input.value.length-(end-start)+emoji.length<=input.maxLength) input.setRangeText(emoji,start,end,'end');
+    toggleEmoji(false);input.focus();
+  };
+  $('emoji-picker').append(choice);
+}
+$('chat-form').addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!$('emoji-picker').hidden) {toggleEmoji(false);$('emoji-toggle').focus();}
+});
 function renderCountdown() {
   const remaining=room?.phase==='play'&&room.deadline
     ? Math.max(0,Math.ceil((room.deadline-(performance.now()-timeOrigin))/1000)):null;
@@ -353,7 +456,7 @@ function renderResults() {
         canvas.width=800;canvas.height=500;canvas.setAttribute('aria-label',entry.name+' 的画作');
         figure.append(item('figcaption',entry.name+' 画'),canvas);detail.append(figure);
         draw(canvas.getContext('2d'),entry.board);
-      } else detail.append(item('p',entry.name+' 猜：'+(entry.text||'未作答')+(entry.correct?' ✓':'')));
+      } else detail.append(item('p',entry.name+' 猜：'+(entry.text||'未作答')+(entry.correct?' ✓':'')+(entry.points?' +'+entry.points+' 分':'')));
     }
     return detail;
   }));
@@ -452,7 +555,6 @@ for(const swatch of colors) swatch.onclick=()=>{
 };
 $('color').addEventListener('input',syncPalette);
 $('submit').onclick=()=>act('submit',{step:room.step,board:structuredClone(strokes)});
-$('next').onclick=async()=>{await flushDraw();if(room?.classic)act('next',{round:room.round});};
 setInterval(poll,1250);
 setInterval(renderCountdown,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) poll();});

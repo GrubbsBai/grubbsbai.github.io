@@ -53,6 +53,34 @@ function awardGuess(room,seat,drawer) {
   room.players[seat].score+=2;
   if(settingsOf(room).rule==='standard') room.players[drawer].score+=1;
 }
+function solvedPlayers(room) {
+  if(room.solved) return room.solved;
+  return Number.isInteger(room.winner)
+    ? [{seat:room.winner,name:room.players[room.winner].name,points:2}]
+    : [];
+}
+function maskFor(word) {return Array(wordHint(word).length).fill('✅️').join('');}
+function redact(text,word) {
+  const answer=normalizeWord(word);
+  return answer&&normalizeWord(text).includes(answer)?maskFor(word):text;
+}
+function classicChat(room) {
+  return room.chat??(room.guesses??[]).map((entry,index)=>({
+    id:'old-'+room.round+'-'+index,name:entry.name,text:redact(entry.text,room.words[room.round])
+  }));
+}
+function postClassic(room,seat,text) {
+  const word=room.words[room.round],player=room.players[seat],drawer=activeDrawer(room);
+  const solved=solvedPlayers(room);
+  let points=0;
+  if(seat!==drawer&&!solved.some(entry=>entry.seat===seat)&&sameAnswer(text,word)) {
+    points=room.players.length-solved.length;
+    if(solved.length===0&&settingsOf(room).rule==='standard') room.players[drawer].score++;
+    player.score+=points;
+    room.solved=[...solved,{seat,name:player.name,points}];
+  }
+  room.chat=[...classicChat(room),{id:uid(),name:player.name,text:redact(text,word),points}].slice(-60);
+}
 const activeDrawer=room=>room.round%room.players.length;
 const relayStep=room=>room.step%room.players.length;
 const relayCycle=room=>Math.floor(room.step/room.players.length);
@@ -71,9 +99,10 @@ async function hintFor(store,word) {
     : hint;
 }
 function nextClassic(room,now) {
-  room.history.push({word:room.words[room.round],entries:[{kind:'draw',name:room.players[activeDrawer(room)].name,board:room.board},...(room.winner===null?[]:[{kind:'guess',name:room.players[room.winner].name,text:room.words[room.round],correct:true}])]});
+  const word=room.words[room.round];
+  room.history.push({word,entries:[{kind:'draw',name:room.players[activeDrawer(room)].name,board:room.board},...solvedPlayers(room).map(({name,points})=>({kind:'guess',name,text:word,correct:true,points}))]});
   room.round++;
-  room.board=[];room.guesses=[];room.winner=null;
+  room.board=[];room.guesses=[];room.winner=null;room.solved=[];
   if(room.round===room.words.length) room.phase='results';
   room.deadline=room.phase==='play'?deadline(room,now):null;
 }
@@ -103,15 +132,20 @@ async function playerView(store,room,seat) {
   const drawer = room.players[activeDrawer(room)];
   const task = room.phase==='play' && room.mode==='relay' ? chainFor(room,seat) : null;
   const previous = task && last(task.entries);
+  const classic=room.phase==='play'&&room.mode==='classic';
+  const solving=classic?solvedPlayers(room):[];
+  const hasSolved=solving.some(entry=>entry.seat===seat);
+  const drawerSeat=activeDrawer(room);
   return {
     code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
     players:await Promise.all(room.players.map(async({name,score,done,token,id})=>({name,score,done,online:online.has(token),...(seat===room.host?{id:await publicPlayerId({token,id})}:{})}))),
     round:room.round, step:room.step, settings:settingsOf(room), deadline:room.deadline??null, serverNow:now,
-    classic:room.phase==='play' && room.mode==='classic' ? {
-      drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),
-      board:room.board,guesses:room.guesses,winner:room.winner,
-      word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null,
-      hint:seat!==activeDrawer(room)&&room.winner===null?await hintFor(store,room.words[room.round]):null
+    classic:classic ? {
+      drawer:drawer.name,drawerSeat,isDrawer:seat===drawerSeat,hasSolved,
+      board:room.board,chat:classicChat(room),guesses:classicChat(room).slice(-12),winner:null,
+      solved:solving,
+      word:seat===drawerSeat?room.words[room.round]:null,
+      hint:seat!==drawerSeat&&!hasSolved?await hintFor(store,room.words[room.round]):null
     } : null,
     task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board,hint:await hintFor(store,promptFor(task))} : null,
     replay:room.phase==='results' ? (room.mode==='relay'?room.chains:room.history) : null
@@ -229,7 +263,7 @@ export async function game(request, store, origin) {
           assert(seat===room.host&&room.phase==='results','只有房主可以在结算后返回准备阶段');
           room.phase='lobby';
           room.deadline=null;
-          room.round=0;room.step=0;room.board=[];room.guesses=[];room.winner=null;
+          room.round=0;room.step=0;room.board=[];room.guesses=[];room.winner=null;room.solved=[];room.chat=[];
           room.history=[];room.chains=[];room.words=[];
           room.players.forEach(p=>{p.score=0;p.done=false;p.board=[];});
         } else if(action==='name') {
@@ -251,17 +285,16 @@ export async function game(request, store, origin) {
           if(room.mode==='classic') {
             assert(cmd.round===room.round,'回合已切换');
             if(action==='draw') {
-              assert(seat===activeDrawer(room) && room.winner===null,'当前无法绘画');
+              assert(seat===activeDrawer(room),'当前无法绘画');
               room.board=drawing(cmd.board);
-            } else if(action==='guess') {
-              const guess=clean(cmd.text,48);
-              assert(seat!==activeDrawer(room) && room.winner===null && guess,'当前无法提交猜词');
-              if(sameAnswer(guess,room.words[room.round])) {
-                room.winner=seat;awardGuess(room,seat,activeDrawer(room));
-                room.deadline=Math.min(room.deadline,now+5000);
-              } else room.guesses=[...room.guesses,{name:player.name,text:guess}].slice(-12);
+            } else if(action==='guess'||action==='chat') {
+              const text=clean(cmd.text,120);
+              assert(text,'请输入消息');
+              postClassic(room,seat,text);
             } else if(action==='next') {
               assert(seat===room.host || seat===activeDrawer(room),'只有画手和房主可以换题');
+              const solved=solvedPlayers(room).length;
+              assert(solved===0||solved===room.players.length-1,'请等倒计时结束，让其他玩家继续猜');
               nextClassic(room,now);
             } else throw new Error('操作无效');
           } else {
