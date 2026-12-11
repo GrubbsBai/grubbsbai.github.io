@@ -52,7 +52,7 @@ const server=createServer(async(req,res)=>{
     }
     const asset=Object.hasOwn(assets,url.pathname)?assets[url.pathname]:null;
     if(!asset){res.writeHead(404);res.end();return;}
-    res.writeHead(200,{'Content-Type':asset[1]+'; charset=utf-8'});
+    res.writeHead(200,{'Content-Type':asset[1].startsWith('image/')?asset[1]:asset[1]+'; charset=utf-8'});
     res.end(await readFile(new URL(asset[0],import.meta.url)));
   }catch{if(!res.headersSent)res.writeHead(500);res.end();}
 });

@@ -3,7 +3,8 @@ import {assets as routes,apiPaths} from './routes.mjs';
 const path=(name)=>new URL(name,import.meta.url);
 const assets={};
 for(const [route,[file,type]] of Object.entries(routes)){
-  assets[route]={type,body:await readFile(path(file),'utf8')};
+  const binary=type.startsWith('image/');
+  assets[route]={type,binary,body:await readFile(path(file),binary?'base64':'utf8')};
 }
 const server=(await readFile(path('server.mjs'),'utf8')).replace(/^import .* from '.\/words\.mjs';\r?\n/m,'');
 async function wrapModule(file,name,bindings,expose) {
@@ -32,7 +33,7 @@ export default {
    if(Object.hasOwn(assets,url.pathname+'/'))return Response.redirect(url.origin+url.pathname+'/',308);
    const asset=Object.hasOwn(assets,url.pathname)?assets[url.pathname]:null;
    if(!asset)return new Response('Not found',{status:404});
-   return new Response(asset.body,{headers:{'Content-Type':asset.type+'; charset=utf-8','Cache-Control':'no-cache'}});
+   return new Response(asset.binary?Uint8Array.from(atob(asset.body),char=>char.charCodeAt(0)):asset.body,{headers:{'Content-Type':asset.type+'; charset=utf-8','Cache-Control':'no-cache'}});
  }
 };`;
 for(const dir of ['dist/server/','dist/.openai/','dist/drizzle/']) await mkdir(path(dir),{recursive:true});

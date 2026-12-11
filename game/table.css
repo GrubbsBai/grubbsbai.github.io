@@ -23,8 +23,11 @@ h3{font-size:1rem}
 .game-card{display:grid;gap:.55rem;text-decoration:none}
 .game-card:hover strong{text-decoration:underline;text-underline-offset:.25em}
 .game-card p{line-height:1.4}
-.art{height:8rem;border:2px solid var(--edge);border-radius:.65rem;display:flex;align-items:center;justify-content:center;padding:.55rem;overflow:hidden;position:relative;isolation:isolate;background:#f6d4ff}
-.mahjong-card .art{background:#b7e7cb}.landlord-card .art{background:#f8d693}
+.art{height:8.7rem;display:flex;align-items:center;justify-content:center;position:relative;isolation:isolate;min-width:0}
+.art::before{content:"";position:absolute;inset:14% 6% 10%;z-index:-1;border-radius:1rem;background:var(--art-fill,#f0d9f4);transform:rotate(var(--art-tilt,-3deg))}
+.art img{display:block;width:94%;height:100%;object-fit:contain;pointer-events:none}
+.mahjong-card .art{--art-fill:#b7e7cb;--art-tilt:3deg}
+.landlord-card .art{--art-fill:#fae0a0;--art-tilt:-4deg}
 body[data-game=mahjong]{background:#e1f3e7}
 body[data-game=mahjong] .banner{background:#a8dfbc}
 body[data-game=landlord]{background:#fff1d9}
@@ -75,7 +78,7 @@ summary{cursor:pointer;font-weight:780}
 .ui-switch{display:flex;gap:.3rem;margin-left:auto}
 .ui-switch button{font-size:.82rem;white-space:nowrap}
 .ui-switch button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 -2px 0 var(--accent)}
-.gomoku-card .art{background:#a9d9f4}
+.gomoku-card .art{--art-fill:#b9dff3;--art-tilt:3deg}
 .gomoku-grid{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));width:min(100%,34rem);margin:.75rem auto;padding:clamp(.2rem,2vw,.65rem);border-radius:.6rem;background:#f2c781;border:2px solid #9c6531}
 .gomoku-cell{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;padding:0;border:0;border-radius:0;background:transparent;isolation:isolate}
 .gomoku-cell:disabled{opacity:1}
@@ -103,7 +106,7 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] .gomoku-cell::before{background:linear-gradient(#a0aec0,#a0aec0) center/100% 1px no-repeat,linear-gradient(#a0aec0,#a0aec0) center/1px 100% no-repeat}
 @media(max-width:32rem){.bar{flex-wrap:wrap}.ui-switch{margin-left:0}}
 
-.soup-card .art{background:#b9e5c5}
+.soup-card .art{--art-fill:#d2e9bf;--art-tilt:-4deg}
 .soup-chat{max-height:22rem;overflow:auto;list-style:none;padding:0;margin:.9rem 0;overflow-wrap:anywhere}
 .soup-chat li{padding:.65rem .2rem;border-bottom:1px solid var(--edge)}
 .soup-reply{margin-top:.4rem;padding-left:.65rem;border-left:3px solid var(--accent)}
@@ -121,33 +124,3 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] [data-game=soup] .board{color:var(--ink)}
 [data-game=soup] .soup-question input{background:#fff;color:#253246;-webkit-text-fill-color:#253246;caret-color:#253246}
 [data-game=soup] #center{overflow-wrap:anywhere;white-space:pre-line}
-
-.art-paper{position:relative;display:block;width:5.7rem;height:4.4rem;border:2px solid #514176;border-radius:.5rem;background:#fffdf6;box-shadow:3px 4px #a579c3;overflow:hidden;transform:rotate(-9deg)}
-.art-sun{position:absolute;width:1.1rem;aspect-ratio:1;top:.55rem;right:1rem;border-radius:50%;background:#ffc451}
-.art-hill{position:absolute;inset:45% 0 0;background:#78be98;clip-path:polygon(0 84%,35% 6%,65% 68%,83% 44%,100% 76%,100% 100%,0 100%)}
-.art-pencil{width:4rem;height:.72rem;margin-left:-1.2rem;z-index:1;border-radius:.2rem .4rem .4rem .2rem;background:linear-gradient(#ffdc74 55%,#ee9c3f 55%);box-shadow:1px 2px #5e365866;transform:translateY(.55rem) rotate(-42deg)}
-.art-pencil::before{content:"";position:absolute;right:99%;border-block:.36rem solid transparent;border-right:.72rem solid #6a4770}
-.art-question{font-size:1.55rem;font-weight:900;color:#704493;align-self:flex-start;margin-top:.45rem}
-.mahjong-card .art{background:#adddc3}
-.art-tile{display:grid;place-items:center;align-content:center;width:clamp(2rem,15%,2.75rem);height:3.5rem;margin:0 .15rem;border:1px solid #467661;border-radius:.38rem;background:#fffaf0;box-shadow:0 .26rem #4a8e74,0 .4rem #285c49;font-size:1.45rem;font-weight:900;line-height:1}
-.art-red{color:#aa2545}
-.art-green{color:#197155}
-.art-nine{color:#293d64;font-size:1.15rem}
-.art-nine b{font-size:.74rem;color:#9d2941}
-.art-die{font-family:system-ui,sans-serif;color:#314153;margin-left:.45rem;font-size:2.2rem;line-height:1;background:#fffaf1;border-radius:.45rem;transform:translateY(.57rem) rotate(15deg);box-shadow:2px 3px #527865}
-.landlord-card .art{background:#f8d693}
-.art-card{display:grid;align-content:center;justify-items:center;width:2.05rem;height:3.35rem;border:1px solid #654d4c;border-radius:.32rem;background:#fffaf0;box-shadow:1px 2px #a5784b;font-weight:950;line-height:1.05;transform:rotate(var(--tilt,0deg))}
-.art-card small{font-size:1rem}
-.art-card + .art-card{margin-left:-.27rem}
-.art-card:nth-child(1){--tilt:-15deg;translate:0 .33rem}
-.art-card:nth-child(2){--tilt:-7deg}
-.art-card:nth-child(4){--tilt:7deg}
-.art-card:nth-child(5){--tilt:15deg;translate:0 .33rem}
-.art-goban{position:relative;width:8.6rem;height:5.3rem;border:.38rem solid #dfac66;border-radius:.45rem;background:repeating-linear-gradient(#754b2b75 0 1px,transparent 1px 1.02rem),repeating-linear-gradient(90deg,#754b2b75 0 1px,transparent 1px 1.02rem),#fac780;box-shadow:2px 4px #527a99;transform:rotate(-8deg)}
-.art-five,.art-white{position:absolute;width:.82rem;aspect-ratio:1;border-radius:50%;left:.19rem;top:.75rem;background:#303343;box-shadow:1.02rem 0 #303343,2.04rem 0 #303343,3.06rem 0 #303343,4.08rem 0 #303343}
-.art-white{left:1.21rem;top:1.77rem;background:#fffaf1;box-shadow:1.02rem 0 #fffaf1,2.04rem 1.02rem #fffaf1,3.06rem 0 #fffaf1}
-.art-turtle{font:3.45rem/1 "Segoe UI Emoji","Apple Color Emoji",sans-serif;transform:translateY(.45rem) rotate(-8deg)}
-.art-soup{display:grid;justify-items:center;width:4.15rem;margin-left:.27rem}
-.art-steam{color:#3e6257;font-size:1.8rem;line-height:1;font-weight:800}
-.art-bowl{position:relative;width:100%;height:1.9rem;border-radius:.22rem .22rem 1.65rem 1.65rem;background:#fff7de;box-shadow:inset 0 -.26rem #d19a5f,0 .28rem #508877}
-.art-bowl::before{content:"";position:absolute;inset:-.28rem .1rem auto;height:.65rem;border:.12rem solid #fff0cf;border-radius:50%;background:#d68d49}
