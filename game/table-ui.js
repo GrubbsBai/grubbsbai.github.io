@@ -233,7 +233,7 @@ if(soup) {
    return;
   }
   send.disabled=true;
-  status.textContent='已发送，等待 AI 主持人回答…';
+  status.textContent='正在发送，等待 AI 主持人回答…';
   try {
    const sent=await act('move',{kind:'ask',text,revision:room.revision},error=>{
     status.textContent=error+'。问题已保留。';
@@ -246,8 +246,9 @@ if(soup) {
    send.disabled=false;
   }
  };
- $('soup-question').addEventListener('keydown',event=>{
-  if(event.key==='Enter'&&event.isComposing) event.preventDefault();
+ $('soup-send').addEventListener('click',event=>{
+  event.preventDefault();
+  $('soup-question').requestSubmit();
  });
  $('soup-reveal').onclick=()=>{
   if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});

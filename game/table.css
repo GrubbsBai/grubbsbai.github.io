@@ -119,3 +119,7 @@ summary{cursor:pointer;font-weight:780}
 #soup-send-status:not(:empty){margin:.3rem 0 .65rem;overflow-wrap:anywhere}
 
 .soup-conversation{margin:.85rem 0;padding:.75rem;border:1px solid var(--edge);border-radius:.6rem;background:var(--paper);color:var(--ink)}
+
+[data-ui=office] [data-game=soup] .board{color:var(--ink)}
+[data-game=soup] .soup-question input{background:#fff;color:#253246;-webkit-text-fill-color:#253246;caret-color:#253246}
+[data-game=soup] #center{overflow-wrap:anywhere;white-space:pre-line}
