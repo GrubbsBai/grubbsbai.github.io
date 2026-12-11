@@ -35,6 +35,8 @@ const WORDS = [
 const TTL = 45 * 60_000;
 const MAX_ROOMS = 10;
 const MAX_PLAYERS = 8;
+const ONLINE_MS = 15_000;
+const defaultSettings = {seconds:60,rounds:1};
 const uid = () => crypto.randomUUID();
 const clean = (s, max) => typeof s === 'string' ? s.trim().slice(0,max) : '';
 const same = (a,b) => a.normalize('NFKC').replace(/\s/g,'').toLowerCase() === b.normalize('NFKC').replace(/\s/g,'').toLowerCase();
@@ -55,17 +57,57 @@ function drawing(value) {
   }
   return value.map(({color,size,points})=>({color,size,points}));
 }
-function view(room, seat) {
+const settingsOf=room=>room.settings??defaultSettings;
+const activeDrawer=room=>room.round%room.players.length;
+const relayStep=room=>room.step%room.players.length;
+const relayCycle=room=>Math.floor(room.step/room.players.length);
+const deadline=(room,now)=>now+settingsOf(room).seconds*1000;
+function chainFor(room,seat) {
+  const count=room.players.length;
+  return room.chains[relayCycle(room)*count+(seat-relayStep(room)+count)%count];
+}
+function promptFor(chain) {
+  return chain.entries.findLast(entry=>entry.kind==='guess'&&entry.text)?.text??chain.word;
+}
+function nextClassic(room,now) {
+  room.history.push({word:room.words[room.round],entries:[{kind:'draw',name:room.players[activeDrawer(room)].name,board:room.board},...(room.winner===null?[]:[{kind:'guess',name:room.players[room.winner].name,text:room.words[room.round],correct:true}])]});
+  room.round++;
+  room.board=[];room.guesses=[];room.winner=null;
+  if(room.round===room.words.length) room.phase='results';
+  room.deadline=room.phase==='play'?deadline(room,now):null;
+}
+function nextRelay(room,now) {
+  room.step++;
+  room.players.forEach(p=>{p.done=false;p.board=[];});
+  if(room.step===room.chains.length) room.phase='results';
+  room.deadline=room.phase==='play'?deadline(room,now):null;
+}
+function settleTimeout(room,now) {
+  if(room.mode==='classic') {nextClassic(room,now);return;}
+  const drawing=relayStep(room)%2===0;
+  room.players.forEach((player,seat)=>{
+    if(player.done) return;
+    const chain=chainFor(room,seat);
+    chain.entries.push(drawing
+      ? {kind:'draw',name:player.name,seat,board:player.board,timedOut:true}
+      : {kind:'guess',name:player.name,text:'',correct:false,timedOut:true});
+  });
+  nextRelay(room,now);
+}
+async function playerView(store,room,seat) {
+  const now=Date.now();
+  await store.markPresent(room.code,room.salt,room.players[seat].token,now);
+  const online=new Set(await store.online(room.salt,now-ONLINE_MS));
   const player = room.players[seat];
-  const drawer = room.players[room.round];
-  const task = room.phase==='play' && room.mode==='relay' ? room.chains[(seat-room.step+room.players.length)%room.players.length] : null;
+  const drawer = room.players[activeDrawer(room)];
+  const task = room.phase==='play' && room.mode==='relay' ? chainFor(room,seat) : null;
   const previous = task && last(task.entries);
   return {
     code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
-    players:room.players.map(({name,score,done})=>({name,score,done})),
-    round:room.round, step:room.step,
-    classic:room.phase==='play' && room.mode==='classic' ? {drawer:drawer.name,isDrawer:seat===room.round,board:room.board,guesses:room.guesses,winner:room.winner,word:seat===room.round||room.winner!==null?room.words[room.round]:null} : null,
-    task:task ? room.step%2===0 ? {kind:'draw',word:previous?.text??task.word,board:player.board} : {kind:'guess',board:previous.board} : null,
+    players:room.players.map(({name,score,done,token})=>({name,score,done,online:online.has(token)})),
+    round:room.round, step:room.step, settings:settingsOf(room), deadline:room.deadline??null, serverNow:now,
+    classic:room.phase==='play' && room.mode==='classic' ? {drawer:drawer.name,drawerSeat:activeDrawer(room),isDrawer:seat===activeDrawer(room),board:room.board,guesses:room.guesses,winner:room.winner,word:seat===activeDrawer(room)||room.winner!==null?room.words[room.round]:null} : null,
+    task:task ? relayStep(room)%2===0 ? {kind:'draw',word:promptFor(task),board:player.board} : {kind:'guess',board:previous.board} : null,
     replay:room.phase==='results' ? (room.mode==='relay'?room.chains:room.history) : null
   };
 }
@@ -88,12 +130,16 @@ export async function game(request, store, origin) {
       const password=clean(cmd.password,64);
       assert(password.length>=4,'房间密码至少 4 个字符');
       assert(['classic','relay'].includes(cmd.mode),'请选择模式');
+      const seconds=Number(cmd.seconds??defaultSettings.seconds);
+      const rounds=Number(cmd.rounds??defaultSettings.rounds);
+      assert(Number.isInteger(seconds)&&seconds>=15&&seconds<=180,'每步时间须为 15–180 秒');
+      assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=3,'轮数须为 1–3 轮');
       const salt=uid(), token=uid();
       const digest=await hash(password,salt);
       for(let attempt=0;attempt<8;attempt++) {
-        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,players:[{token,name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
+        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,mode:cmd.mode,settings:{seconds,rounds},players:[{token,name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
         const cutoff=room.touched-TTL;
-        if(await store.create(room,cutoff)) return reply({room:view(room,0),token});
+        if(await store.create(room,cutoff)) return reply({room:await playerView(store,room,0),token});
         assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
       }
       return reply({error:'创建冲突，请重试'},409);
@@ -121,12 +167,23 @@ export async function game(request, store, origin) {
         seat=room.players.findIndex(p=>p.token===session);
         assert(seat>=0,'房间会话已失效');
         const player=room.players[seat];
-        if(action==='state') return reply({room:view(room,seat)});
         if(action==='close') {
           assert(seat===room.host,'只有房主可以关闭房间');
           if(await store.write(record,null)) return reply({closed:true});
           continue;
         }
+        const now=Date.now();
+        if(room.phase==='play'&&(!room.deadline||room.deadline<=now)) {
+          const expired=!!room.deadline;
+          if(expired) settleTimeout(room,now);
+          else room.deadline=deadline(room,now);
+          room.touched=now;
+          if(!(await store.write(record,room))) continue;
+          if(action==='state') return reply({room:await playerView(store,room,seat)});
+          if(expired) return reply({error:'时间到，已进入下一步'},409);
+          continue;
+        }
+        if(action==='state') return reply({room:await playerView(store,room,seat)});
         if(action==='leave') {
           assert(seat!==room.host && room.phase==='lobby','本局已经开始，可刷新页面重新连接');
           room.players.splice(seat,1);
@@ -144,71 +201,67 @@ export async function game(request, store, origin) {
           assert(room.players.length>=(room.mode==='relay'?3:2) && room.players.every(p=>p.name),'人数不足，或有玩家尚未填写昵称');
           const words=[...WORDS];
           for(let i=words.length-1;i>0;i--) { const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1); [words[i],words[j]]=[words[j],words[i]]; }
-          room.words=words.slice(0,room.players.length);
+          room.words=words.slice(0,room.players.length*settingsOf(room).rounds);
           room.chains=room.words.map(word=>({word,entries:[]}));
           room.phase='play';
+          room.deadline=deadline(room,now);
         } else {
           assert(room.phase==='play','当前回合已结束');
           if(room.mode==='classic') {
             assert(cmd.round===room.round,'回合已切换');
             if(action==='draw') {
-              assert(seat===room.round && room.winner===null,'当前无法绘画');
+              assert(seat===activeDrawer(room) && room.winner===null,'当前无法绘画');
               room.board=drawing(cmd.board);
             } else if(action==='guess') {
               const guess=clean(cmd.text,48);
-              assert(seat!==room.round && room.winner===null && guess,'当前无法提交猜词');
+              assert(seat!==activeDrawer(room) && room.winner===null && guess,'当前无法提交猜词');
               if(same(guess,room.words[room.round])) {
-                room.winner=seat; player.score+=2; room.players[room.round].score+=1;
+                room.winner=seat; player.score+=2; room.players[activeDrawer(room)].score+=1;
+                room.deadline=Math.min(room.deadline,now+5000);
               } else room.guesses=[...room.guesses,{name:player.name,text:guess}].slice(-12);
             } else if(action==='next') {
-              assert(seat===room.host || seat===room.round,'只有画手和房主可以换题');
-              room.history.push({word:room.words[room.round],entries:[{kind:'draw',name:room.players[room.round].name,board:room.board},...(room.winner===null?[]:[{kind:'guess',name:room.players[room.winner].name,text:room.words[room.round],correct:true}])]});
-              room.round+=1;
-              room.board=[]; room.guesses=[]; room.winner=null;
-              if(room.round===room.players.length) room.phase='results';
+              assert(seat===room.host || seat===activeDrawer(room),'只有画手和房主可以换题');
+              nextClassic(room,now);
             } else throw new Error('操作无效');
           } else {
             assert(cmd.step===room.step && !player.done,'本步已提交或已切换');
-            const count=room.players.length;
-            const chain=room.chains[(seat-room.step+count)%count];
-            if(action==='draw' && room.step%2===0) {
+            const chain=chainFor(room,seat);
+            const drawingStep=relayStep(room)%2===0;
+            if(action==='draw' && drawingStep) {
               player.board=drawing(cmd.board);
             } else if(action==='submit') {
-              if(room.step%2===0) {
+              if(drawingStep) {
                 const board=drawing(cmd.board);
                 assert(board.length>0,'请先画一张图');
                 chain.entries.push({kind:'draw',name:player.name,seat,board});
               } else {
                 const guess=clean(cmd.text,48);
                 assert(guess,'请输入猜到的词');
-                const expected=chain.entries[room.step-2]?.text??chain.word;
-                const correct=same(guess,expected);
+                const expected=promptFor(chain);
+                const correct=last(chain.entries).board.length>0&&same(guess,expected);
                 if(correct) { player.score+=2; room.players[last(chain.entries).seat].score+=1; }
                 chain.entries.push({kind:'guess',name:player.name,text:guess,correct});
               }
               player.done=true;
-              if(room.players.every(p=>p.done)) {
-                room.step+=1;
-                room.players.forEach(p=>{p.done=false;p.board=[];});
-                if(room.step===count) room.phase='results';
-              }
+              if(room.players.every(p=>p.done)) nextRelay(room,now);
             } else throw new Error('操作无效');
           }
         }
       }
     } catch(e) {return reply({error:e.message},400);}
     room.touched=Date.now();
-    if(await store.write(record,room)) return reply({room:view(room,seat),...(token?{token}:{})});
+    if(await store.write(record,room)) return reply({room:await playerView(store,room,seat),...(token?{token}:{})});
   }
   return reply({error:'操作太频繁，请重试'},409);
 }
 export function memoryStore() {
   const rooms=new Map();
+  const presence=new Map();
   const current=cutoff=>[...rooms.values()].filter(r=>r.state.touched>cutoff);
   return {
     list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
     create:async(state,cutoff)=>{
-      for(const [code,{state:s}] of rooms) if(s.touched<=cutoff) rooms.delete(code);
+      for(const [code,{state:s}] of rooms) if(s.touched<=cutoff) {rooms.delete(code);presence.delete(s.salt);}
       if(rooms.has(state.code)||rooms.size>=MAX_ROOMS) return false;
       rooms.set(state.code,{version:0,state:structuredClone(state)});return true;
     },
@@ -220,9 +273,15 @@ export function memoryStore() {
       const existing=rooms.get(state.code);
       if(!existing||existing.version!==version||existing.state.salt!==state.salt) return false;
       if(next) rooms.set(state.code,{version:version+1,state:structuredClone(next)});
-      else rooms.delete(state.code);
+      else {rooms.delete(state.code);presence.delete(state.salt);}
       return true;
-    }
+    },
+    markPresent:async(code,salt,token,now)=>{
+      if(rooms.get(code)?.state.salt!==salt) return;
+      if(!presence.has(salt)) presence.set(salt,new Map());
+      presence.get(salt).set(token,now);
+    },
+    online:async(salt,cutoff)=>[...(presence.get(salt)??[])].filter(([,seen])=>seen>cutoff).map(([token])=>token)
   };
 }
 export const roomSchema=`CREATE TABLE IF NOT EXISTS game_rooms (
@@ -233,6 +292,9 @@ export const roomMigration=`INSERT OR IGNORE INTO game_rooms
   SELECT json_extract(state,'$.code'), json_extract(state,'$.salt'), version, json_extract(state,'$.touched'),
   json_extract(state,'$.mode'), json_extract(state,'$.phase'), json_array_length(state,'$.players'), state
   FROM room WHERE id=1 AND json_type(state)='object'`;
+export const presenceSchema=`CREATE TABLE IF NOT EXISTS game_presence (
+  salt TEXT NOT NULL, token TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY(salt,token)
+)`;
 export const roomSql={
   list:'SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE touched>? ORDER BY touched DESC, code',
   read:'SELECT version,state FROM game_rooms WHERE code=? AND touched>?',
@@ -240,7 +302,12 @@ export const roomSql={
   prune:'DELETE FROM game_rooms WHERE touched<=?',
   create:'INSERT OR IGNORE INTO game_rooms SELECT ?,?,0,?,?,?,?,? WHERE (SELECT COUNT(*) FROM game_rooms WHERE touched>?) < ?',
   update:'UPDATE game_rooms SET version=version+1,touched=?,mode=?,phase=?,player_count=?,state=? WHERE code=? AND salt=? AND version=?',
-  remove:'DELETE FROM game_rooms WHERE code=? AND salt=? AND version=?'
+  remove:'DELETE FROM game_rooms WHERE code=? AND salt=? AND version=?',
+  presence:`INSERT INTO game_presence SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM game_rooms WHERE code=? AND salt=?)
+    ON CONFLICT(salt,token) DO UPDATE SET seen=excluded.seen WHERE game_presence.seen<=excluded.seen-4000`,
+  online:'SELECT token FROM game_presence WHERE salt=? AND seen>?',
+  prunePresence:'DELETE FROM game_presence WHERE seen<=?',
+  removePresence:'DELETE FROM game_presence WHERE salt=?'
 };
 export function sqlRoomStore(run) {
   const fields=s=>[s.touched,s.mode,s.phase,s.players.length,JSON.stringify(s)];
@@ -255,12 +322,17 @@ export function sqlRoomStore(run) {
     },
     async create(s,cutoff){
       await run('run',roomSql.prune,cutoff);
+      await run('run',roomSql.prunePresence,cutoff);
       return (await run('run',roomSql.create,s.code,s.salt,...fields(s),cutoff,MAX_ROOMS))===1;
     },
     async write({version,state},next){
       const key=[state.code,state.salt,version];
-      return (next?await run('run',roomSql.update,...fields(next),...key):await run('run',roomSql.remove,...key))===1;
-    }
+      if(next) return (await run('run',roomSql.update,...fields(next),...key))===1;
+      if((await run('run',roomSql.remove,...key))!==1) return false;
+      await run('run',roomSql.removePresence,state.salt);return true;
+    },
+    async markPresent(code,salt,token,now){await run('run',roomSql.presence,salt,token,now,code,salt);},
+    async online(salt,cutoff){return (await run('all',roomSql.online,salt,cutoff)).map(row=>row.token);}
   };
 }
 export function d1Store(db) {

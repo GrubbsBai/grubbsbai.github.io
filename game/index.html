@@ -9,8 +9,8 @@
     if (localStorage.getItem('draw-relay-ui') === 'office') document.documentElement.dataset.ui = 'office';
   } catch {}
 </script>
-<link rel="stylesheet" href="./style.css?v=4">
-<script type="module" src="./app.js?v=4"></script>
+<link rel="stylesheet" href="./style.css?v=5">
+<script type="module" src="./app.js?v=5"></script>
 </head>
 <body>
 <header class="topbar">
@@ -50,6 +50,11 @@
 <form id="create" class="panel create-panel">
 <h2>创建房间</h2>
 <label>房间密码 <input type="password" name="password" minlength="4" maxlength="64" required autocomplete="new-password" placeholder="至少 4 个字符"></label>
+<div class="room-settings">
+<label>每步倒计时 <input type="number" name="seconds" min="15" max="180" step="1" value="60" required> 秒</label>
+<label>游戏轮数 <input type="number" name="rounds" min="1" max="3" step="1" value="1" required> 轮</label>
+</div>
+<p id="round-help" class="setting-help"></p>
 <button class="primary">创建房间</button>
 </form>
 <form id="join" class="panel join-panel">
@@ -71,13 +76,14 @@
 <div><h2 id="room-title"></h2><p id="progress"></p></div>
 <button type="button" id="close" class="secondary">关闭房间</button>
 <button type="button" id="leave" class="secondary">返回大厅</button>
+<button type="button" id="withdraw" class="secondary" hidden>退出房间</button>
 </div>
 <form id="name" class="panel nickname-panel" hidden><h3>给自己起个昵称</h3><label>你的昵称 <input name="name" maxlength="18" required autocomplete="nickname"></label><button class="primary">进入房间</button></form>
 <div class="arena" id="arena" hidden>
 <aside class="panel roster" aria-labelledby="players-title"><h3 id="players-title">玩家</h3><ul id="players" class="players"></ul></aside>
 <div class="panel lobby" id="lobby" hidden><h3>等朋友入场</h3><p>把上方的房间号和密码发给朋友，一起开局。</p><p id="lobby-help"></p><button id="start" class="primary" type="button">开始游戏</button></div>
 <div id="play" class="play" hidden>
-<div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3></div>
+<div class="turn panel"><span id="turn-label" class="turn-label"></span><h3 id="task" aria-live="polite"></h3><span class="countdown" id="countdown" aria-label="剩余时间" role="timer" hidden></span></div>
 <div class="panel studio" id="studio">
 <div class="editor-bar office-only"><span>绘图画布</span><button type="button" id="grid-toggle" class="secondary" aria-pressed="true">网格</button></div>
 <div id="tools" class="tools" hidden>

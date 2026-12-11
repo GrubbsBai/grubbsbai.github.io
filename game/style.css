@@ -68,6 +68,9 @@ button:enabled:active {translate:1px 2px;box-shadow:none}
 .room-choice span:last-child {text-align:right}
 .room-choice small {font-size:.8rem;color:var(--muted)}
 .room-choice:disabled {opacity:.7}
+.room-settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.room-settings input {width:100%}
+.setting-help {font-size:.85rem;color:var(--muted);line-height:1.5}
 #code,input[name=code] {text-transform:uppercase;letter-spacing:.07em}
 #status {position:sticky;top:.5rem;z-index:2;border:2px solid var(--ink);border-radius:.6rem;background:#ffe2a2;color:#442d13;padding:.65rem .85rem;margin-bottom:.9rem;font-weight:750}
 .room-head {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-bottom:1.1rem;background:var(--purple)}
@@ -84,6 +87,8 @@ button:enabled:active {translate:1px 2px;box-shadow:none}
 .player:nth-child(2n) .avatar {background:var(--sky)}.player:nth-child(3n) .avatar {background:var(--purple)}
 .player-name {overflow-wrap:anywhere;font-weight:800;font-size:.92rem}
 .player-name small {display:block;color:var(--muted);font-weight:650}
+.player-name .presence::before {content:'';display:inline-block;width:.5rem;height:.5rem;margin-right:.3rem;border-radius:50%;background:#8993a4}
+.player-name .presence[data-online=true]::before {background:#24845d}
 .score {font-weight:900;font-size:.85rem;white-space:nowrap}
 .lobby {min-height:12rem}
 .lobby button {margin-top:1rem}
@@ -91,6 +96,8 @@ button:enabled:active {translate:1px 2px;box-shadow:none}
 .turn {display:flex;flex-wrap:wrap;gap:.6rem .85rem;align-items:center;background:#fff0b0}
 .turn-label {background:var(--ink);color:#fff;border-radius:.4rem;padding:.25rem .5rem;font-size:.85rem;font-weight:800}
 .turn h3 {overflow-wrap:anywhere}
+.countdown {margin-left:auto;background:#fff;border:1px solid var(--ink);border-radius:.45rem;padding:.22rem .55rem;font-weight:850;font-variant-numeric:tabular-nums}
+.countdown[data-urgent=true] {color:#972346;background:#ffe5eb}
 .studio {padding:.65rem;background:#eae1ff}
 .tools,.actions {display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .tools {margin-bottom:.6rem}
@@ -173,6 +180,7 @@ figcaption,details p {margin-bottom:.4rem;font-weight:650}
 [data-ui=office] .primary:active,[data-ui=office] .secondary:active {translate:none}
 [data-ui=office] .room-head,[data-ui=office] .turn,[data-ui=office] .roster {background:#fff}
 [data-ui=office] .turn-label {background:#eff4ff;color:#2e51a1;border-radius:.25rem}
+[data-ui=office] .countdown {border-color:var(--line);border-radius:.3rem}
 [data-ui=office] .studio {padding:.6rem;background:#eef2f8}
 .editor-bar {display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem .6rem;margin:-.15rem -.15rem .55rem;border:1px solid var(--line);border-radius:.3rem;background:#fff;font-size:.86rem;font-weight:720}
 .editor-bar button {padding:.22rem .5rem;font-size:.82rem}

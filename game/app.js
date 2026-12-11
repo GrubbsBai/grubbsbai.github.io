@@ -25,8 +25,17 @@ const backend = location.hostname === 'grubbsbai.github.io'
   : new URL('api/game', location.href).href;
 let token=sessionStorage.getItem('draw-relay-token');
 let roomCode=sessionStorage.getItem('draw-relay-code');
+function remembered(code) {
+  try {return localStorage.getItem('draw-relay-member:'+code);} catch {return null;}
+}
+if(!token) {
+  try {
+    roomCode=localStorage.getItem('draw-relay-active');
+    token=roomCode&&remembered(roomCode);
+  } catch {}
+}
 let directoryRequest=0;
-let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false, polling=false, revision=0, sending=Promise.resolve(), dirty=false, statusUntil=0;
+let room=null, strokes=[], active=null, boardKey='', writable=false, busy=false, polling=false, revision=0, sending=Promise.resolve(), statusUntil=0, timeOrigin=0;
 const ctx=$('board').getContext('2d');
 function message(text) {$('status').textContent=text;reveal('status',!!text);statusUntil=Date.now()+6000;}
 async function rpc(action,data={}) {
@@ -36,11 +45,40 @@ async function rpc(action,data={}) {
   if(!response.ok) throw new Error(result.error || '操作失败');
   return result;
 }
-function leave() {
+function remember() {
+  if(!roomCode||!token) return;
+  sessionStorage.setItem('draw-relay-code',roomCode);
+  sessionStorage.setItem('draw-relay-token',token);
+  try {
+    localStorage.setItem('draw-relay-member:'+roomCode,token);
+    localStorage.setItem('draw-relay-active',roomCode);
+  } catch {}
+}
+function leave(forget=false) {
+  revision++;
+  try {
+    if(forget&&remembered(roomCode)===token) localStorage.removeItem('draw-relay-member:'+roomCode);
+    if(localStorage.getItem('draw-relay-active')===roomCode) localStorage.removeItem('draw-relay-active');
+  } catch {}
   token=null;room=null;roomCode=null;
   sessionStorage.removeItem('draw-relay-token');
   sessionStorage.removeItem('draw-relay-code');
   $('name').reset();render();showMode(null);
+}
+async function resume(code,savedToken) {
+  if(busy) return;
+  busy=true;revision++;
+  try {
+    const result=await rpc('state',{code,token:savedToken});
+    token=savedToken;roomCode=code;remember();updateRoom(result.room);
+    message('');
+  } catch(error) {
+    if(/关闭|失效|过期/.test(error.message)) {
+      try {if(remembered(code)===savedToken) localStorage.removeItem('draw-relay-member:'+code);} catch {}
+      refreshRooms();
+    }
+    message(error.message);
+  } finally {busy=false;}
 }
 function showMode(mode, focus=true) {
   selectedMode=mode;
@@ -48,6 +86,7 @@ function showMode(mode, focus=true) {
   reveal('mode-lobby',!!mode);
   if(mode) {
     $('mode-heading').textContent=modeNames[mode];
+    $('round-help').textContent=mode==='relay'?'每轮完成一整圈猜画传递，倒计时按每一步计算。':'每轮所有玩家各画一题，倒计时按每题计算。';
     if(focus) $('mode-heading').focus();
     if(focus) refreshRooms();
   } else {
@@ -70,14 +109,16 @@ async function refreshRooms() {
       const choice=item('button','');
       choice.type='button';
       choice.className='room-choice secondary';
-      choice.disabled=entry.phase!=='lobby'||entry.count>=entry.maxPlayers;
+      const saved=remembered(entry.code);
+      choice.disabled=!saved&&(entry.phase!=='lobby'||entry.count>=entry.maxPlayers);
       const info=item('span','');
       info.append(item('strong',entry.code),item('small',modeNames[entry.mode]));
-      const status=entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':'可加入';
+      const status=saved?'重新进入':entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':'可加入';
       const availability=item('span','');
       availability.append(item('strong',entry.count+' / '+entry.maxPlayers),item('small',status));
       choice.append(info,availability);
       choice.onclick=()=>{
+        if(saved) {resume(entry.code,saved);return;}
         showMode(entry.mode,false);
         const {code,password}=$('join').elements;
         code.value=entry.code;
@@ -99,10 +140,8 @@ async function refreshRooms() {
 $('refresh-rooms').onclick=refreshRooms;
 function updateRoom(next) {
   room=next;
-  if(roomCode!==room.code) {
-    roomCode=room.code;
-    sessionStorage.setItem('draw-relay-code',roomCode);
-  }
+  timeOrigin=performance.now()-(room.serverNow??Date.now());
+  if(roomCode!==room.code||sessionStorage.getItem('draw-relay-token')!==token) {roomCode=room.code;remember();}
   render();
 }
 async function act(action,data={}) {
@@ -112,9 +151,9 @@ async function act(action,data={}) {
   try {
     await sending;
     const result=await rpc(action,data);
-    if(result.closed) leave();
+    if(result.closed) leave(true);
     else {
-      if(result.token) {token=result.token;sessionStorage.setItem('draw-relay-token',token);}
+      if(result.token) {token=result.token;roomCode=null;}
       updateRoom(result.room);
     }
     message('');
@@ -124,7 +163,7 @@ async function act(action,data={}) {
 }
 async function poll() {
   if(Date.now()>statusUntil) reveal('status',false);
-  if(!token||busy||polling||dirty||active) return;
+  if(!token||busy||polling) return;
   const known=token;
   const version=revision;
   polling=true;
@@ -132,14 +171,14 @@ async function poll() {
     const result=await rpc('state');
     if(known===token&&version===revision) updateRoom(result.room);
   } catch(e) {
-    if(known===token&&version===revision&&/关闭|失效|过期/.test(e.message)){leave();message(e.message);}
+    if(known===token&&version===revision&&/关闭|失效|过期/.test(e.message)){leave(true);message(e.message);}
   } finally {polling=false;}
 }
 function item(tag,text) {const el=document.createElement(tag);el.textContent=text;return el;}
 function renderPlayers(players, phase, classic) {
   $('players').replaceChildren(...players.map((player, seat) => {
     const self=seat===room.seat;
-    const drawing=!!classic && seat===room.round && classic.winner===null;
+    const drawing=!!classic && seat===classic.drawerSeat && classic.winner===null;
     const row=item('li','');
     row.className='player';
     row.dataset.current=self;
@@ -150,7 +189,10 @@ function renderPlayers(players, phase, classic) {
     const name=item('span',(player.name || '正在填写昵称')+(self?'（你）':''));
     name.className='player-name';
     const status=drawing?'正在画':phase==='play'&&player.done?'已提交':'';
-    if(status) name.append(item('small',status));
+    const presence=item('small',(player.online?'在线':'离线')+(status?' · '+status:''));
+    presence.className='presence';
+    presence.dataset.online=player.online===true;
+    name.append(presence);
     const score=item('span',phase==='play'?player.score+' 分':'');
     score.className='score';
     row.append(avatar,name,score);
@@ -176,16 +218,21 @@ function render() {
   if(!room) {boardKey='';active=null;return;}
   const {phase,mode,players,host,name,classic,task}=room;
   const lobby=phase==='lobby';
+  const {seconds=60,rounds=1}=room.settings??{};
+  const position=mode==='relay'?room.step:room.round;
+  const stage=(position%players.length)+1;
+  const cycle=Math.floor(position/players.length)+1;
   const ready=players.length>=(mode==='relay'?3:2)&&players.every(p=>p.name);
   $('room-title').textContent='房间 '+room.code;
-  $('progress').textContent=(mode==='relay'?'猜画传递':'你画我猜')+' · '+players.length+' 人'+(phase==='play'?' · '+(mode==='relay'?'第 '+(room.step+1)+' / '+players.length+' 步':'第 '+(room.round+1)+' / '+players.length+' 题'):'');
-  reveal('close',host);reveal('leave',!host&&(lobby||phase==='results'));
+  $('progress').textContent=modeNames[mode]+' · '+players.length+' 人'+(phase==='play'?' · 第 '+cycle+' / '+rounds+' 轮 · '+stage+' / '+players.length+(mode==='relay'?' 步':' 题'):' · '+rounds+' 轮 · '+seconds+' 秒/步');
+  reveal('close',host);reveal('leave',true);reveal('withdraw',!host&&lobby);
   reveal('name',lobby&&!name);reveal('lobby',lobby&&!!name);
   reveal('arena',phase==='play'||(lobby&&!!name));
   reveal('start',host);$('start').disabled=!ready;
   $('lobby-help').textContent=ready?'':(mode==='relay'?'至少 3 人':'至少 2 人')+'，所有玩家填写昵称后可开始。';
   renderPlayers(players,phase,classic);
   reveal('play',phase==='play');reveal('results',phase==='results');
+  renderCountdown();
   if(phase==='results') {if($('results').dataset.code!==room.code) {renderResults();$('results').dataset.code=room.code;}return;}
   if(phase!=='play') return;
   const done=players[room.seat].done;
@@ -205,6 +252,15 @@ function render() {
   if($('task').textContent!==taskText) $('task').textContent=taskText;
   $('guesses').replaceChildren(...(classic?.guesses??[]).map(g=>item('li',g.name+'：'+g.text)));
 }
+function renderCountdown() {
+  const remaining=room?.phase==='play'&&room.deadline
+    ? Math.max(0,Math.ceil((room.deadline-(performance.now()-timeOrigin))/1000)):null;
+  reveal('countdown',remaining!==null);
+  if(remaining===null) return;
+  const formatted=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
+  if($('countdown').textContent!==formatted) $('countdown').textContent=formatted;
+  $('countdown').dataset.urgent=remaining<=10;
+}
 function renderResults() {
   const ranking=[...room.players].sort((a,b)=>b.score-a.score);
   let lastScore=-1, rank=0;
@@ -222,7 +278,7 @@ function renderResults() {
         canvas.width=800;canvas.height=500;canvas.setAttribute('aria-label',entry.name+' 的画作');
         figure.append(item('figcaption',entry.name+' 画'),canvas);detail.append(figure);
         draw(canvas.getContext('2d'),entry.board);
-      } else detail.append(item('p',entry.name+' 猜：'+entry.text+(entry.correct?' ✓':'')));
+      } else detail.append(item('p',entry.name+' 猜：'+(entry.text||'未作答')+(entry.correct?' ✓':'')));
     }
     return detail;
   }));
@@ -242,6 +298,7 @@ $('board').addEventListener('pointermove',event=>{
   const point=coords(event),prev=active.points.at(-1);
   if(Math.hypot(point[0]-prev[0],point[1]-prev[1])<3 || strokes.reduce((n,s)=>n+s.points.length,0)>=4500) return;
   active.points.push(point);draw(ctx,strokes);
+  queueDraw();
 });
 function finish(event) {
   if(!active)return;
@@ -251,19 +308,24 @@ function finish(event) {
 for(const event of ['pointerup','pointercancel','lostpointercapture']) $('board').addEventListener(event,finish);
 let drawTimer;
 function queueDraw() {
-  if(!room?.classic) return;
-  const round=room.round, board=structuredClone(strokes);
-  dirty=true;clearTimeout(drawTimer);
-  drawTimer=setTimeout(()=>sendDraw(round,board),180);
+  if(!room||!writable||drawTimer) return;
+  const turn={round:room.round,step:room.step,token,code:roomCode};
+  drawTimer=setTimeout(()=>{
+    drawTimer=null;
+    if(turn.code===roomCode&&turn.round===room?.round&&turn.step===room?.step) sendDraw(turn,structuredClone(strokes));
+  },180);
 }
-function sendDraw(round,board) {
-  sending=sending.then(()=>rpc('draw',{round,board})).catch(e=>message(e.message)).finally(()=>{dirty=false;});
+function sendDraw(turn,board) {
+  sending=sending.then(()=>rpc('draw',{...turn,board})).catch(e=>{
+    if(turn.code===roomCode&&!/切换|时间到|已提交/.test(e.message)) message(e.message);
+  });
   return sending;
 }
 function flushDraw() {
-  if(!dirty||!room?.classic)return sending;
+  if(!drawTimer||!room)return sending;
   clearTimeout(drawTimer);
-  return sendDraw(room.round,structuredClone(strokes));
+  drawTimer=null;
+  return sendDraw({round:room.round,step:room.step,token,code:roomCode},structuredClone(strokes));
 }
 for(const id of ['create','join','name','guess']) $(id).addEventListener('submit',async event=>{
   event.preventDefault();
@@ -282,7 +344,8 @@ $('change-mode').onclick=()=>{
 };
 $('start').onclick=()=>act('start');
 $('close').onclick=()=>{if(confirm('关闭房间并清除本局记录？'))act('close');};
-$('leave').onclick=()=>room.phase==='lobby'?act('leave'):leave();
+$('leave').onclick=()=>{flushDraw();leave();};
+$('withdraw').onclick=()=>act('leave');
 $('undo').onclick=()=>{if(writable){strokes.pop();draw(ctx,strokes);queueDraw();}};
 $('clear').onclick=()=>{if(writable){strokes=[];draw(ctx,strokes);queueDraw();}};
 const colors=[...document.querySelectorAll('[data-color]')];
@@ -294,7 +357,9 @@ for(const swatch of colors) swatch.onclick=()=>{
   syncPalette();
 };
 $('color').addEventListener('input',syncPalette);
-$('submit').onclick=()=>act('submit',{step:room.step,board:strokes});
+$('submit').onclick=()=>act('submit',{step:room.step,board:structuredClone(strokes)});
 $('next').onclick=async()=>{await flushDraw();if(room?.classic)act('next',{round:room.round});};
 setInterval(poll,1250);
+setInterval(renderCountdown,250);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) poll();});
 poll();

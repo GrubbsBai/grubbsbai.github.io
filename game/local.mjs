@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {game,memoryStore,roomSchema,roomMigration,sqlRoomStore} from './server.mjs';
+import {game,memoryStore,roomSchema,roomMigration,presenceSchema,sqlRoomStore} from './server.mjs';
 const store=process.env.GAME_DB ? await persistentStore(process.env.GAME_DB) : memoryStore();
 async function persistentStore(path) {
   const {DatabaseSync}=await import('node:sqlite');
@@ -11,9 +11,9 @@ async function persistentStore(path) {
     INSERT OR IGNORE INTO room VALUES (1, 0, 'null');`);
   db.exec('BEGIN IMMEDIATE');
   try {
-    if(db.prepare('PRAGMA user_version').get().user_version===0) {
-      db.exec(`${roomSchema}; ${roomMigration}; PRAGMA user_version=1;`);
-    }
+    const version=db.prepare('PRAGMA user_version').get().user_version;
+    if(version===0) db.exec(`${roomSchema}; ${roomMigration};`);
+    if(version<2) db.exec(`${presenceSchema}; PRAGMA user_version=2;`);
     db.exec('COMMIT');
   } catch(error) {
     db.exec('ROLLBACK');
