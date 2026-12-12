@@ -257,21 +257,22 @@ summary{cursor:pointer;font-weight:780}
 .mahjong-rack.is-focused{filter:drop-shadow(0 0 3px #f6df8f)}
 .mahjong-wall-tile{
   --rack-cap:50%;position:absolute;
+  left:calc(var(--rack-center-x) + var(--rack-slot)*var(--rack-step-x));
+  top:calc(var(--rack-center-y) + var(--rack-slot)*var(--rack-step-y));
+  transform:translate(-50%,-50%);width:var(--rack-width);height:var(--rack-height);
   background:url('./art/mahjong-racks-v28.svg?v=28') var(--rack-cap) var(--rack-angle) / 300% 300% no-repeat
 }
 .mahjong-wall-tile:first-child{--rack-cap:0%}
 .mahjong-wall-tile:last-child{--rack-cap:100%}
-.rack-top{--rack-angle:0%}
-.rack-left{--rack-angle:50%}
-.rack-right{--rack-angle:100%}
-.rack-top .mahjong-wall-tile{
-  left:calc(29.5% + var(--depth)*38.2%);top:4.9%;width:3.3%;height:9.2%
+.rack-top{
+  --rack-angle:0%;--rack-center-x:50%;--rack-center-y:9.5%;
+  --rack-step-x:2.94%;--rack-step-y:0%;--rack-width:3.45%;--rack-height:9.2%
 }
-.rack-left .mahjong-wall-tile,.rack-right .mahjong-wall-tile{
-  top:calc(10.3% + var(--rack-run)*1%);width:calc(3.15% + var(--depth)*1.35%);height:calc(7.7% + var(--depth)*3.65%)
+.rack-left,.rack-right{
+  --rack-center-y:39.2%;--rack-step-y:3.72%;--rack-width:3.85%;--rack-height:10%
 }
-.rack-left .mahjong-wall-tile{left:calc(20.7% - var(--rack-run)*.194%)}
-.rack-right .mahjong-wall-tile{right:calc(20.7% - var(--rack-run)*.194%)}
+.rack-left{--rack-angle:50%;--rack-center-x:18%;--rack-step-x:-.722%}
+.rack-right{--rack-angle:100%;--rack-center-x:82%;--rack-step-x:.722%}
 @media(prefers-reduced-motion:no-preference){
   .mahjong-wall-tile.is-drawn{animation:mahjong-rack-draw .21s ease-out both}
   @keyframes mahjong-rack-draw{from{opacity:0;translate:0 -.32rem}}

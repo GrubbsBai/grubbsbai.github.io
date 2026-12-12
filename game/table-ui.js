@@ -385,10 +385,14 @@ function renderMahjongTable(table) {
   while(rack.childElementCount>length) rack.lastElementChild.remove();
   for(let index=previousLength;index<length;index++){
    const tile=element('span','','mahjong-wall-tile');
-   tile.style.setProperty('--depth',index/13);
-   tile.style.setProperty('--rack-run',index*(2.68+.081*index));
    if(previousLength>0) tile.classList.add('is-drawn');
    rack.append(tile);
+  }
+  if(previousLength!==length) {
+   const midpoint=(length-1)/2;
+   for(const [index,tile] of Array.from(rack.children).entries()){
+    tile.style.setProperty('--rack-slot',index-midpoint);
+   }
   }
  }
 }
