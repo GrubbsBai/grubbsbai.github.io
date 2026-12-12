@@ -378,7 +378,7 @@ function renderMahjongTable(table) {
   for(let index=previousLength;index<length;index++){
    const tile=element('span','','mahjong-wall-tile');
    tile.style.setProperty('--depth',index/13);
-   tile.style.setProperty('--angle',index<4?'0%':index<9?'50%':'100%');
+   tile.style.setProperty('--rack-run',index*(2.68+.081*index));
    if(previousLength>0) tile.classList.add('is-drawn');
    rack.append(tile);
   }

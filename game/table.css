@@ -251,24 +251,27 @@ summary{cursor:pointer;font-weight:780}
   border-radius:.6rem;overflow:hidden;background:#102d3b
 }
 .mahjong-surface{
-  position:absolute;inset:0;background:url('./art/mahjong-table.webp?v=27') center / 100% 100% no-repeat;z-index:-1
+  position:absolute;inset:0;background:url('./art/mahjong-table.webp?v=28') center / 100% 100% no-repeat;z-index:-1
 }
 .mahjong-rack{position:absolute;inset:0;pointer-events:none}
 .mahjong-rack.is-focused{filter:drop-shadow(0 0 3px #f6df8f)}
 .mahjong-wall-tile{
-  position:absolute;background:url('./art/mahjong-racks-v27.webp') var(--angle) var(--rack-angle) / 300% 300% no-repeat
+  --rack-cap:50%;position:absolute;
+  background:url('./art/mahjong-racks-v28.svg?v=28') var(--rack-cap) var(--rack-angle) / 300% 300% no-repeat
 }
+.mahjong-wall-tile:first-child{--rack-cap:0%}
+.mahjong-wall-tile:last-child{--rack-cap:100%}
 .rack-top{--rack-angle:0%}
 .rack-left{--rack-angle:50%}
 .rack-right{--rack-angle:100%}
 .rack-top .mahjong-wall-tile{
-  left:calc(26.6% + var(--depth)*42%);top:5%;width:6.5%;height:12.5%
+  left:calc(29.5% + var(--depth)*38.2%);top:4.9%;width:3.3%;height:9.2%
 }
 .rack-left .mahjong-wall-tile,.rack-right .mahjong-wall-tile{
-  top:calc(9% + var(--depth)*55%);width:calc(6% + var(--depth)*3%);height:calc(11% + var(--depth)*5%)
+  top:calc(10.3% + var(--rack-run)*1%);width:calc(3.15% + var(--depth)*1.35%);height:calc(7.7% + var(--depth)*3.65%)
 }
-.rack-left .mahjong-wall-tile{left:calc(20% - var(--depth)*13.5%)}
-.rack-right .mahjong-wall-tile{right:calc(20% - var(--depth)*13.5%)}
+.rack-left .mahjong-wall-tile{left:calc(20.7% - var(--rack-run)*.194%)}
+.rack-right .mahjong-wall-tile{right:calc(20.7% - var(--rack-run)*.194%)}
 @media(prefers-reduced-motion:no-preference){
   .mahjong-wall-tile.is-drawn{animation:mahjong-rack-draw .21s ease-out both}
   @keyframes mahjong-rack-draw{from{opacity:0;translate:0 -.32rem}}
@@ -279,17 +282,17 @@ summary{cursor:pointer;font-weight:780}
   aspect-ratio:354 / 297;border-radius:50%;overflow:hidden;
   background:conic-gradient(from -45deg,var(--north) 0 25%,var(--east) 25% 50%,var(--south) 50% 75%,var(--west) 75%);
 }
-.mahjong-compass:has([data-side=top].was-dealer){--north:#bd863c}
-.mahjong-compass:has([data-side=right].was-dealer){--east:#bd863c}
-.mahjong-compass:has([data-side=bottom].was-dealer){--south:#bd863c}
-.mahjong-compass:has([data-side=left].was-dealer){--west:#bd863c}
+.mahjong-compass:has([data-side=top].was-dealer){--north:#d9961d}
+.mahjong-compass:has([data-side=right].was-dealer){--east:#d9961d}
+.mahjong-compass:has([data-side=bottom].was-dealer){--south:#d9961d}
+.mahjong-compass:has([data-side=left].was-dealer){--west:#d9961d}
 .mahjong-compass::before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:linear-gradient(39deg,transparent 49.6%,#e4d19b75 50%,transparent 50.4%),
              linear-gradient(-39deg,transparent 49.6%,#e4d19b75 50%,transparent 50.4%);
 }
 .mahjong-compass::after{
-  content:"";position:absolute;inset:0;background:url('./art/mahjong-compass.webp?v=27') center / 100% 100% no-repeat;pointer-events:none
+  content:"";position:absolute;inset:0;background:url('./art/mahjong-compass.webp?v=28') center / 100% 100% no-repeat;pointer-events:none
 }
 .mahjong-compass button{
   position:absolute;z-index:2;display:grid;place-items:center;width:26%;height:28%;padding:0;
@@ -322,8 +325,8 @@ summary{cursor:pointer;font-weight:780}
   min-height:0;aspect-ratio:96 / 132;overflow:visible
 }
 .mahjong-face{width:100%;height:100%}
-.mahjong-face{display:block;background:url('./art/mahjong-face.webp?v=27') 0 0 / 900% 400% no-repeat}
-.piece.mahjong-back{background:url('./art/mahjong-racks-v27.webp') 50% 0 / 300% 300% no-repeat}
+.mahjong-face{display:block;background:url('./art/mahjong-face.webp?v=28') 0 0 / 900% 400% no-repeat}
+.piece.mahjong-back{background:url('./art/mahjong-racks-v28.svg?v=28') 50% 0 / 300% 300% no-repeat}
 .piece.mahjong-piece[aria-pressed=true]{outline:2px solid #ffda83;outline-offset:1px}
 :root:not([data-ui=office]) [data-game=mahjong] .board{gap:.5rem}
 :root:not([data-ui=office]) [data-game=mahjong] .board-head{order:0}
@@ -374,7 +377,7 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) [data-game=mahjong] #room[data-phase=play] #roster{display:none}
 .mahjong-compass button::before{
   content:"";width:75%;aspect-ratio:88 / 72;
-  background:url('./art/mahjong-winds.webp?v=27') var(--wind-sprite,0%) 50% / 400% 100% no-repeat;
+  background:url('./art/mahjong-winds.webp?v=28') var(--wind-sprite,0%) 50% / 400% 100% no-repeat;
 }
 .mahjong-compass [data-wind="南"]{--wind-sprite:33.333%}
 .mahjong-compass [data-wind="西"]{--wind-sprite:66.667%}
