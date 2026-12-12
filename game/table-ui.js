@@ -305,6 +305,7 @@ function windFor(seat,dealer){return winds[(seat-dealer+4)%4];}
 function renderMahjongTable(table) {
  const scene=$('mahjong-table');
  if(!immersiveTable()){
+  $('board').insertBefore(mahjongHandArea,$('moves'));
   scene.hidden=true;scene.replaceChildren();mahjongTableKey='';return;
  }
  scene.hidden=false;
@@ -343,6 +344,7 @@ function renderMahjongTable(table) {
    profile.append(avatar,info);
    scene.append(rack,profile);
   }
+  scene.append(mahjongHandArea);
  }
  scene.querySelector('.mahjong-wall').textContent='牌墙剩余 '+table.wall+' 张';
  const compass=scene.querySelector('.mahjong-compass');
@@ -400,6 +402,7 @@ const seatLayout=[
  [],[8],[8,2],[8,4,6],[8,4,2,6],
  [8,4,1,3,6],[8,7,4,2,6,9],[8,7,4,1,3,6,9],[8,7,4,1,2,3,6,9]
 ];
+const mahjongHandArea=mahjong?$('hand').closest('.hand-area'):null;
 const immersiveTable=()=>document.documentElement.dataset.ui!=='office';
 function renderCardTable(table,phase) {
  const layout=$('card-table');
