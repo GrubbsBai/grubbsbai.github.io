@@ -113,7 +113,10 @@ function face(value){
 }
 function piece(value,interactive=false,index=-1,mini=false){
  const [rank,suit,red]=face(value);
- const node=interactive?button('',()=>choose(index),false):element('span');
+ const node=interactive?button('',event=>{
+  if(!mahjong||event.detail<=1)choose(index);
+ }):element('span');
+ if(mahjong&&interactive)node.ondblclick=()=>discardMahjongTile(value);
  node.className='piece'+(mini?' mini':'')+(red?' red':'');
  if(mahjong&&immersiveTable()) {
   node.classList.add('mahjong-piece');
@@ -138,6 +141,11 @@ function choose(index){
 }
 function selectedPieces(){return [...selected].map(i=>room.table.hand[i]);}
 function move(move,details={}){act('move',{move,revision:room.revision,...details});}
+function discardMahjongTile(tile){
+ if(room?.phase==='play'&&room.table.stage==='discard'&&room.table.turn===room.seat&&Number.isInteger(tile)){
+  move('discard',{tile});
+ }
+}
 function group(title,tiles){const box=element('div','','piece-group');box.append(element('p',title),...tiles.map(t=>piece(t,false,-1,true)));return box;}
 function updateTimer(){
  const end=room?.phase==='play'?room.table?.claim?.deadline:null;
@@ -169,7 +177,7 @@ function renderActions(){
    }else if(table.stage==='discard'&&table.turn===seat){
     if(table.hu)controls.push(button('自摸',()=>move('hu'),true));
     for(const tile of table.kong)controls.push(button('杠 '+face(tile).slice(0,2).join(''),()=>move('kong',{tile})));
-    const discard=button('出牌',()=>move('discard',{tile:selectedPieces()[0]}),true);
+    const discard=button('出牌',()=>discardMahjongTile(selectedPieces()[0]),true);
     discard.disabled=!selected.size;controls.push(discard);
    }
   }

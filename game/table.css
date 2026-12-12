@@ -325,6 +325,7 @@ summary{cursor:pointer;font-weight:780}
   display:block;background:transparent;border:0;padding:0;box-shadow:none;line-height:1;min-width:0;height:auto;
   min-height:0;aspect-ratio:96 / 132;overflow:visible
 }
+[data-game=mahjong] #hand button{touch-action:manipulation}
 .mahjong-face{width:100%;height:100%}
 .mahjong-face{display:block;background:url('./art/mahjong-face.webp?v=28') 0 0 / 900% 400% no-repeat}
 .piece.mahjong-back{background:url('./art/mahjong-racks-v28.svg?v=28') 50% 0 / 300% 300% no-repeat}
