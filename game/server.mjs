@@ -183,7 +183,7 @@ export async function game(request, store, origin) {
   } catch { return reply({error:'请求无效或过大'},400); }
   const {action}=cmd;
   if(action==='playing-counts') {
-    const counts={draw:0,mahjong:0,landlord:0,gomoku:0,soup:0};
+    const counts={draw:0,mahjong:0,landlord:0,gomoku:0,soup:0,poker:0};
     for(const {mode,count} of await store.playingCounts(Date.now()-ONLINE_MS)) {
       const key=['classic','relay'].includes(mode)?'draw':mode;
       if(Object.hasOwn(counts,key)) counts[key]+=count;

@@ -136,3 +136,13 @@ summary{cursor:pointer;font-weight:780}
 .password-option{display:flex;align-items:center;gap:.5rem}
 .password-option input[type=checkbox]{width:auto;margin:0;accent-color:#5a53b4}
 .room-id,#room-id{display:block;font-size:.78rem;line-height:1.4;opacity:.8}
+
+.poker-card .art{--art-fill:#e4dcf8;--art-tilt:3deg}
+[data-game=poker] .board{background:#294d45}
+[data-ui=office] [data-game=poker] .board{background:#fff;color:var(--ink)}
+.holdem-cards{display:flex;flex-wrap:wrap;gap:.35rem;margin:.45rem 0}
+.holdem-card{display:grid;place-items:center;background:#fff9e9;color:#202842;border:1px solid #d5cab5;border-radius:.45rem;width:clamp(2rem,8vw,3.2rem);height:clamp(2.8rem,11vw,4.2rem);font-size:clamp(.95rem,4vw,1.45rem);font-weight:900;box-shadow:1px 2px #0004}
+.holdem-card.red{color:#a52e4c}
+.holdem-raise{display:flex;align-items:end;gap:.4rem}
+.holdem-raise input,[data-ui=office] .holdem-raise input{max-width:8rem;color:#202842;font-size:16px}
+.holdem-result{padding:.25rem 0}

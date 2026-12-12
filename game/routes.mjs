@@ -4,6 +4,8 @@ export const assets={
   '/mahjong/':['mahjong/index.html','text/html'],
   '/landlord/':['landlord/index.html','text/html'],
   '/soup/':['soup/index.html','text/html'],
+  '/poker/':['poker/index.html','text/html'],
+  '/art/poker.webp':['art/poker.webp','image/webp'],
   '/gomoku/':['gomoku/index.html','text/html'],
   '/interface.js':['interface.js','text/javascript'],
   '/art/draw.webp':['art/draw.webp','image/webp'],
@@ -22,5 +24,6 @@ export const apiPaths={
   '/landlord/api/':'landlord',
   '/mahjong/api/':'mahjong',
   '/gomoku/api/':'gomoku',
-  '/soup/api/':'soup'
+  '/soup/api/':'soup',
+  '/poker/api/':'poker'
 };

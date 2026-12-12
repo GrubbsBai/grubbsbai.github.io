@@ -3,13 +3,15 @@ import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
 import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
-const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8};
+import {pokerStart,pokerMove,pokerView} from './poker.mjs';
+const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
 const engines={
   landlord:{start:landlordStart,move:landlordMove,view:landlordView},
   mahjong:{start:mahjongStart,move:mahjongMove,view:mahjongView},
   gomoku:{start:gomokuStart,move:gomokuMove,view:gomokuView},
-  soup:{start:soupStart,move:soupMove,view:soupView}
+  soup:{start:soupStart,move:soupMove,view:soupView},
+  poker:{start:pokerStart,move:pokerMove,view:pokerView}
 };
 const assert=(condition,message)=>{if(!condition) throw new Error(message);};
 const uid=()=>crypto.randomUUID();
@@ -17,6 +19,11 @@ const clean=(s,length)=>typeof s==='string'?s.trim().slice(0,length):'';
 const defaults={rounds:4,rule:'standard'};
 const tableSettings=room=>({...defaults,...room.settings});
 function parseSettings(mode,input,prior=defaults) {
+  if(mode==='poker') {
+    const initialChips=Number(input.initialChips??prior.initialChips??1000);
+    assert(Number.isInteger(initialChips)&&initialChips>=100&&initialChips<=100000,'初始筹码须为 100–100000 的整数');
+    return {initialChips};
+  }
   const rounds=Number(input.rounds??prior.rounds);
   const rule=input.rule??prior.rule;
   assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=16,'局数须为 1–16 局');
@@ -136,6 +143,11 @@ export async function tableGame(request,store,origin,mode) {
         } else if(action==='prepare'){
           assert(seat===0&&room.phase==='results','只有房主可以在结算后返回准备阶段');
           room.phase='lobby';room.hand=0;room.revision++;room.table=null;room.result=null;
+          if(mode==='poker') {
+            delete room.pokerStacks;
+            delete room.pokerButton;
+            room.players.forEach(player=>{player.score=0;});
+          }
         } else if(action==='name'){
           assert(room.phase==='lobby','本局已开始');
           const name=clean(cmd.name,18);
@@ -143,10 +155,11 @@ export async function tableGame(request,store,origin,mode) {
           room.players[seat].name=name;
         } else if(action==='start'){
           assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
-          assert(mode==='soup'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
-          assert((mode==='soup'||room.players.length===limit)&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
+          assert(mode==='soup'||mode==='poker'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
+          assert((mode==='soup'||(mode==='poker'?room.players.length>=2:room.players.length===limit))&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
+          if(mode==='poker'&&room.pokerStacks) assert(room.pokerStacks.filter(Boolean).length>=2,'不足两人还有筹码，请返回准备阶段');
           room.phase='play';room.hand++;room.revision++;room.result=null;
-          engines[mode].start(room,shuffle);
+          engines[mode].start(room,shuffle,finish);
         } else if(action==='move'){
           assert(room.phase==='play','本局已结束');
           assert(cmd.revision===room.revision,'对局已推进，请重试');

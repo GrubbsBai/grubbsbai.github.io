@@ -17,7 +17,8 @@ const modules=[
   await wrapModule('mahjong.mjs','mahjongModule','','mahjongStart,mahjongMove,mahjongView,resolveMahjong'),
   await wrapModule('gomoku.mjs','gomokuModule','','gomokuStart,gomokuMove,gomokuView'),
   await wrapModule('soup.mjs','soupModule','','soupStart,soupMove,soupView,warmSoup,validSoupClues'),
-  await wrapModule('table-server.mjs','tableModule',`const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule;`,'tableGame')
+  await wrapModule('poker.mjs','pokerModule','','pokerStart,pokerMove,pokerView'),
+  await wrapModule('table-server.mjs','tableModule',`const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView}=pokerModule;`,'tableGame')
 ].join('');
 const worker=`
 const assets=${JSON.stringify(assets)};
