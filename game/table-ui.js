@@ -384,9 +384,9 @@ function renderMahjongTable(table) {
   profile.querySelector('strong').title=player.name;
   profile.querySelector('small').textContent=player.score+' 分';
   profile.classList.toggle('is-turn',table.turn===seat&&room.phase==='play');
+  profile.classList.toggle('is-focused',mahjongFocus===seat);
   const rack=scene.querySelector('.rack-'+side);
   if(!rack) continue;
-  rack.classList.toggle('is-focused',mahjongFocus===seat);
   const length=table.counts[seat];
   rack.setAttribute('aria-label',windFor(seat,table.dealer)+'位 '+length+' 张背面牌');
   const previousLength=rack.childElementCount;
