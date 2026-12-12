@@ -357,3 +357,11 @@ summary{cursor:pointer;font-weight:780}
   .profile-top{top:5.3%;max-width:22%}
 }
 \n:root:not([data-ui=office]) [data-game=mahjong] #room[data-phase=play] #roster{display:none}\n
+.mahjong-compass button{font-size:0}
+.mahjong-compass button::before{
+  content:"";width:75%;aspect-ratio:88 / 72;
+  background:url('./art/mahjong-winds.webp') var(--wind-sprite,0%) 50% / 400% 100% no-repeat;
+}
+.mahjong-compass [data-wind="南"]{--wind-sprite:33.333%}
+.mahjong-compass [data-wind="西"]{--wind-sprite:66.667%}
+.mahjong-compass [data-wind="北"]{--wind-sprite:100%}
