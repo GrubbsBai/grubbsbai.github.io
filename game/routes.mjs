@@ -10,6 +10,7 @@ export const assets={
   '/interface.js':['interface.js','text/javascript'],
   '/art/draw.webp':['art/draw.webp','image/webp'],
   '/art/mahjong-winds.webp':['art/mahjong-winds.webp','image/webp'],
+  '/art/mahjong-racks-v33.svg':['art/mahjong-racks-v33.svg','image/svg+xml'],
   '/art/mahjong-racks-v32.svg':['art/mahjong-racks-v32.svg','image/svg+xml'],
   '/art/mahjong-racks-v28.svg':['art/mahjong-racks-v28.svg','image/svg+xml'],
   '/art/mahjong-racks-v27.webp':['art/mahjong-racks-v27.webp','image/webp'],
