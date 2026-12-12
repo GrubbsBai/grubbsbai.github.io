@@ -320,7 +320,7 @@ summary{cursor:pointer;font-weight:780}
 }
 [data-game=mahjong] #hand button{touch-action:manipulation}
 .mahjong-face{width:100%;height:100%}
-.mahjong-face{display:block;background:url('./art/mahjong-face.webp?v=35') 0 0 / 900% 400% no-repeat}
+.mahjong-face{display:block;background:url('./art/mahjong-face.webp?v=36') 0 0 / 900% 400% no-repeat}
 .piece.mahjong-back{background:url('./art/mahjong-racks-v33.svg?v=33') 0 0 / 200% 300% no-repeat}
 .piece.mahjong-piece[aria-pressed=true]{outline:2px solid #ffda83;outline-offset:1px}
 :root:not([data-ui=office]) [data-game=mahjong] .board{gap:.5rem}
