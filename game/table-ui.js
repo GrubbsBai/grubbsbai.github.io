@@ -318,6 +318,44 @@ function dieSprite(value,rolling,previous,variant){
  return die;
 }
 function windFor(seat,dealer){return winds[(seat-dealer+4)%4];}
+function renderMahjongSideRack(rack,count,mirrored){
+ if(rack.dataset.count===String(count))return;
+ rack.dataset.count=count;
+ if(!count){rack.replaceChildren();return;}
+ const ns='http://www.w3.org/2000/svg';
+ const svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox','0 0 1672 941');
+ svg.setAttribute('preserveAspectRatio','none');
+ svg.setAttribute('aria-hidden','true');
+ const row=document.createElementNS(ns,'g');
+ if(mirrored)row.setAttribute('transform','translate(1672 0) scale(-1 1)');
+ row.setAttribute('stroke','#173e28');
+ row.setAttribute('stroke-width','1.6');
+ row.setAttribute('stroke-linejoin','round');
+ const pitch=[-12.07,35];
+ const first=[292-count*pitch[0]/2,348-count*pitch[1]/2];
+ const point=(slot,width=0,drop=0)=>[
+  first[0]+slot*pitch[0]+width+drop*7.15,
+  first[1]+slot*pitch[1]+drop*46.2
+ ];
+ const shape=(vertices,fill)=>{
+  const polygon=document.createElementNS(ns,'polygon');
+  polygon.setAttribute('points',vertices.map(p=>p.join(',')).join(' '));
+  polygon.setAttribute('fill',fill);
+  row.append(polygon);
+ };
+ const width=22.35;
+ shape([point(0,width),point(count,width),point(count,width,1),point(0,width,1)],'#226039');
+ shape([point(count),point(count,width),point(count,width,1),point(count,0,1)],'#dfcea4');
+ shape([point(0),point(0,width),point(count,width),point(count)],'#fcf1d6');
+ const seams=document.createElementNS(ns,'path');
+ const joints=Array.from({length:count-1},(_,i)=>i+1);
+ seams.setAttribute('d',joints.map(i=>'M'+point(i).join(',')+'L'+point(i,width).join(',')+'L'+point(i,width,1).join(',')).join(' '));
+ seams.setAttribute('fill','none');
+ row.append(seams);
+ svg.append(row);
+ rack.replaceChildren(svg);
+}
 function renderMahjongTable(table) {
  const scene=$('mahjong-table');
  if(!immersiveTable()){
@@ -389,6 +427,10 @@ function renderMahjongTable(table) {
   if(!rack) continue;
   const length=table.counts[seat];
   rack.setAttribute('aria-label',windFor(seat,table.dealer)+'位 '+length+' 张背面牌');
+  if(side!=='top'){
+   renderMahjongSideRack(rack,length,side==='right');
+   continue;
+  }
   const previousLength=rack.childElementCount;
   while(rack.childElementCount>length) rack.lastElementChild.remove();
   for(let index=previousLength;index<length;index++){
