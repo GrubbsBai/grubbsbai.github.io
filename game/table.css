@@ -342,7 +342,6 @@ summary{cursor:pointer;font-weight:780}
   gap:clamp(1px,.3vw,4px);margin:0
 }
 :root:not([data-ui=office]) [data-game=mahjong] #hand .mahjong-piece{width:100%}
-:root:not([data-ui=office]) [data-game=mahjong] #hand .is-drawn{translate:clamp(1px,.45vw,5px) 0}
 :root:not([data-ui=office]) [data-game=mahjong] #moves{order:3}
 :root:not([data-ui=office]) [data-game=mahjong] #center{order:4}
 :root:not([data-ui=office]) [data-game=mahjong] #result{order:5}
