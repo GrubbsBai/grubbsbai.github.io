@@ -9,6 +9,7 @@ export const assets={
   '/gomoku/':['gomoku/index.html','text/html'],
   '/interface.js':['interface.js','text/javascript'],
   '/art/draw.webp':['art/draw.webp','image/webp'],
+  '/art/mahjong-tiles.ttf':['art/mahjong-tiles.ttf','font/ttf'],
   '/art/mahjong.webp':['art/mahjong.webp','image/webp'],
   '/art/landlord.webp':['art/landlord.webp','image/webp'],
   '/art/gomoku.webp':['art/gomoku.webp','image/webp'],

@@ -3,7 +3,7 @@ import {assets as routes,apiPaths} from './routes.mjs';
 const path=(name)=>new URL(name,import.meta.url);
 const assets={};
 for(const [route,[file,type]] of Object.entries(routes)){
-  const binary=type.startsWith('image/');
+  const binary=/^(image|font)\//.test(type);
   assets[route]={type,binary,body:await readFile(path(file),binary?'base64':'utf8')};
 }
 const server=(await readFile(path('server.mjs'),'utf8')).replace(/^import .* from '.\/words\.mjs';\r?\n/m,'');

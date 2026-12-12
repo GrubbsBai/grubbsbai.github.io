@@ -34,7 +34,14 @@ function draw(room,seat,kit,replacement=false) {
 export function mahjongStart(room,shuffle) {
   const wall=shuffle(Array.from({length:136},(_,i)=>Math.floor(i/4)));
   const dealer=(room.hand-1)%4;
-  room.table={hands:Array.from({length:4},()=>sort(wall.splice(0,13))),wall,turn:dealer,dealer,stage:'discard',canWin:true,claim:null,lastDraw:null,discards:[[],[],[],[]],melds:[[],[],[],[]],notice:''};
+  const previous=room.mahjongDealer;
+  const lastDealer=previous?room.players.findIndex(player=>player.token===previous.token):-1;
+  const lastDealerName=previous?.name??null;
+  const lastDice=room.mahjongDice??null;
+  const dice=Array.from(crypto.getRandomValues(new Uint32Array(2)),value=>1+value%6);
+  room.mahjongDealer={token:room.players[dealer]?.token,name:room.players[dealer]?.name};
+  room.mahjongDice=dice;
+  room.table={hands:Array.from({length:4},()=>sort(wall.splice(0,13))),wall,turn:dealer,dealer,lastDealer:lastDealer<0?null:lastDealer,lastDealerName,lastDice,dice,rolledAt:Date.now(),stage:'discard',canWin:true,claim:null,lastDraw:null,discards:[[],[],[],[]],melds:[[],[],[],[]],notice:''};
   draw(room,dealer,{finish:()=>{}});
 }
 export function claimOptions(t,seat,from,tile) {
@@ -121,7 +128,7 @@ export function mahjongView(t,seat,reveal) {
   const canAct=t.stage==='discard'&&t.turn===seat&&t.canWin;
   const hand=t.hands[seat];
   const kong=canAct&&t.wall.length?[...new Set(hand)].filter(tile=>count(hand,tile)===4||t.melds[seat].some(m=>m.kind==='pong'&&m.tiles[0]===tile)):[];
-  return {hand,hands:reveal?t.hands:null,counts:t.hands.map(h=>h.length),dealer:t.dealer,turn:t.turn,stage:t.stage,wall:t.wall.length,notice:t.notice,lastDraw:t.turn===seat?t.lastDraw:null,
+  return {hand,hands:reveal?t.hands:null,counts:t.hands.map(h=>h.length),dealer:t.dealer,lastDealer:t.lastDealer??null,lastDealerName:t.lastDealerName??null,lastDice:t.lastDice??null,dice:t.dice??null,rolledAt:t.rolledAt??0,turn:t.turn,stage:t.stage,wall:t.wall.length,notice:t.notice,lastDraw:t.turn===seat?t.lastDraw:null,
     discards:t.discards,melds:t.melds.map((melds,i)=>melds.map(m=>m.concealed&&i!==seat&&!reveal?{...m,tiles:[-1,-1,-1,-1]}:m)),
     claim:t.claim?{from:t.claim.from,tile:t.claim.tile,deadline:t.claim.deadline,options}:null,kong,hu:canAct&&winning(hand,t.melds[seat].length)};
 }
