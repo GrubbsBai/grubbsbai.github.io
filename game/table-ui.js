@@ -278,6 +278,52 @@ function holdemCards(cards) {
 function pokerAction(kind,amount) {
  return act('move',{kind,amount,revision:room.revision});
 }
+const seatLayout=[
+ [],[8],[8,2],[8,4,6],[8,4,2,6],
+ [8,4,1,3,6],[8,7,4,2,6,9],[8,7,4,1,3,6,9],[8,7,4,1,2,3,6,9]
+];
+const immersiveTable=()=>document.documentElement.dataset.ui!=='office';
+function renderCardTable(table,phase) {
+ const layout=$('card-table');
+ for(const seat of layout.querySelectorAll('.felt-seat'))seat.remove();
+ if(!immersiveTable()) return;
+ const positions=seatLayout[room.players.length];
+ for(const [offset,position] of positions.entries()) {
+  const index=(room.seat+offset)%room.players.length;
+  const player=room.players[index];
+  const seat=element('div','','felt-seat');
+  seat.dataset.position=position;
+  seat.dataset.turn=String(phase==='play'&&table.turn===index);
+  seat.dataset.offline=String(!player.online);
+  const avatar=element('span',Array.from(player.name)[0]??'?', 'felt-avatar');
+  avatar.setAttribute('aria-hidden','true');
+  avatar.style.setProperty('--seat-hue',String([155,34,215,310,18,183,265,64][index]));
+  const name=element('strong',player.name+(offset===0?'（你）':''));
+  name.title=name.textContent;
+  const details=element('div','','felt-seat-details');
+  details.append(name);
+  const role=poker
+   ? [index===table.button?'庄家':'',index===table.smallBlind?'小盲':index===table.bigBlind?'大盲':''].filter(Boolean).join(' · ')
+   : table.landlord===null?'':index===table.landlord?'地主':'农民';
+  const state=poker
+   ? (table.folded[index]?'弃牌':table.stacks[index]===0?'全下':table.street[index]?'下注 '+table.street[index]:'')
+   : table.stage==='bid'&&table.bids[index]!==null?(table.bids[index]===0?'不叫':table.bids[index]+' 分'):'';
+  details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state].filter(Boolean).join(' · ')));
+  seat.append(avatar,details);
+  layout.append(seat);
+ }
+}
+function pokerCommunity(cards) {
+ const row=holdemCards(cards);
+ if(immersiveTable()) {
+  for(let i=cards.length;i<5;i++){
+   const slot=element('span','','holdem-card felt-slot');
+   slot.setAttribute('aria-hidden','true');
+   row.append(slot);
+  }
+ }
+ return row;
+}
 function renderPoker(table,phase) {
  const playing=phase==='play';
  const options=playing?table.options:null;
@@ -285,8 +331,10 @@ function renderPoker(table,phase) {
    ? table.stage+' · '+(table.turn===room.seat?'轮到你':room.players[table.turn].name+' 操作中')
    : room.result.summary;
  const center=$('center');
- center.replaceChildren(element('p','底池 '+table.pot+' · 小盲 5 / 大盲 10'));
- if(table.community.length) center.append(holdemCards(table.community));
+ renderCardTable(table,phase);
+ const pot=element('p','底池 '+table.pot+' · 小盲 5 / 大盲 10',immersiveTable()?'felt-pot':'');
+ center.replaceChildren(pot);
+ if(table.community.length||immersiveTable()) center.append(pokerCommunity(table.community));
  $('poker-hand').replaceChildren(element('strong','我的底牌'),holdemCards(table.hand));
  show('poker-actions',!!options);
  if(options) {
@@ -331,6 +379,7 @@ function render(){
  const {table,seat,phase,players,limit}=room;
  const {rounds=4,rule='standard'}=room.settings??{};
  const prep=phase==='lobby';
+ $('room').dataset.phase=phase;
  const finished=phase==='results'&&(poker?table.stacks.filter(Boolean).length<2:!soup&&room.hand>=rounds);
  $('code').textContent=room.roomName??'房间 '+room.code;
  $('room-id').textContent=room.code;
@@ -384,8 +433,9 @@ function render(){
    center.push(row);
   }
  }else{
-  center.push(element('p',table.stage==='bid'?'当前最高叫分：'+table.highest:'底分 '+table.highest+' × '+table.multiplier));
-  if(table.stage==='bid')center.push(element('p',table.bids.map((n,i)=>players[i].name+' '+(n===null?'待叫':n===0?'不叫':n+' 分')).join(' · ')));
+  renderCardTable(table,phase);
+  center.push(element('p',table.stage==='bid'?'当前最高叫分：'+table.highest:'底分 '+table.highest+' × '+table.multiplier,immersiveTable()?'felt-pot':''));
+  if(table.stage==='bid'&&!immersiveTable())center.push(element('p',table.bids.map((n,i)=>players[i].name+' '+(n===null?'待叫':n===0?'不叫':n+' 分')).join(' · ')));
   if(table.kitty.length)center.push(group('底牌',table.kitty));
   if(table.lead)center.push(group(players[table.lead.seat].name+' · '+table.lead.type.kind,table.lead.cards));
  }
@@ -398,6 +448,11 @@ function render(){
  const canSelect=phase==='play'&&table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play');
  $('hand').replaceChildren(...table.hand.map((value,index)=>piece(value,canSelect,index)));
  renderActions();updateTimer();
+}
+if(poker||mode==='landlord') {
+ new MutationObserver(()=>{
+  if(room?.table) render();
+ }).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
 }
 for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
  event.preventDefault();
