@@ -170,8 +170,11 @@ export async function tableGame(request,store,origin,mode) {
           const name=clean(cmd.name,18);
           assert(name&&room.players.every((p,i)=>i===seat||p.name!==name),'请输入未使用的昵称');
           room.players[seat].name=name;
-        } else if(action==='start'){
-          assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
+        } else if(action==='start'||action==='skip-question'){
+          if(action==='skip-question'){
+            assert(mode==='soup'&&seat===0,'只有海龟汤房主可以换题');
+            assert(['play','results'].includes(room.phase)&&cmd.hand===room.hand,'题目已切换，请刷新后重试');
+          } else assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
           assert(mode==='soup'||mode==='poker'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
           assert((mode==='soup'||(mode==='poker'?room.players.length>=2:room.players.length===limit))&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           if(mode==='poker'&&room.pokerStacks) assert(room.pokerStacks.filter(Boolean).length>=2,'不足两人还有筹码，请返回准备阶段');
@@ -188,7 +191,7 @@ export async function tableGame(request,store,origin,mode) {
     } catch(error){return reply({error:error.message},400);}
     room.touched=Date.now();
     if(await store.write(record,room)){
-      if(mode==='soup'&&action==='start'&&!room.table.clues) {
+      if(mode==='soup'&&(action==='start'||action==='skip-question')&&!room.table.clues) {
         void warmSoup(room.table).catch(()=>console.warn('Soup AI warm-up failed'));
       }
       return reply({room:await tableView(store,room,seat),...(token?{token}:{})});

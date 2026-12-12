@@ -207,7 +207,14 @@ function renderGomoku(table,seat,phase,players) {
 function renderSoup(table,phase) {
  const playing=phase==='play';
  $('notice').textContent='汤面';
- $('center').textContent=table.surface;
+ const center=$('center');
+ const questionKey=room.code+':'+room.hand;
+ if(center.dataset.question!==questionKey){
+  center.dataset.question=questionKey;
+  $('soup-question').reset();
+  $('soup-send-status').textContent='';
+ }
+ center.textContent=table.surface;
  const {found=0,total=0}=table.progress??{};
  const bar=$('soup-progress-bar');
  bar.max=total||1;
@@ -232,7 +239,7 @@ function renderSoup(table,phase) {
  }
  show('soup-question',playing&&table.judgeReady);
  show('soup-key-status',playing&&!table.judgeReady);
- show('soup-reveal',playing&&room.host);
+ show('soup-host-actions',playing&&room.host);
  show('result',!playing);
  if(!playing) $('result').replaceChildren(element('h4','汤底'),element('p',table.solution));
 }
@@ -270,6 +277,7 @@ if(soup) {
   event.preventDefault();
   $('soup-question').requestSubmit();
  });
+ $('soup-skip').onclick=()=>act('skip-question',{hand:room.hand});
  $('soup-reveal').onclick=()=>{
   if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});
  };

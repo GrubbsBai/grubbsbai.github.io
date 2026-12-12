@@ -15,7 +15,8 @@ export function soupStart(room) {
   }
   const used=room.soupSurfaces??[];
   const unused=puzzles.filter(p=>!used.includes(p.surface));
-  const choices=unused.length?unused:puzzles;
+  const otherPuzzles=puzzles.filter(p=>p.surface!==room.table?.surface);
+  const choices=unused.length?unused:otherPuzzles.length?otherPuzzles:puzzles;
   const {surface,solution,clues}=choices[crypto.getRandomValues(new Uint32Array(1))[0]%choices.length];
   room.soupSurfaces=[...(unused.length?used:[]),surface];
   room.table={surface,solution,chat:[],...(validSoupClues(clues)?{clues}:{})};
