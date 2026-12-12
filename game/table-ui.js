@@ -105,7 +105,7 @@ function face(value){
   if(value===-1)return ['▧','',false];
   if(value>=27)return [['东','南','西','北','中','发','白'][value-27],'',value===31];
   const suit=Math.floor(value/9),number='一二三四五六七八九'[value%9];
-  return [number,['万','筒','条'][suit],suit===0];
+  return [number,['万','条','筒'][suit],suit===0];
  }
  if(value>=52)return [value===52?'小王':'大王','♛',value===53];
  const suit=value%4,rank=Math.floor(value/4);
@@ -312,6 +312,7 @@ function renderMahjongTable(table) {
  const key=[room.code,room.hand,table.rolledAt].join('/');
  if(mahjongTableKey!==key){
   mahjongTableKey=key;mahjongFocus=null;
+  const field=element('div','','mahjong-playfield');
   const surface=element('div','','mahjong-surface');
   const compass=element('div','','mahjong-compass');
   for(const wind of winds){
@@ -333,18 +334,19 @@ function renderMahjongTable(table) {
    dice.append(...table.dice.map((value,index)=>dieSprite(value,rolling,table.lastDice?.[index],index)));
   }
   compass.append(dice);
-  scene.replaceChildren(surface,compass,element('p','','mahjong-wall'));
-  for(const side of ['left','top','right']){
-   const rack=element('div','','mahjong-rack rack-'+side);
+  field.append(surface,compass,element('p','','mahjong-wall'));
+  scene.replaceChildren(field);
+  for(const side of ['left','top','right','bottom']){
+   if(side!=='bottom') field.append(element('div','','mahjong-rack rack-'+side));
    const profile=element('div','','mahjong-profile profile-'+side);
    const avatar=element('span','','mahjong-profile-avatar');
    avatar.setAttribute('aria-hidden','true');
    const info=element('div','','mahjong-profile-info');
    info.append(element('strong',''),element('small',''));
    profile.append(avatar,info);
-   scene.append(rack,profile);
+   scene.append(profile);
   }
-  scene.append(mahjongHandArea);
+  field.append(mahjongHandArea);
  }
  scene.querySelector('.mahjong-wall').textContent='牌墙剩余 '+table.wall+' 张';
  const compass=scene.querySelector('.mahjong-compass');
@@ -357,9 +359,8 @@ function renderMahjongTable(table) {
   keyButton.classList.toggle('was-dealer',table.lastDealer===seat);
   keyButton.classList.toggle('is-turn',table.turn===seat);
  }
- for(const [offset,side] of [[1,'right'],[2,'top'],[3,'left']]){
+ for(const [offset,side] of ['bottom','right','top','left'].entries()){
   const seat=(room.seat+offset)%4;
-  const rack=scene.querySelector('.rack-'+side);
   const profile=scene.querySelector('.profile-'+side);
   const player=room.players[seat];
   profile.querySelector('.mahjong-profile-avatar').textContent=Array.from(player.name)[0]??'?';
@@ -367,17 +368,20 @@ function renderMahjongTable(table) {
   profile.querySelector('strong').title=player.name;
   profile.querySelector('small').textContent=player.score+' 分';
   profile.classList.toggle('is-turn',table.turn===seat&&room.phase==='play');
+  const rack=scene.querySelector('.rack-'+side);
+  if(!rack) continue;
   rack.classList.toggle('is-focused',mahjongFocus===seat);
   const length=table.counts[seat];
   rack.setAttribute('aria-label',windFor(seat,table.dealer)+'位 '+length+' 张背面牌');
-  if(rack.childElementCount!==length) rack.replaceChildren(
-   ...Array.from({length},(_,index)=>{
-    const tile=element('span','','mahjong-wall-tile');
-    // Keep spacing tied to the table perspective as players discard tiles.
-    tile.style.setProperty('--depth',index/13);
-    return tile;
-   })
-  );
+  const previousLength=rack.childElementCount;
+  while(rack.childElementCount>length) rack.lastElementChild.remove();
+  for(let index=previousLength;index<length;index++){
+   const tile=element('span','','mahjong-wall-tile');
+   tile.style.setProperty('--depth',index/13);
+   tile.style.setProperty('--angle',index<4?'0%':index<9?'50%':'100%');
+   if(previousLength>0) tile.classList.add('is-drawn');
+   rack.append(tile);
+  }
  }
 }
 
@@ -587,8 +591,17 @@ function render(){
   $('result').replaceChildren(element('h4',finished?'本组已结束 · 最后一局积分':'本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' '+(delta>0?'+':'')+delta+' 分')));
  }
  const canSelect=phase==='play'&&table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play');
- if(mahjong) $('hand').style.setProperty('--hand-count',Math.max(1,table.hand.length));
- $('hand').replaceChildren(...table.hand.map((value,index)=>piece(value,canSelect,index)));
+ const hand=$('hand');
+ const tiles=table.hand.map((value,index)=>piece(value,canSelect,index));
+ if(mahjong&&immersiveTable()&&phase==='play'&&table.turn===seat&&table.lastDraw!==null){
+  const drawIndex=table.hand.lastIndexOf(table.lastDraw);
+  if(drawIndex>=0){
+   const [drawn]=tiles.splice(drawIndex,1);
+   drawn.classList.add('is-drawn');
+   tiles.push(drawn);
+  }
+ }
+ hand.replaceChildren(...tiles);
  renderActions();updateTimer();
 }
 if(poker||mahjong||mode==='landlord') {

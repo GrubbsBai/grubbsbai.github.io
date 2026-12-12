@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {game,memoryStore,roomSchema,roomMigration,presenceSchema,submittedWordsSchema,sqlRoomStore,ROOM_IDLE_MS} from './server.mjs';
@@ -52,8 +53,20 @@ const server=createServer(async(req,res)=>{
     }
     const asset=Object.hasOwn(assets,url.pathname)?assets[url.pathname]:null;
     if(!asset){res.writeHead(404);res.end();return;}
-    res.writeHead(200,{'Content-Type':/^(image|font)\//.test(asset[1])?asset[1]:asset[1]+'; charset=utf-8'});
-    res.end(await readFile(new URL(asset[0],import.meta.url)));
+    const body=await readFile(new URL(asset[0],import.meta.url));
+    const etag='"'+createHash('sha256').update(body).digest('base64url')+'"';
+    const cacheControl=asset[1]==='text/html'?'no-cache':url.searchParams.has('v')?'public, max-age=86400':'public, max-age=300';
+    const headers={
+      'Content-Type':/^(image|font)\//.test(asset[1])?asset[1]:asset[1]+'; charset=utf-8',
+      'Cache-Control':cacheControl,
+      ETag:etag
+    };
+    const validators=req.headers['if-none-match']?.split(/,\s*/);
+    if((req.method==='GET'||req.method==='HEAD')&&validators?.some(value=>value==='*'||value.replace(/^W\//,'')===etag)){
+      res.writeHead(304,headers);res.end();return;
+    }
+    res.writeHead(200,{...headers,'Content-Length':body.length});
+    res.end(req.method==='HEAD'?undefined:body);
   }catch{if(!res.headersSent)res.writeHead(500);res.end();}
 });
 server.listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port));
