@@ -157,13 +157,13 @@ summary{cursor:pointer;font-weight:780}
   grid-template-rows:auto minmax(8rem,1fr) auto;gap:.45rem;
   align-items:center;justify-items:center;padding:clamp(.45rem,1.4vw,1rem);
   min-height:clamp(14rem,36vw,22rem);
-  background:radial-gradient(ellipse at 50% 45%,#2b765f,#19463c 84%);
-  border:clamp(.25rem,1vw,.7rem) solid #876145;border-radius:clamp(1.25rem,12vw,8rem);
-  box-shadow:inset 0 0 0 1px #eaca8280,inset 0 0 2rem #09342699,0 .32rem 0 #503325;
+  background:#28614f;
+  border:2px solid #b58b69;border-radius:clamp(1rem,9vw,5rem);
+  box-shadow:none;
 }
 :root:not([data-ui=office]) [data-game=landlord] #card-table{
-  background:radial-gradient(ellipse at 50% 40%,#455a8b,#292d55 84%);
-  box-shadow:inset 0 0 0 1px #eac98270,inset 0 0 2rem #1c183d99,0 .32rem 0 #503325
+  background:#404d7a;
+  box-shadow:none
 }
 :root:not([data-ui=office]) #card-table #center{
   grid-area:2 / 2;min-width:0;max-width:100%;display:grid;justify-items:center;gap:.4rem;text-align:center
@@ -171,7 +171,7 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) #card-table .holdem-cards,
 :root:not([data-ui=office]) #card-table .piece-group{justify-content:center}
 :root:not([data-ui=office]) #card-table .holdem-card{
-  width:clamp(1.3rem,4.3vw,3.2rem);height:clamp(1.9rem,6vw,4.2rem);font-size:clamp(.65rem,2vw,1.45rem)
+  width:clamp(1.5rem,6vw,4.4rem);height:clamp(2.1rem,8.3vw,6rem);font-size:clamp(.76rem,2.4vw,1.65rem)
 }
 :root:not([data-ui=office]) .felt-pot{
   display:inline-block;padding:.28rem .62rem;border:1px solid #e0cf9c66;border-radius:1rem;
@@ -202,7 +202,7 @@ summary{cursor:pointer;font-weight:780}
   justify-content:center;gap:.25rem;padding-top:.3rem
 }
 :root:not([data-ui=office]) [data-game=landlord] .hand .piece{
-  width:clamp(1.8rem,5.7vw,3rem);min-height:clamp(2.7rem,8vw,4.25rem)
+  width:clamp(2.1rem,6.5vw,3.6rem);min-height:clamp(3rem,8.5vw,4.9rem)
 }
 :root:not([data-ui=office]) :is(#poker-actions,[data-game=landlord] #moves){
   justify-content:center;gap:.45rem;padding-block:.25rem
@@ -214,4 +214,29 @@ summary{cursor:pointer;font-weight:780}
   .felt-seat-details{font-size:.71rem}
   .felt-seat-details small{font-size:.61rem}
   :root:not([data-ui=office]) #card-table .holdem-cards{gap:.12rem}
+}
+:root:not([data-ui=office]) [data-game=poker] .holdem-hand .holdem-card{
+  width:clamp(2.9rem,9vw,4.6rem);height:clamp(4rem,12vw,6.3rem);font-size:clamp(1.2rem,3.5vw,2rem)
+}
+:root:not([data-ui=office]) [data-game=landlord] #card-table .piece.mini{
+  width:clamp(1.55rem,4.5vw,2.75rem);min-height:clamp(2.1rem,6.2vw,3.8rem)
+}
+:root:not([data-ui=office]) [data-game=landlord] #card-table .piece.mini :is(b,small){font-size:clamp(.72rem,2vw,1.15rem)}
+#poker-wager{display:grid;justify-items:center;gap:.4rem;padding:.45rem .3rem;color:#fff3d8}
+.felt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .45rem;min-width:0}
+.felt-chip-group{display:inline-flex;align-items:center;gap:.14rem;white-space:nowrap}
+.felt-chip{display:grid;place-items:center;width:2rem;aspect-ratio:1;border-radius:50%;border:2px dashed #fff9e9;
+  background:var(--chip,#dccec1);color:var(--chip-text,#17222d);font-size:.66rem;font-weight:900;font-variant-numeric:tabular-nums}
+.felt-chip[data-value="5"]{--chip:#f28d9e}.felt-chip[data-value="10"]{--chip:#89bbf0}
+.felt-chip[data-value="25"]{--chip:#83d4ad}.felt-chip[data-value="100"]{--chip:#f4c775}
+.felt-chip[data-value="500"]{--chip:#beabea}.felt-chip[data-value="1000"]{--chip:#eaa27e}
+.felt-chip[data-value="10000"]{--chip:#67788a;--chip-text:#fff}
+.felt-chip-count{font-size:.72rem;color:#fff8e8}
+.felt-chips.compact{gap:.12rem .22rem;max-width:100%}
+.felt-chips.compact .felt-chip{width:1.15rem;border-width:1px;font-size:.46rem}
+.felt-chips.compact .felt-chip-count{font-size:.55rem}
+[data-game=poker] .felt-seat{flex-wrap:wrap}
+[data-game=poker] .felt-seat .felt-chips{flex-basis:100%}
+@media(max-width:37rem){
+  :root:not([data-ui=office]) #card-table{grid-template-columns:minmax(0,1fr) minmax(0,2.45fr) minmax(0,1fr)}
 }

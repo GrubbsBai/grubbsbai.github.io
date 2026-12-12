@@ -4,6 +4,7 @@ import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 import {pokerStart,pokerMove,pokerView} from './poker.mjs';
+import {botModes,botMove} from './table-bots.mjs';
 const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
 const engines={
@@ -51,7 +52,7 @@ async function tableView(store,room,seat) {
     code:room.code,roomName:displayRoomName(room),phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
     ...(seat===0&&room.phase==='lobby'?{invite:await inviteFor(room)}:{}),
     settings:tableSettings(room),
-    players:await Promise.all(room.players.map(async({name,score,token,id})=>({name,score,online:online.has(token),...(seat===0?{id:await publicPlayerId({token,id})}:{})}))),
+    players:await Promise.all(room.players.map(async({name,score,token,id,bot})=>({name,score,bot:!!bot,online:!!bot||online.has(token),...(seat===0?{id:await publicPlayerId({token,id})}:{})}))),
     result:reveal?room.result:null,
     table:room.table?engines[room.mode].view(room.table,seat,reveal):null
   };
@@ -95,7 +96,7 @@ export async function tableGame(request,store,origin,mode) {
     const record=await store.read(code,null,now-ROOM_IDLE_MS);
     const room=record?.state;
     if(room?.mode!==mode)return reply({error:'房间已关闭或过期'},400);
-    let seat=room.players.findIndex(p=>p.token===cmd.token),token;
+    let seat=room.players.findIndex(p=>!p.bot&&p.token===cmd.token),token;
     try {
       if(action==='join'){
         await authorizeRoomJoin(room,cmd);
@@ -125,8 +126,24 @@ export async function tableGame(request,store,origin,mode) {
           if(action==='state')return reply({room:await tableView(store,room,seat)});
           return reply({error:'应答时间已结束'},409);
         }
-        if(action==='state')return reply({room:await tableView(store,room,seat)});
-        if(action==='kick'){
+        if(action==='state'){
+          const automated=room.phase==='play'&&botModes.includes(mode)&&now-room.touched>=700?botMove(room):null;
+          if(automated) {
+            const pendingClaim=mode==='mahjong'?room.table.claim:null;
+            await engines[mode].move(room,automated.seat,automated.command,kit(now));
+            if(!pendingClaim||pendingClaim!==room.table.claim)room.revision++;
+            room.touched=now;
+            if(!await store.write(record,room))continue;
+          }
+          return reply({room:await tableView(store,room,seat)});
+        }
+        if(action==='add-bot'){
+          assert(botModes.includes(mode)&&seat===0&&room.phase==='lobby','只有房主可以在准备阶段添加机器人');
+          assert(room.players.length<limit,'房间人数已满');
+          let number=1;
+          while(room.players.some(p=>p.name==='机器人 '+number))number++;
+          room.players.push({...player(uid()),bot:true,name:'机器人 '+number});
+        } else if(action==='kick'){
           const index=await kickSeat(room.players,0,seat,room.phase,cmd.playerId);
           const [removed]=room.players.splice(index,1);
           room.touched=now;
@@ -136,7 +153,7 @@ export async function tableGame(request,store,origin,mode) {
           }
           continue;
         }
-        if(action==='settings'){
+        else if(action==='settings'){
           assert(mode!=='soup','海龟汤无需设置局数');
           assert(seat===0&&room.phase==='lobby','只有房主可在准备阶段修改设置');
           room.settings=parseSettings(mode,cmd,tableSettings(room));

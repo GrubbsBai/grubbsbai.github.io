@@ -13,12 +13,13 @@ async function wrapModule(file,name,bindings,expose) {
 }
 const wordModule=await wrapModule('words.mjs','wordModule','','words,wordCategories,normalizeWord,wordHint');
 const modules=[
-  await wrapModule('landlord.mjs','landlordModule','','landlordStart,landlordMove,landlordView'),
+  await wrapModule('landlord.mjs','landlordModule','','landlordStart,landlordMove,landlordView,beats,cardRank,combinations'),
   await wrapModule('mahjong.mjs','mahjongModule','','mahjongStart,mahjongMove,mahjongView,resolveMahjong'),
   await wrapModule('gomoku.mjs','gomokuModule','','gomokuStart,gomokuMove,gomokuView'),
   await wrapModule('soup.mjs','soupModule','','soupStart,soupMove,soupView,warmSoup,validSoupClues'),
   await wrapModule('poker.mjs','pokerModule','','pokerStart,pokerMove,pokerView'),
-  await wrapModule('table-server.mjs','tableModule',`const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView}=pokerModule;`,'tableGame')
+  await wrapModule('table-bots.mjs','botsModule',`const {beats,cardRank,combinations}=landlordModule; const {mahjongView}=mahjongModule;`,'botModes,botMove'),
+  await wrapModule('table-server.mjs','tableModule',`const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView}=pokerModule; const {botModes,botMove}=botsModule;`,'tableGame')
 ].join('');
 const worker=`
 const assets=${JSON.stringify(assets)};

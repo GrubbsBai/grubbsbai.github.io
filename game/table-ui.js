@@ -278,6 +278,23 @@ function holdemCards(cards) {
 function pokerAction(kind,amount) {
  return act('move',{kind,amount,revision:room.revision});
 }
+const chipValues=[10000,1000,500,100,25,10,5,1];
+function chipStack(amount,compact=false) {
+ const chips=element('div','','felt-chips'+(compact?' compact':''));
+ chips.setAttribute('aria-label',amount+' 筹码');
+ for(const value of chipValues) {
+  const count=Math.floor(amount/value);
+  amount%=value;
+  if(!count) continue;
+  const group=element('span','','felt-chip-group');
+  const chip=element('span',String(value),'felt-chip');
+  chip.dataset.value=value;
+  group.append(chip);
+  if(count>1) group.append(element('span','×'+count,'felt-chip-count'));
+  chips.append(group);
+ }
+ return chips;
+}
 const seatLayout=[
  [],[8],[8,2],[8,4,6],[8,4,2,6],
  [8,4,1,3,6],[8,7,4,2,6,9],[8,7,4,1,3,6,9],[8,7,4,1,2,3,6,9]
@@ -310,6 +327,9 @@ function renderCardTable(table,phase) {
    : table.stage==='bid'&&table.bids[index]!==null?(table.bids[index]===0?'不叫':table.bids[index]+' 分'):'';
   details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state].filter(Boolean).join(' · ')));
   seat.append(avatar,details);
+  if(poker&&phase==='play'&&offset!==0&&table.street[index]>0) {
+   seat.append(chipStack(table.street[index],true));
+  }
   layout.append(seat);
  }
 }
@@ -332,9 +352,21 @@ function renderPoker(table,phase) {
    : room.result.summary;
  const center=$('center');
  renderCardTable(table,phase);
- const pot=element('p','底池 '+table.pot+' · 小盲 5 / 大盲 10',immersiveTable()?'felt-pot':'');
+ const immersive=immersiveTable();
+ const streetTotal=table.street.reduce((sum,amount)=>sum+amount,0);
+ const settledPot=playing?table.pot-streetTotal:table.pot;
+ const pot=element('p','底池 '+table.pot+' · 小盲 5 / 大盲 10',immersive?'felt-pot':'');
  center.replaceChildren(pot);
- if(table.community.length||immersiveTable()) center.append(pokerCommunity(table.community));
+ if(immersive&&settledPot>0) center.append(chipStack(settledPot));
+ if(table.community.length||immersive) center.append(pokerCommunity(table.community));
+ const wager=$('poker-wager');
+ wager.replaceChildren();
+ show('poker-wager',immersive&&playing);
+ if(immersive&&playing) {
+  const amount=table.street[room.seat];
+  wager.append(element('strong','我的本轮下注 '+amount));
+  if(amount>0)wager.append(chipStack(amount));
+ }
  $('poker-hand').replaceChildren(element('strong','我的底牌'),holdemCards(table.hand));
  show('poker-actions',!!options);
  if(options) {
@@ -390,7 +422,7 @@ function render(){
  $('players').replaceChildren(...players.map((p,i)=>{
   const li=element('li','','player');
   if(table?.turn===i&&phase==='play')li.classList.add('current');
-  const detail=[p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
+  const detail=[p.bot?'机器人':p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':soup?'':p.score+' 分'));
   if(room.host&&prep&&i!==seat&&p.id) {
@@ -401,6 +433,10 @@ function render(){
   return li;
  }));
  const ready=(soup||(poker?players.length>=2:players.length===limit))&&players.every(p=>p.name);
+ if($('add-bot')) {
+  show('add-bot',room.host&&prep&&!!room.name);
+  $('add-bot').disabled=players.length>=limit;
+ }
  show('start',room.host&&!!room.name&&(prep||(phase==='results'&&!finished)));
  show('prepare',room.host&&phase==='results');
  $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
@@ -465,6 +501,7 @@ $('refresh').onclick=directory;$('back').onclick=()=>lobby();
 $('withdraw').onclick=()=>act('leave');
 $('close').onclick=()=>{if(confirm('关闭该房间？房间积分和当前对局将结束。'))act('close');};
 $('start').onclick=()=>act('start');
+if($('add-bot')) $('add-bot').onclick=()=>act('add-bot');
 $('prepare').onclick=()=>{
  if(poker){if(confirm('返回准备阶段并重置筹码？'))act('prepare');return;}
  if(soup||room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
