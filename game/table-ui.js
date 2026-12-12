@@ -315,7 +315,7 @@ function renderMahjongTable(table) {
   const surface=element('div','','mahjong-surface');
   const compass=element('div','','mahjong-compass');
   for(const wind of winds){
-   const keyButton=button(wind,()=>{
+   const keyButton=button('',()=>{
     const selectedSeat=(table.dealer+winds.indexOf(wind))%4;
     mahjongFocus=mahjongFocus===selectedSeat?null:selectedSeat;
     renderMahjongTable(room.table);
