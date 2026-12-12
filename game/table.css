@@ -133,3 +133,6 @@ summary{cursor:pointer;font-weight:780}
 
 .soup-progress{display:grid;gap:.35rem;font-size:.9rem}
 .soup-progress progress{width:100%;height:.85rem;accent-color:#46a980}
+.password-option{display:flex;align-items:center;gap:.5rem}
+.password-option input[type=checkbox]{width:auto;margin:0;accent-color:#5a53b4}
+.room-id,#room-id{display:block;font-size:.78rem;line-height:1.4;opacity:.8}

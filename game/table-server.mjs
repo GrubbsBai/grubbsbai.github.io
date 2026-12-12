@@ -1,4 +1,4 @@
-import {hash,inviteFor,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './server.mjs';
+import {roomAccess,authorizeRoomJoin,displayRoomName,inviteFor,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './server.mjs';
 import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
 import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
@@ -41,7 +41,7 @@ async function tableView(store,room,seat) {
   const online=new Set(await store.online(room.salt,now-ONLINE_MS));
   const reveal=room.phase==='results';
   return {
-    code:room.code,phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
+    code:room.code,roomName:displayRoomName(room),phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
     ...(seat===0&&room.phase==='lobby'?{invite:await inviteFor(room)}:{}),
     settings:tableSettings(room),
     players:await Promise.all(room.players.map(async({name,score,token,id})=>({name,score,online:online.has(token),...(seat===0?{id:await publicPlayerId({token,id})}:{})}))),
@@ -67,14 +67,15 @@ export async function tableGame(request,store,origin,mode) {
     return reply({rooms:rooms.map(r=>({...r,maxPlayers:limit})),limit:MAX_ROOMS});
   }
   if(action==='create') {
-    const password=clean(cmd.password,64);
-    if(password.length<4)return reply({error:'房间密码至少 4 个字符'},400);
-    let settings;
-    try {settings=parseSettings(mode,mode==='soup'?{}:cmd);} catch(error) {return reply({error:error.message},400);}
-    const salt=uid(),digest=await hash(password,salt),token=uid();
+    const salt=uid(),token=uid();
+    let settings,access;
+    try {
+      settings=parseSettings(mode,mode==='soup'?{}:cmd);
+      access=await roomAccess(cmd,salt);
+    } catch(error) {return reply({error:error.message},400);}
     for(let attempt=0;attempt<8;attempt++){
       const now=Date.now(),cutoff=now-ROOM_IDLE_MS;
-      const room={code:uid().slice(0,6).toUpperCase(),salt,digest,invite:uid(),mode,settings,players:[player(token)],hand:0,revision:0,phase:'lobby',touched:now,table:null,result:null};
+      const room={code:uid().slice(0,6).toUpperCase(),salt,...access,invite:uid(),mode,settings,players:[player(token)],hand:0,revision:0,phase:'lobby',touched:now,table:null,result:null};
       if(await store.create(room,cutoff))return reply({room:await tableView(store,room,0),token});
       if((await store.list(cutoff)).length>=MAX_ROOMS)return reply({error:'房间已满：全站最多同时开放 10 个房间'},400);
     }
@@ -90,9 +91,7 @@ export async function tableGame(request,store,origin,mode) {
     let seat=room.players.findIndex(p=>p.token===cmd.token),token;
     try {
       if(action==='join'){
-        if(cmd.invite!==undefined) {
-          assert(clean(cmd.invite,64)===await inviteFor(room),'邀请链接无效');
-        } else assert(await hash(clean(cmd.password,64),room.salt)===room.digest,'密码错误');
+        await authorizeRoomJoin(room,cmd);
         assert(room.phase==='lobby','游戏已开始');
         assert(room.players.length<limit,'房间人数已满');
         token=uid();seat=room.players.length;room.players.push(player(token));

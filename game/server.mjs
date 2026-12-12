@@ -18,6 +18,21 @@ export async function hash(password, salt) {
   return Array.from(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},key,256)), n=>n.toString(16).padStart(2,'0')).join('');
 }
 export const inviteFor=room=>room.invite??hash(room.digest,'invite:'+room.salt);
+export const displayRoomName=room=>room.roomName||'房间 '+room.code;
+export async function roomAccess(cmd,salt) {
+  const roomName=clean(cmd.roomName,24);
+  if(cmd.passwordProtected===false) return {roomName,digest:null};
+  const password=clean(cmd.password,64);
+  assert(password.length>=4,'房间密码至少 4 个字符');
+  return {roomName,digest:await hash(password,salt)};
+}
+export async function authorizeRoomJoin(room,cmd) {
+  if(cmd.invite!==undefined) {
+    assert(clean(cmd.invite,64)===await inviteFor(room),'邀请链接无效');
+  } else if(room.digest!==null) {
+    assert(await hash(clean(cmd.password,64),room.salt)===room.digest,'密码错误');
+  }
+}
 function drawing(value) {
   assert(Array.isArray(value) && value.length <= 96, '画布已满，请清空后再画');
   let total = 0;
@@ -138,7 +153,7 @@ async function playerView(store,room,seat) {
   const hasSolved=solving.some(entry=>entry.seat===seat);
   const drawerSeat=activeDrawer(room);
   return {
-    code:room.code, mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
+    code:room.code, roomName:displayRoomName(room), mode:room.mode, phase:room.phase, host:room.host===seat, seat, name:player.name,
     players:await Promise.all(room.players.map(async({name,score,done,token,id})=>({name,score,done,online:online.has(token),...(seat===room.host?{id:await publicPlayerId({token,id})}:{})}))),
     ...(room.phase==='lobby'&&room.host===seat?{invite:await inviteFor(room)}:{}),
     ...(room.phase==='lobby'&&room.mode==='classic'?{chat:classicChat(room)}:{}),
@@ -191,14 +206,12 @@ export async function game(request, store, origin) {
   }
   if(action==='create') {
     try {
-      const password=clean(cmd.password,64);
-      assert(password.length>=4,'房间密码至少 4 个字符');
       assert(['classic','relay'].includes(cmd.mode),'请选择模式');
       const settings=drawSettings(cmd);
       const salt=uid(), token=uid();
-      const digest=await hash(password,salt);
+      const access=await roomAccess(cmd,salt);
       for(let attempt=0;attempt<8;attempt++) {
-        const room={code:uid().slice(0,6).toUpperCase(),salt,digest,invite:uid(),mode:cmd.mode,settings,players:[{token,id:uid(),name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
+        const room={code:uid().slice(0,6).toUpperCase(),salt,...access,invite:uid(),mode:cmd.mode,settings,players:[{token,id:uid(),name:'',score:0,done:false,board:[]}],phase:'lobby',host:0,round:0,step:0,board:[],guesses:[],winner:null,history:[],touched:Date.now()};
         const cutoff=room.touched-ROOM_IDLE_MS;
         if(await store.create(room,cutoff)) return reply({room:await playerView(store,room,0),token});
         assert((await store.list(cutoff)).length<MAX_ROOMS,'房间已满：最多同时开放 10 个房间');
@@ -214,11 +227,8 @@ export async function game(request, store, origin) {
     let seat, token;
     try {
       if (action==='join') {
-        const password=clean(cmd.password,64);
         assert(code&&room,'房间不存在或已过期');
-        if(cmd.invite!==undefined) {
-          assert(clean(cmd.invite,64)===await inviteFor(room),'邀请链接无效');
-        } else assert(await hash(password,room.salt)===room.digest,'密码错误');
+        await authorizeRoomJoin(room,cmd);
         assert(!cmd.mode||cmd.mode===room.mode,'这个房间使用另一种模式，请返回切换模式');
         assert(room.phase==='lobby','游戏已开始');
         assert(room.players.length<MAX_PLAYERS,'房间人数已满');
@@ -373,7 +383,7 @@ export function memoryStore() {
       mode:state.mode,
       count:state.players.filter(player=>presence.get(state.salt)?.get(player.token)>cutoff).length
     })),
-    list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
+    list:async cutoff=>current(cutoff).map(({state:s})=>({code:s.code,roomName:displayRoomName(s),locked:s.digest!==null,mode:s.mode,phase:s.phase,count:s.players.length,maxPlayers:MAX_PLAYERS})),
     create:async(state,cutoff)=>{
       await expire(cutoff);
       if(rooms.has(state.code)||rooms.size>=MAX_ROOMS) return false;
@@ -426,7 +436,7 @@ export const roomSql={
   playingCounts:`SELECT r.mode,COUNT(*) AS count FROM game_rooms r
     JOIN game_presence p ON p.salt=r.salt AND p.seen>?
     WHERE r.phase='play' GROUP BY r.mode`,
-  list:`SELECT code,mode,phase,player_count AS count FROM game_rooms WHERE ${activeRoom} ORDER BY touched DESC, code`,
+  list:`SELECT code,mode,phase,player_count AS count,json_extract(state,'$.roomName') AS roomName, json_type(state,'$.digest') IS NOT 'null' AS locked FROM game_rooms WHERE ${activeRoom} ORDER BY touched DESC, code`,
   read:`SELECT version,state FROM game_rooms WHERE code=? AND ${activeRoom}`,
   legacyRead:`SELECT version,state FROM game_rooms WHERE ${activeRoom} AND EXISTS (SELECT 1 FROM json_each(game_rooms.state,'$.players') WHERE json_extract(value,'$.token')=?)`,
   prune:`DELETE FROM game_rooms WHERE NOT ${activeRoom}`,
@@ -456,7 +466,7 @@ export function sqlRoomStore(run) {
     async playingCounts(cutoff){return run('all',roomSql.playingCounts,cutoff);},
     async list(cutoff){
       const rows=await run('all',roomSql.list,cutoff,cutoff);
-      return rows.map(row=>({...row,maxPlayers:MAX_PLAYERS}));
+      return rows.map(row=>({...row,roomName:displayRoomName(row),locked:Boolean(row.locked),maxPlayers:MAX_PLAYERS}));
     },
     async read(code,token,cutoff){
       const row=code?await run('get',roomSql.read,code,cutoff,cutoff):token?await run('get',roomSql.legacyRead,cutoff,cutoff,token):null;

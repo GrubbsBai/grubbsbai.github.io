@@ -253,3 +253,6 @@ figcaption,details p {margin-bottom:.4rem;font-weight:650}
   .topbar {flex-wrap:wrap}
   .header-actions {justify-content:flex-start}
 }
+.password-option{display:flex;align-items:center;gap:.5rem}
+.password-option input[type=checkbox]{width:auto;margin:0;accent-color:#5a53b4}
+.room-id,#room-id{display:block;font-size:.78rem;line-height:1.4;opacity:.8}

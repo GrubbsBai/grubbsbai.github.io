@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>你画我歪</title>
-<script src="../interface.js?v=1"></script>
-<link rel="stylesheet" href="../style.css?v=13">
-<script type="module" src="../app.js?v=13"></script>
+<script src="../interface.js?v=2"></script>
+<link rel="stylesheet" href="../style.css?v=15">
+<script type="module" src="../app.js?v=15"></script>
 </head>
 <body>
 <header class="topbar">
@@ -49,11 +49,22 @@
 </section>
 </div>
 </section>
+<dialog id="create-room-dialog" aria-labelledby="create-room-title">
+<form id="create">
+<div class="directory-head"><h2 id="create-room-title">创建房间</h2><button type="button" class="secondary" data-close-dialog="create-room-dialog">取消</button></div>
+<input type="hidden" name="mode">
+<label>房间名称<input name="roomName" maxlength="24" required autocomplete="off"></label>
+<label class="password-option"><input type="checkbox" name="passwordProtected"> 设置密码</label>
+<label data-room-password hidden>房间密码<input type="password" name="password" minlength="4" maxlength="64" autocomplete="new-password" disabled></label>
+<p id="create-room-error" role="alert" hidden></p>
+<button class="primary">创建房间</button>
+</form>
+</dialog>
 <dialog id="join-dialog" aria-labelledby="join-title">
 <form id="join">
 <div class="directory-head"><h2 id="join-title">加入房间</h2><button type="button" class="secondary" data-close-dialog="join-dialog">取消</button></div>
 <label>房间号 <input name="code" maxlength="6" required autocomplete="off" autocapitalize="characters" placeholder="输入 6 位房间号"></label>
-<label>房间密码 <input type="password" name="password" maxlength="64" required autocomplete="current-password" placeholder="请向房主索取"></label>
+<label>房间密码 <input type="password" name="password" maxlength="64" autocomplete="current-password" placeholder="公开房间无需填写"></label>
 <p id="join-error" role="status" hidden></p>
 <button class="primary purple">加入房间</button>
 </form>
@@ -69,7 +80,7 @@
 </dialog>
 <section id="room" hidden>
 <div class="room-head panel">
-<div><h2 id="room-title"></h2><p id="progress"></p></div>
+<div><h2 id="room-title"></h2><small id="room-id"></small><p id="progress"></p></div>
 <button type="button" id="close" class="secondary">关闭房间</button>
 <button type="button" id="leave" class="secondary">返回大厅</button>
 <button type="button" id="withdraw" class="secondary" hidden>退出房间</button>

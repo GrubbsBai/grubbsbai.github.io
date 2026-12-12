@@ -108,14 +108,15 @@ async function refreshRooms() {
       const saved=remembered(entry.code);
       choice.disabled=!saved&&(entry.phase!=='lobby'||entry.count>=entry.maxPlayers);
       const info=item('span','');
-      info.append(item('strong',entry.code),item('small',modeNames[entry.mode],'mode-badge '+entry.mode));
-      const status=saved?'重新进入':entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':'可加入';
+      info.append(item('strong',entry.roomName??entry.code),item('small',entry.code,'room-id'),item('small',modeNames[entry.mode],'mode-badge '+entry.mode));
+      const status=saved?'重新进入':entry.phase==='play'?'游戏中':entry.phase==='results'?'已结束':choice.disabled?'已满':entry.locked===false?'点击加入':'需要密码';
       const availability=item('span','');
       availability.append(item('strong',entry.count+' / '+entry.maxPlayers),item('small',status));
       choice.append(info,availability);
       choice.onclick=()=>{
         if(saved) {resume(entry.code,saved);return;}
-        openJoin(entry.code);
+        if(entry.locked===false) act('join',{code:entry.code});
+        else openJoin(entry.code);
       };
       row.append(choice);
       return row;
@@ -182,14 +183,15 @@ async function act(action,data={}) {
     if(result.closed) leave(true);
     else {
       if(result.token) {token=result.token;roomCode=null;}
-      if(action==='create') saveRoomPassword(result.room.code,data.password);
+      if(action==='create'&&data.password) saveRoomPassword(result.room.code,data.password);
       updateRoom(result.room);
     }
     message('');
     return true;
   } catch(e) {
     const error=e.message==='Failed to fetch'?'联机服务暂时无法访问':e.message;
-    if(action==='join'&&$('join-dialog').open) {$('join-error').textContent=error;reveal('join-error',true);}
+    if(action==='create'&&$('create-room-dialog').open) {$('create-room-error').textContent=error;reveal('create-room-error',true);}
+    else if(action==='join'&&$('join-dialog').open) {$('join-error').textContent=error;reveal('join-error',true);}
     else message(error);
   }
   finally {busy=false;}
@@ -207,7 +209,12 @@ async function poll() {
     if(known===token&&version===revision&&/关闭|失效|过期/.test(e.message)){leave(true);message(e.message);}
   } finally {polling=false;}
 }
-function item(tag,text) {const el=document.createElement(tag);el.textContent=text;return el;}
+function item(tag,text,className='') {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(className) el.className=className;
+  return el;
+}
 const playerColors=['#ffb4c2','#8edaff','#ffd078','#bba8ff','#8ce0ba','#ffad82','#d9eb87','#f9a9eb'];
 function renderPlayers(players, phase, classic) {
   $('players').replaceChildren(...players.map((player, seat) => {
@@ -272,7 +279,8 @@ function render() {
   const stage=(position%players.length)+1;
   const cycle=Math.floor(position/players.length)+1;
   const ready=players.length>=(mode==='relay'?3:2)&&players.every(p=>p.name);
-  $('room-title').textContent='房间 '+room.code;
+  $('room-title').textContent=room.roomName??'房间 '+room.code;
+  $('room-id').textContent=room.code;
   $('progress').textContent=modeNames[mode]+' · '+players.length+' 人'+(phase==='play'?' · 第 '+cycle+' / '+rounds+' 轮 · '+stage+' / '+players.length+(mode==='relay'?' 步':' 题'):' · '+rounds+' 轮 · '+seconds+' 秒/步 · '+(rule==='guesser-only'?'仅猜中者得分':'猜中者与画手得分'));
   reveal('close',host);reveal('leave',true);reveal('withdraw',!host&&lobby);
   reveal('name',lobby&&!name);reveal('lobby',lobby&&!!name);
@@ -518,16 +526,27 @@ for(const id of ['join','name','guess']) $(id).addEventListener('submit',async e
   }
 });
 for(const entry of document.querySelectorAll('[data-mode]')) {
-  entry.onclick=async()=>{
+  entry.onclick=()=>{
     if(busy||room) return;
-    const choiceButtons=[...document.querySelectorAll('[data-mode]')];
-    for(const button of choiceButtons) button.disabled=true;
-    try {
-      const password=Array.from(crypto.getRandomValues(new Uint8Array(4)),byte=>byte.toString(16).padStart(2,'0')).join('').toUpperCase();
-      if(await act('create',{mode:entry.dataset.mode,password})) $('name').elements.name.focus();
-    } finally {for(const button of choiceButtons) button.disabled=false;}
+    const form=$('create');
+    form.reset();
+    form.elements.mode.value=entry.dataset.mode;
+    $('create-room-title').textContent='创建'+modeNames[entry.dataset.mode]+'房间';
+    reveal('create-room-error',false);
+    $('create-room-dialog').showModal();
+    form.elements.roomName.focus();
   };
 }
+$('create').onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const data=Object.fromEntries(new FormData(form));
+  data.passwordProtected=form.elements.passwordProtected.checked;
+  if(await act('create',data)) {
+    $('create-room-dialog').close();
+    $('name').elements.name.focus();
+  }
+};
 $('copy-invite').onclick=async()=>{
   const password=roomPassword(room.code);
   if(!password) return;

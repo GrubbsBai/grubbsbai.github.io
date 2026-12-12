@@ -78,11 +78,13 @@ async function directory(){
   $('directoryStatus').textContent=rooms.length?'选择房间，或手动输入房间号。':'暂无房间。';
   $('directory').replaceChildren(...rooms.map(item=>{
    const saved=load(key+item.code);
-   const label=item.code+' · '+item.count+'/'+item.maxPlayers+' · '+(saved?'重新进入':item.phase==='play'?'游戏中':item.phase==='results'?'已结算':item.count>=item.maxPlayers?'已满':'可加入');
-   const node=element('li');const action=button(label,()=>{
+   const label=item.count+'/'+item.maxPlayers+' · '+(saved?'重新进入':item.phase==='play'?'游戏中':item.phase==='results'?'已结算':item.count>=item.maxPlayers?'已满':item.locked===false?'点击加入':'需要密码');
+   const node=element('li');const action=button('',()=>{
     if(saved)resume(saved);
+    else if(item.locked===false) act('join',{code:item.code});
     else {$('join').elements.code.value=item.code;$('join').elements.password.value='';$('join').elements.password.focus();}
    });
+   action.append(element('strong',item.roomName??item.code),element('small',item.code+' · '+label,'room-id'));
    action.disabled=!saved&&(item.phase!=='lobby'||item.count>=item.maxPlayers);
    node.append(action);return node;
   }));
@@ -270,7 +272,8 @@ function render(){
  const {rounds=4,rule='standard'}=room.settings??{};
  const prep=phase==='lobby';
  const finished=!soup&&phase==='results'&&room.hand>=rounds;
- $('code').textContent='房间 '+room.code;
+ $('code').textContent=room.roomName??'房间 '+room.code;
+ $('room-id').textContent=room.code;
  $('progress').textContent=soup?(prep?'准备阶段 · '+players.length+' / '+limit+' 人':'第 '+room.hand+' 题'):(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
  show('copy-room-invite',!!room.invite);
  show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
@@ -337,6 +340,7 @@ for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
  event.preventDefault();
  const form=event.currentTarget;
  const data=Object.fromEntries(new FormData(form));
+ if(id==='create') data.passwordProtected=form.elements.passwordProtected.checked;
  if(await act(id==='nickname'?'name':id,data))form.reset();
 };
 $('refresh').onclick=directory;$('back').onclick=()=>lobby();

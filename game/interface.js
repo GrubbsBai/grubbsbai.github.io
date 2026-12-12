@@ -8,7 +8,26 @@
     }
   }
   try {apply(localStorage.getItem(key));} catch {apply(null);}
-  document.addEventListener('DOMContentLoaded',()=>apply(root.dataset.ui));
+  document.addEventListener('DOMContentLoaded',()=>{
+    apply(root.dataset.ui);
+    const form=document.querySelector('form#create');
+    if(!form?.elements.roomName) return;
+    const names=['朋友来一局','欢乐小桌','今晚开黑','休闲茶馆','周末游戏局','摸鱼小分队','临时搭子局','快乐补给站'];
+    const checkbox=form.elements.passwordProtected;
+    const password=form.elements.password;
+    const syncPassword=()=>{
+      password.closest('[data-room-password]').hidden=!checkbox.checked;
+      password.disabled=!checkbox.checked;
+      password.required=checkbox.checked;
+    };
+    const setDefault=()=>{
+      form.elements.roomName.value=names[Math.floor(Math.random()*names.length)];
+      syncPassword();
+    };
+    checkbox.addEventListener('change',syncPassword);
+    form.addEventListener('reset',()=>queueMicrotask(setDefault));
+    setDefault();
+  });
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-ui-choice]');
     if(!button) return;
