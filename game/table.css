@@ -331,3 +331,26 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) [data-game=mahjong] #center{order:4}
 :root:not([data-ui=office]) [data-game=mahjong] #result{order:5}
 :root:not([data-ui=office]) [data-game=mahjong] .table-row{padding-bottom:.35rem}
+
+.mahjong-profile{
+  position:absolute;z-index:3;display:flex;align-items:center;gap:.33rem;min-width:0;
+  max-width:28%;padding:.18rem .4rem .18rem .22rem;border:1px solid #527970;
+  border-radius:.4rem;background:#173c3b;color:#fff3d9;font-size:clamp(.61rem,1.65vw,.9rem);line-height:1.16
+}
+.mahjong-profile.is-turn{border-color:#e7c06f}
+.mahjong-profile-avatar{
+  display:grid;place-items:center;flex:none;width:1.55em;height:1.55em;border-radius:.22rem;
+  background:#9ac3a3;color:#19392f;font-weight:900
+}
+.profile-right .mahjong-profile-avatar{background:#dbad6e}
+.profile-left .mahjong-profile-avatar{background:#95bad3}
+.mahjong-profile-info{display:grid;min-width:0;gap:.09rem}
+.mahjong-profile-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mahjong-profile-info small{font-size:.8em;color:#ecd29a;white-space:nowrap}
+.profile-top{left:50%;top:1.2%;translate:-50% 0}
+.profile-left{left:3.6%;bottom:7%}
+.profile-right{right:3.6%;bottom:7%}
+@media(max-width:35rem){
+  .rack-top .mahjong-wall-tile{top:14%}
+  .profile-top{top:2%}
+}

@@ -333,7 +333,16 @@ function renderMahjongTable(table) {
   }
   compass.append(dice);
   scene.replaceChildren(surface,compass,element('p','','mahjong-wall'));
-  for(const side of ['left','top','right'])scene.append(element('div','','mahjong-rack rack-'+side));
+  for(const side of ['left','top','right']){
+   const rack=element('div','','mahjong-rack rack-'+side);
+   const profile=element('div','','mahjong-profile profile-'+side);
+   const avatar=element('span','','mahjong-profile-avatar');
+   avatar.setAttribute('aria-hidden','true');
+   const info=element('div','','mahjong-profile-info');
+   info.append(element('strong',''),element('small',''));
+   profile.append(avatar,info);
+   scene.append(rack,profile);
+  }
  }
  scene.querySelector('.mahjong-wall').textContent='牌墙剩余 '+table.wall+' 张';
  const compass=scene.querySelector('.mahjong-compass');
@@ -349,6 +358,13 @@ function renderMahjongTable(table) {
  for(const [offset,side] of [[1,'right'],[2,'top'],[3,'left']]){
   const seat=(room.seat+offset)%4;
   const rack=scene.querySelector('.rack-'+side);
+  const profile=scene.querySelector('.profile-'+side);
+  const player=room.players[seat];
+  profile.querySelector('.mahjong-profile-avatar').textContent=Array.from(player.name)[0]??'?';
+  profile.querySelector('strong').textContent=player.name;
+  profile.querySelector('strong').title=player.name;
+  profile.querySelector('small').textContent=player.score+' 分';
+  profile.classList.toggle('is-turn',table.turn===seat&&room.phase==='play');
   rack.classList.toggle('is-focused',mahjongFocus===seat);
   const length=table.counts[seat];
   rack.setAttribute('aria-label',windFor(seat,table.dealer)+'位 '+length+' 张背面牌');
