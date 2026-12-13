@@ -332,7 +332,8 @@ function renderMahjongSideRack(rack,count,mirrored){
  row.setAttribute('stroke','#173e28');
  row.setAttribute('stroke-width','1.6');
  row.setAttribute('stroke-linejoin','round');
- const pitch=[-12.07,35];
+ // Match the projected inner border in the 1672 × 941 table artwork.
+ const pitch=[-8.7,35];
  const first=[292-count*pitch[0]/2,348-count*pitch[1]/2];
  const point=(slot,width=0,drop=0)=>[
   first[0]+slot*pitch[0]+width+drop*7.15,
