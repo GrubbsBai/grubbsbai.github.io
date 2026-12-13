@@ -1,6 +1,6 @@
 
 import {beats,cardRank,combinations} from './landlord.mjs';
-import {mahjongView} from './mahjong.mjs';
+import {mahjongView,mahjongSetupChoice} from './mahjong.mjs';
 
 export const botModes=['mahjong','landlord','gomoku','poker'];
 
@@ -55,7 +55,7 @@ function mahjongChoice(table,seat) {
     }
     return score;
   }
-  const tile=view.hand.reduce((least,value)=>connection(value)<connection(least)?value:least);
+  const tile=(view.allowed??view.hand).reduce((least,value)=>connection(value)<connection(least)?value:least);
   return {move:'discard',tile};
 }
 
@@ -88,6 +88,12 @@ function gomokuChoice(table,seat) {
 
 export function botMove(room) {
   const {table,players,mode}=room;
+  if(mode==='mahjong'&&['seating','opening'].includes(table.stage))return null;
+  if(mode==='mahjong'&&['exchange','missing'].includes(table.stage)){
+    const picked=table.stage==='exchange'?table.exchanges:table.missing;
+    const seat=players.findIndex((player,i)=>player.bot&&picked[i]===null);
+    return seat<0?null:{seat,command:mahjongSetupChoice(table,seat)};
+  }
   if(mode==='mahjong'&&table.claim) {
     const seat=players.findIndex((player,index)=>player.bot&&table.claim.options[index]?.length
       &&!Object.hasOwn(table.claim.answers,index));

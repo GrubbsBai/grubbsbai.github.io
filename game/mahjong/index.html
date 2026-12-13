@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>麻将 · 摸鱼搭子</title><script src="../interface.js?v=2"></script><link rel="stylesheet" href="../table.css?v=38"><script type="module" src="../table-ui.js?v=39"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>麻将 · 摸鱼搭子</title><script src="../interface.js?v=2"></script><link rel="stylesheet" href="../table.css?v=38"><script type="module" src="../table-ui.js?v=40"></script></head>
 <body data-game="mahjong">
 <header class="bar"><a href="../">返回摸鱼搭子</a><span class="mark">麻将</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
@@ -11,7 +11,7 @@
 <h2>创建房间</h2><label>房间名称<input name="roomName" maxlength="24" required autocomplete="off"></label>
 <label class="password-option"><input type="checkbox" name="passwordProtected"> 设置密码</label>
 <label data-room-password hidden>房间密码<input type="password" name="password" minlength="4" maxlength="64" autocomplete="new-password" disabled></label>
-<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" value="4" required></label><label>游戏规则<select name="rule"><option value="standard">基础规则（可点炮）</option><option value="self-draw">仅自摸</option></select></label></div>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" value="4" required></label><label>游戏规则<select name="rule"><option value="standard">推倒胡</option><option value="self-draw">推倒胡 · 仅自摸</option><option value="guangdong">广东麻将 · 自摸简化</option><option value="blood-battle">四川麻将 · 血战到底</option><option value="blood-flow">四川麻将 · 血流成河</option></select></label></div>
 <button class="primary">创建房间</button>
 </form>
 <form id="join" class="panel">
@@ -27,7 +27,7 @@
 <div id="roster" class="panel" hidden>
 <h3>玩家与累计积分</h3><ul id="players" class="players"></ul><p id="waiting"></p>
 <form class="lobby-settings" id="lobby-settings" hidden>
-<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" required></label><label>游戏规则<select name="rule"><option value="standard">基础规则（可点炮）</option><option value="self-draw">仅自摸</option></select></label></div>
+<div class="room-settings"><label>游戏局数<input type="number" name="rounds" min="1" max="16" required></label><label>游戏规则<select name="rule"><option value="standard">推倒胡</option><option value="self-draw">推倒胡 · 仅自摸</option><option value="guangdong">广东麻将 · 自摸简化</option><option value="blood-battle">四川麻将 · 血战到底</option><option value="blood-flow">四川麻将 · 血流成河</option></select></label></div>
 <button>保存设置</button>
 </form>
 <div class="actions table-actions"><button id="add-bot" type="button" hidden>添加机器人</button><button id="start" class="primary" type="button" hidden>开始游戏</button><button id="prepare" type="button" hidden>返回准备阶段</button></div>
@@ -41,7 +41,11 @@
 <div id="moves" class="actions"></div>
 </section>
 </section>
-<details class="panel rules"><summary>本桌规则</summary><p>136 张牌，含万、筒、条与字牌。支持吃上家、碰、明杠、暗杠、补杠、四组一对和七对。胡优先于碰杠、碰杠优先于吃，同等优先级由离出牌者最近的玩家先得。自摸每家付 1 分，点炮方付 3 分，流局不计分。此桌无番数、花牌、一炮多响和抢杠胡。</p></details>
+<details class="panel rules"><summary>本桌规则</summary>
+<p>首次开局先随机分配东南西北座位。每局四家各掷两颗骰子，比总点数，最高点并列则由并列玩家重掷。庄家在发牌后先摸牌。</p>
+<p>推倒胡使用 136 张牌，可吃碰杠，支持四组一对和七对。一家胡牌即结算。广东自摸简化版只接受自摸，按平胡、碰碰胡、清一色计 1、2、4 分，取最高一项。</p>
+<p>四川血战与血流使用 108 张万、条、筒，先顺时针换三张，再定缺。可碰杠，不能吃，手中有定缺牌须优先打出。血战胡过即退出本局，三家胡牌或牌墙摸完结算。血流胡过可继续胡，胡过后每巡摸什么打什么，牌墙摸完结算。</p>
+<p>除广东自摸简化版外，自摸时在局的其他玩家各付 1 分，点炮者付 3 分。四川玩法采用固定分，无额外番种、杠分、查花猪或查叫。</p></details>
 </main>
 </body>
 </html>

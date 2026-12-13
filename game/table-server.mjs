@@ -1,6 +1,6 @@
 import {roomAccess,authorizeRoomJoin,displayRoomName,inviteFor,ROOM_IDLE_MS,MAX_ROOMS,ONLINE_MS,publicPlayerId,kickSeat} from './server.mjs';
 import {landlordStart,landlordMove,landlordView} from './landlord.mjs';
-import {mahjongStart,mahjongMove,mahjongView,resolveMahjong} from './mahjong.mjs';
+import {mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,mahjongRules} from './mahjong.mjs';
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 import {pokerStart,pokerMove,pokerView} from './poker.mjs';
@@ -28,7 +28,7 @@ function parseSettings(mode,input,prior=defaults) {
   const rounds=Number(input.rounds??prior.rounds);
   const rule=input.rule??prior.rule;
   assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=16,'局数须为 1–16 局');
-  assert(rule==='standard'||(Object.hasOwn(alternateRule,mode)&&rule===alternateRule[mode]),'请选择可用的规则');
+  assert(mode==='mahjong'?mahjongRules.includes(rule):rule==='standard'||(Object.hasOwn(alternateRule,mode)&&rule===alternateRule[mode]),'请选择可用的规则');
   return {rounds,rule};
 }
 function shuffle(items) {
@@ -120,6 +120,12 @@ export async function tableGame(request,store,origin,mode) {
           }
           continue;
         }
+        if(mode==='mahjong'&&room.phase==='play'&&advanceMahjongSetup(room,kit(now))){
+          room.revision++;room.touched=now;
+          if(!await store.write(record,room))continue;
+          if(action==='state')return reply({room:await tableView(store,room,seat)});
+          return reply({error:'准备阶段已推进，请重试'},409);
+        }
         if(mode==='mahjong'&&room.phase==='play'&&room.table.claim?.deadline<=now){
           resolveMahjong(room,kit(now));room.revision++;room.touched=now;
           if(!await store.write(record,room))continue;
@@ -182,7 +188,8 @@ export async function tableGame(request,store,origin,mode) {
           engines[mode].start(room,shuffle,finish);
         } else if(action==='move'){
           assert(room.phase==='play','本局已结束');
-          assert(cmd.revision===room.revision,'对局已推进，请重试');
+          const parallelSetup=mode==='mahjong'&&['exchange','missing'].includes(room.table.stage)&&cmd.move===room.table.stage;
+          assert(parallelSetup?cmd.hand===room.hand:cmd.revision===room.revision,'对局已推进，请重试');
           const pendingClaim=mode==='mahjong'?room.table.claim:null;
           await engines[mode].move(room,seat,cmd,kit(now));
           if(!pendingClaim||pendingClaim!==room.table.claim)room.revision++;
