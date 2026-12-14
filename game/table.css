@@ -173,7 +173,7 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) [data-game=poker] #card-table #center{width:100%}
 :root:not([data-ui=office]) [data-game=poker] #center .holdem-cards{width:100%;flex-wrap:nowrap}
 :root:not([data-ui=office]) [data-game=poker] #center .holdem-card{
-  flex:0 1 calc((100% - 1.4rem) / 5);min-width:0;width:auto;max-width:3.4rem;height:auto;aspect-ratio:104 / 144
+  flex:0 1 calc((100% - 1.4rem) / 5);min-width:0;width:auto;max-width:clamp(1.45rem,4.25vw,3.4rem);height:auto;aspect-ratio:104 / 144
 }
 :root:not([data-ui=office]) .felt-pot{
   display:inline-block;padding:.28rem .62rem;border:1px solid #e0cf9c66;border-radius:1rem;
@@ -416,7 +416,10 @@ summary{cursor:pointer;font-weight:780}
 .poker-seat-table{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:.28rem;min-width:0;flex-wrap:wrap}
 #card-table .poker-public-cards{margin:0;gap:.12rem;flex-wrap:nowrap}
 #card-table .poker-public-cards .holdem-card{
- flex:none;width:auto;height:calc(var(--felt-avatar-size) * 1.15);aspect-ratio:104 / 144
+ flex:none;width:auto;height:1.95rem;aspect-ratio:104 / 144
+}
+@media(max-width:37rem){
+  #card-table .poker-public-cards .holdem-card{height:1.5rem}
 }
 .poker-public-cards.folded{opacity:.55}
 .holdem-card.poker-card-back{
