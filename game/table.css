@@ -234,6 +234,8 @@ summary{cursor:pointer;font-weight:780}
 .felt-chips.front .felt-chip:nth-child(3){z-index:2}
 .felt-chips.front .felt-chip:nth-child(4){z-index:3}
 .felt-chips.front .felt-chip+.felt-chip{margin-bottom:-1.63rem}
+/* Lower chips contribute only the visible lower edge of the sprite. */
+.felt-chips.front .felt-chip:not(:last-child){clip-path:inset(55% 0 0)}
 .felt-chips.top .felt-chip-stack{flex-direction:row}
 .felt-chips.top .felt-chip+.felt-chip{margin-inline-start:-1.35rem}
 .felt-chip-count{font-size:.72rem;color:#fff8e8}
