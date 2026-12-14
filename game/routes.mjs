@@ -3,6 +3,8 @@ export const assets={
   '/draw/':['draw/index.html','text/html'],
   '/mahjong/':['mahjong/index.html','text/html'],
   '/landlord/':['landlord/index.html','text/html'],
+  '/undercover/':['undercover/index.html','text/html'],
+  '/art/undercover.webp':['art/undercover.webp','image/webp'],
   '/soup/':['soup/index.html','text/html'],
   '/poker/':['poker/index.html','text/html'],
   '/art/poker.webp':['art/poker.webp','image/webp'],
@@ -37,5 +39,6 @@ export const apiPaths={
   '/mahjong/api/':'mahjong',
   '/gomoku/api/':'gomoku',
   '/soup/api/':'soup',
+  '/undercover/api/':'undercover',
   '/poker/api/':'poker'
 };

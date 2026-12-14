@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
-const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker';
-const ruleLabel=rule=>soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
+const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker',undercover=mode==='undercover';
+const ruleLabel=rule=>undercover?'轮流发言 · 投票':soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
@@ -180,7 +180,7 @@ function group(title,tiles){const box=element('div','','piece-group');box.append
 function updateTimer(){
  const end=room?.phase==='play'?(room.table?.deadline??room.table?.claim?.deadline):null;
  show('timer',!!end);
- if(end)$('timer').textContent=Math.max(0,Math.ceil((end-(performance.now()-clockOffset))/1000))+(room.table.deadline?' 秒准备':' 秒应答');
+ if(end)$('timer').textContent=Math.max(0,Math.ceil((end-(performance.now()-clockOffset))/1000))+(undercover?' 秒':room.table.deadline?' 秒准备':' 秒应答');
 }
 function renderActions(){
  const {table,phase,seat}=room;
@@ -248,6 +248,47 @@ function renderGomoku(table,seat,phase,players) {
  });
  show('result',!playing);
  if(!playing) $('result').replaceChildren(element('h4','本局积分'),...room.result.deltas.map((delta,i)=>element('p',players[i].name+' +'+delta+' 分')));
+}
+function renderUndercover(table,phase,players,seat){
+ const playing=phase==='play';
+ const speaking=playing&&table.stage==='speech';
+ const voting=playing&&table.stage==='vote';
+ const myTurn=speaking&&table.turn===seat;
+ $('notice').textContent=!playing?room.result.summary:speaking
+  ?'第 '+table.round+' 轮 · '+players[table.turn].name+' 发言'
+  :'第 '+table.round+' 轮 · '+(table.runoff?'平票重投':'投票');
+ $('undercover-word').textContent=table.word;
+ const entries=table.speeches.map(({seat,text,round})=>element('li','第 '+round+' 轮 · '+players[seat].name+'：'+(text??'跳过')));
+ $('undercover-speeches').replaceChildren(...entries);
+ $('undercover-ballots').replaceChildren(...table.ballots.map(ballot=>{
+  const tally=ballot.totals.map(({seat,count})=>players[seat].name+' '+count+' 票').join('、');
+  return element('li','第 '+ballot.round+' 轮'+(ballot.runoff?'重投':'')+'：'+tally+
+   (ballot.eliminated===null?'，无人出局':'，'+players[ballot.eliminated].name+' 出局'));
+ }));
+ show('undercover-history',table.ballots.length>0);
+ show('undercover-speak',myTurn);
+ show('undercover-vote',voting);
+ $('undercover-vote-status').textContent=voting?table.voted+' / '+table.voters+' 人已投票':'';
+ $('undercover-options').replaceChildren(...table.options.map(target=>button('投给 '+players[target].name,()=>{
+  act('move',{kind:'vote',target,round:table.round,runoff:table.runoff,hand:room.hand});
+ })));
+ show('result',!playing);
+ if(!playing)$('result').replaceChildren(
+  element('h4','卧底是 '+players[table.spy].name),
+  element('p','平民词语：'+table.civilianWord+' · 卧底词语：'+table.undercoverWord)
+ );
+}
+if(undercover){
+ $('undercover-speak').onsubmit=async event=>{
+  event.preventDefault();
+  const field=event.currentTarget.elements.text;
+  const text=field.value.trim();
+  if(await act('move',{kind:'speak',text,revision:room.revision}))field.value='';
+ };
+ $('undercover-pass').onclick=()=>{
+  $('undercover-speak').reset();
+  act('move',{kind:'skip',revision:room.revision});
+ };
 }
 function renderSoup(table,phase) {
  const playing=phase==='play';
@@ -633,7 +674,7 @@ function render(){
   const li=element('li','','player');
   if(table?.turn===i&&phase==='play')li.classList.add('current');
   const detail=[p.bot?'机器人':p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
-    table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
+    undercover&&table&&!table.active[i]?'已出局':'',table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':soup?'':p.score+' 分'));
   if(room.host&&prep&&i!==seat&&p.id) {
    const kick=button('踢出',()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:p.id});});
@@ -642,7 +683,7 @@ function render(){
   }
   return li;
  }));
- const ready=(soup||(poker?players.length>=2:players.length===limit))&&players.every(p=>p.name);
+ const ready=players.length>=(soup?1:poker?2:undercover?3:limit)&&players.every(p=>p.name);
  if($('add-bot')) {
   show('add-bot',room.host&&prep&&!!room.name);
   $('add-bot').disabled=players.length>=limit;
@@ -660,11 +701,12 @@ function render(){
   }
  }
  $('start').disabled=!ready;$('start').textContent=phase==='results'?(soup?'下一题':poker?'下一手':'下一局'):'开始游戏';
- $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker?'至少需要两位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
+ $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker?'至少需要两位玩家填写昵称。':undercover?'至少需要三位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
  show('board',!!table);
  if(!table)return;
  if(poker){renderPoker(table,phase);return;}
  if(soup){renderSoup(table,phase);return;}
+ if(undercover){renderUndercover(table,phase,players,seat);return;}
  if(gomoku){renderGomoku(table,seat,phase,players);return;}
  $('notice').textContent=phase==='results'?room.result.summary:table.notice;
  const center=[];
