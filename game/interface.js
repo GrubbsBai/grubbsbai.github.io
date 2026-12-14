@@ -1,6 +1,12 @@
 (() => {
   const key='draw-relay-ui';
   const root=document.documentElement;
+  const workerURL=new URL('./art-cache.js',document.currentScript.src);
+  if('serviceWorker' in navigator&&workerURL.origin===location.origin){
+    window.addEventListener('load',()=>{
+      navigator.serviceWorker.register(workerURL).catch(()=>{});
+    },{once:true});
+  }
   function apply(mode) {
     root.dataset.ui=mode==='office'?'office':'immersive';
     for(const button of document.querySelectorAll('[data-ui-choice]')) {

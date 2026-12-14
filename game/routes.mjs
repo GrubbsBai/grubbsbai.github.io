@@ -9,6 +9,7 @@ export const assets={
   '/poker/':['poker/index.html','text/html'],
   '/art/poker.webp':['art/poker.webp','image/webp'],
   '/gomoku/':['gomoku/index.html','text/html'],
+  '/art-cache.js':['art-cache.js','text/javascript'],
   '/interface.js':['interface.js','text/javascript'],
   '/art/draw.webp':['art/draw.webp','image/webp'],
   '/art/mahjong-winds.webp':['art/mahjong-winds.webp','image/webp'],

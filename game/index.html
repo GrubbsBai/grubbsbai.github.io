@@ -1,18 +1,22 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>摸鱼搭子 · GrubbsBai</title><script src="./interface.js?v=1"></script><link rel="stylesheet" href="./table.css?v=42"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>摸鱼搭子 · GrubbsBai</title><script src="./interface.js?v=43"></script>
+<link rel="preload" as="image" href="./art/draw.webp?v=43" fetchpriority="high">
+<link rel="preload" as="image" href="./art/mahjong.webp?v=43" media="(width > 42rem)">
+<link rel="preload" as="image" href="./art/landlord.webp?v=43" media="(width > 42rem)">
+<link rel="stylesheet" href="./table.css?v=43"></head>
 <body class="hub">
 <header class="bar"><a class="mark" href="./">摸鱼搭子</a><a href="../">返回个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
 <section class="banner"><h1>选一个游戏开局</h1><p>创建房间，分享房间链接，或从列表直接加入。</p></section>
 <section class="game-grid" aria-label="选择游戏">
-<a class="game-card draw-card" href="./draw/?v=13"><div class="art" aria-hidden="true"><img src="./art/draw.webp" alt="" decoding="async"></div><h2>你画我歪</h2><p>你画我猜和猜画传递 · 2–8 人</p><p data-playing="draw">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card mahjong-card" href="./mahjong/"><div class="art" aria-hidden="true"><img src="./art/mahjong.webp" alt="" decoding="async"></div><h2>麻将</h2><p>四人基础规则 · 吃碰杠胡</p><p data-playing="mahjong">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card landlord-card" href="./landlord/"><div class="art" aria-hidden="true"><img src="./art/landlord.webp" alt="" decoding="async"></div><h2>斗地主</h2><p>三人叫分 · 地主对农民</p><p data-playing="landlord">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card gomoku-card" href="./gomoku/"><div class="art" aria-hidden="true"><img src="./art/gomoku.webp" alt="" decoding="async"></div><h2>五子棋</h2><p>两人对弈 · 轮流执黑</p><p data-playing="gomoku">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card soup-card" href="./soup/"><div class="art" aria-hidden="true"><img src="./art/soup.webp" alt="" decoding="async"></div><h2>海龟汤</h2><p>纯文字推理 · 1–8 人</p><p data-playing="soup">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card poker-card" href="./poker/"><div class="art" aria-hidden="true"><img src="./art/poker.webp" alt="" decoding="async"></div><h2>德州扑克</h2><p>无限注 · 2–8 人 · 虚拟筹码</p><p data-playing="poker">-- 人在玩</p><strong>进入游戏</strong></a>
-<a class="game-card undercover-card" href="./undercover/"><div class="art" aria-hidden="true"><img src="./art/undercover.webp" alt="" decoding="async"></div><h2>谁是卧底</h2><p>轮流发言与投票 · 3–8 人</p><p data-playing="undercover">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card draw-card" href="./draw/?v=13"><div class="art" aria-hidden="true"><img src="./art/draw.webp?v=43" alt="" decoding="async" fetchpriority="high"></div><h2>你画我歪</h2><p>你画我猜和猜画传递 · 2–8 人</p><p data-playing="draw">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card mahjong-card" href="./mahjong/"><div class="art" aria-hidden="true"><img src="./art/mahjong.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>麻将</h2><p>四人基础规则 · 吃碰杠胡</p><p data-playing="mahjong">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card landlord-card" href="./landlord/"><div class="art" aria-hidden="true"><img src="./art/landlord.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>斗地主</h2><p>三人叫分 · 地主对农民</p><p data-playing="landlord">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card gomoku-card" href="./gomoku/"><div class="art" aria-hidden="true"><img src="./art/gomoku.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>五子棋</h2><p>两人对弈 · 轮流执黑</p><p data-playing="gomoku">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card soup-card" href="./soup/"><div class="art" aria-hidden="true"><img src="./art/soup.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>海龟汤</h2><p>纯文字推理 · 1–8 人</p><p data-playing="soup">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card poker-card" href="./poker/"><div class="art" aria-hidden="true"><img src="./art/poker.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>德州扑克</h2><p>无限注 · 2–8 人 · 虚拟筹码</p><p data-playing="poker">-- 人在玩</p><strong>进入游戏</strong></a>
+<a class="game-card undercover-card" href="./undercover/"><div class="art" aria-hidden="true"><img src="./art/undercover.webp?v=43" alt="" decoding="async" loading="lazy"></div><h2>谁是卧底</h2><p>轮流发言与投票 · 3–8 人</p><p data-playing="undercover">-- 人在玩</p><strong>进入游戏</strong></a>
 </section>
 </main>
 <script type="module">
