@@ -483,7 +483,8 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) [data-game=landlord] .hand.landlord-stack{
  --landlord-card-width:clamp(1.2rem,10.6vw,3.4rem);padding:.45rem 0 .12rem
 }
-.landlord-stack .piece[aria-pressed=true]{position:relative;z-index:1;transform:translateY(-.44rem)}
+:root:not([data-ui=office]) [data-game=landlord] .hand.landlord-stack > .piece{position:relative;z-index:0}
+:root:not([data-ui=office]) [data-game=landlord] .hand.landlord-stack > .piece[aria-pressed=true]{transform:translateY(-.44rem)}
 [data-game=landlord] .felt-seat{flex-wrap:wrap}
 .landlord-seat-cards{
  --landlord-card-width:1.07rem;flex-basis:100%;min-width:0;justify-self:center
@@ -492,4 +493,3 @@ summary{cursor:pointer;font-weight:780}
  align-self:center;justify-self:center;padding:.05rem .08rem;border-radius:.14rem;
  background:#182940;color:#fff;font-size:.62rem;font-variant-numeric:tabular-nums;line-height:1.1
 }
-[data-ui=office] [data-game=landlord] .landlord-stack .piece[aria-pressed=true]{transform:none}
