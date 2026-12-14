@@ -12,7 +12,7 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- const art=mahjong?mahjongArt:poker?['playing-cards-v51.webp?v=51','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v51.webp?v=51']:[];
+ const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52']:[];
  if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
@@ -549,7 +549,7 @@ function chipImage(index,front=false){
  chip.setAttribute('aria-hidden','true');
  return chip;
 }
-function chipStack(amount,compact=false,front=false) {
+function chipStack(amount,{compact=false,front=false}={}) {
  const chips=element('div','','felt-chips'+(compact?' compact':'')+(front?' front':' top'));
  chips.setAttribute('aria-label',amount+' 筹码');
  for(const [index,value] of chipValues.entries()) {
@@ -620,7 +620,7 @@ function renderCardTable(table,phase) {
      cards.classList.toggle('folded',table.folded[index]);
      row.append(cards);
     }
-    if(phase==='play'&&amount>0)row.append(chipStack(amount,true));
+    if(phase==='play'&&amount>0)row.append(chipStack(amount,{compact:true}));
     seat.append(row);
    }
   }
@@ -631,7 +631,7 @@ function pokerCommunity(cards) {
  const row=holdemCards(cards);
  if(immersiveTable()) {
   for(let i=cards.length;i<5;i++){
-   const slot=element('span','','holdem-card felt-slot');
+   const slot=element('span','','holdem-card poker-card-back');
    slot.setAttribute('aria-hidden','true');
    row.append(slot);
   }
@@ -659,8 +659,8 @@ function renderPoker(table,phase) {
  if(immersive){
   const balance=table.stacks[room.seat];
   const wallet=element('div','','poker-wallet');
-  wallet.append(element('strong','我的筹码 '+balance));
-  if(balance>0)wallet.append(chipStack(balance,false,true));
+  wallet.append(element('strong','剩余筹码 '+balance));
+  if(balance>0)wallet.append(chipStack(balance,{front:true}));
   $('poker-hand').append(wallet);
  }
  show('poker-actions',!!options);

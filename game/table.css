@@ -177,7 +177,6 @@ summary{cursor:pointer;font-weight:780}
   display:inline-block;padding:.28rem .62rem;border:1px solid #e0cf9c66;border-radius:1rem;
   background:#172f3199;color:#fff1cd;font-size:clamp(.72rem,1.6vw,.9rem);font-weight:800
 }
-:root:not([data-ui=office]) .felt-slot{background:#162f3b44;border:1px dashed #f8edd979;box-shadow:none}
 .felt-seat{
   display:flex;align-items:center;gap:.4rem;width:max-content;max-width:100%;min-width:0;padding:.32rem .48rem;
   background:#1d2b3a;border:1px solid #ffffff3b;border-radius:.65rem;box-shadow:0 .15rem .3rem #14233070
@@ -235,7 +234,7 @@ summary{cursor:pointer;font-weight:780}
 .felt-chips.compact.top .felt-chip+.felt-chip{margin-inline-start:-.83rem}
 .felt-chips.compact .felt-chip-count{font-size:.55rem}
 [data-game=poker] .felt-seat{flex-wrap:wrap}
-[data-game=poker] .felt-seat .felt-chips{flex-basis:100%}
+[data-game=poker] .felt-seat .felt-chips{flex:0 1 auto}
 @media(max-width:37rem){
   :root:not([data-ui=office]) #card-table{grid-template-columns:minmax(0,1fr) minmax(0,2.45fr) minmax(0,1fr)}
 }
@@ -401,7 +400,7 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] .piece:focus-visible{outline:1px solid currentColor}
 
 :is(.piece,.holdem-card).playing-card-art{
-  background-image:url('./art/playing-cards-v51.webp?v=51');background-size:1300% 500%;
+  background-image:url('./art/playing-cards-v52.webp?v=52');background-size:1300% 500%;
   background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none
 }
 .piece.playing-card-art[aria-pressed=true]{background-color:transparent;outline:2px solid #ffda83;outline-offset:1px}

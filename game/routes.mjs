@@ -10,6 +10,7 @@ export const assets={
   '/art/poker-chips-v51.webp':['art/poker-chips-v51.webp','image/webp'],
   '/art/playing-card-back-v51.webp':['art/playing-card-back-v51.webp','image/webp'],
   '/art/playing-cards-v51.webp':['art/playing-cards-v51.webp','image/webp'],
+  '/art/playing-cards-v52.webp':['art/playing-cards-v52.webp','image/webp'],
   '/art/playing-cards-v50.webp':['art/playing-cards-v50.webp','image/webp'],
   '/art/playing-cards-v49.webp':['art/playing-cards-v49.webp','image/webp'],
   '/art/playing-cards-v48.webp':['art/playing-cards-v48.webp','image/webp'],
