@@ -1,3 +1,4 @@
+import {setupChat} from './chat-ui.js?v=62';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
 const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker',undercover=mode==='undercover';
@@ -263,15 +264,33 @@ function renderUndercover(table,phase,players,seat){
   ?'第 '+table.round+' 轮 · '+players[table.turn].name+' 发言'
   :'第 '+table.round+' 轮 · '+(table.runoff?'平票重投':'投票');
  $('undercover-word').textContent=table.word;
- const entries=table.speeches.map(({seat,text,round})=>element('li','第 '+round+' 轮 · '+players[seat].name+'：'+(text??'跳过')));
- $('undercover-speeches').replaceChildren(...entries);
+ const log=$('chat-log');
+ const key=room.code+':'+room.hand+':'+JSON.stringify(table.speeches);
+ if(log.dataset.transcript!==key){
+  log.dataset.transcript=key;
+  log.replaceChildren(...table.speeches.map(({seat,text,round})=>{
+   const line=element('li');
+   line.append(element('strong',players[seat].name),document.createTextNode(' · 第 '+round+' 轮：'+(text??'跳过')));
+   return line;
+  }));
+  log.scrollTop=log.scrollHeight;
+ }
+ const form=$('chat-form');
+ const turnKey=room.code+':'+room.hand+':'+table.round+':'+table.turn;
+ if(form.dataset.turn!==turnKey){
+  form.dataset.turn=turnKey;
+  form.reset();
+  undercoverChat.toggleEmoji(false);
+ }
+ show('chat-form',myTurn);
+ show('undercover-pass',myTurn);
+ $('undercover-chat-hint').textContent=myTurn?'请在倒计时结束前描述你的词语。':speaking?'等待 '+players[table.turn].name+' 发言。':voting?'发言已结束，请投票。':'本局发言已结束。';
  $('undercover-ballots').replaceChildren(...table.ballots.map(ballot=>{
   const tally=ballot.totals.map(({seat,count})=>players[seat].name+' '+count+' 票').join('、');
   return element('li','第 '+ballot.round+' 轮'+(ballot.runoff?'重投':'')+'：'+tally+
    (ballot.eliminated===null?'，无人出局':'，'+players[ballot.eliminated].name+' 出局'));
  }));
  show('undercover-history',table.ballots.length>0);
- show('undercover-speak',myTurn);
  show('undercover-vote',voting);
  $('undercover-vote-status').textContent=voting?table.voted+' / '+table.voters+' 人已投票':'';
  $('undercover-options').replaceChildren(...table.options.map(target=>button('投给 '+players[target].name,()=>{
@@ -283,17 +302,31 @@ function renderUndercover(table,phase,players,seat){
   element('p','平民词语：'+table.civilianWord+' · 卧底词语：'+table.undercoverWord)
  );
 }
+const undercoverChat=undercover?setupChat($('chat-panel')):null;
 if(undercover){
- $('undercover-speak').onsubmit=async event=>{
+ let submitting=false;
+ async function sendSpeech(kind) {
+  const form=$('chat-form');
+  if(form.hidden||submitting)return;
+  const text=form.elements.text.value.trim();
+  if(kind==='speak'&&!text)return;
+  submitting=true;
+  const send=$('undercover-send');
+  send.disabled=true;
+  $('undercover-pass').disabled=true;
+  try{
+   if(await act('move',{kind,text,revision:room.revision}))form.reset();
+  }finally{
+   submitting=false;
+   send.disabled=false;
+   $('undercover-pass').disabled=false;
+  }
+ }
+ $('chat-form').onsubmit=event=>{
   event.preventDefault();
-  const field=event.currentTarget.elements.text;
-  const text=field.value.trim();
-  if(await act('move',{kind:'speak',text,revision:room.revision}))field.value='';
+  sendSpeech('speak');
  };
- $('undercover-pass').onclick=()=>{
-  $('undercover-speak').reset();
-  act('move',{kind:'skip',revision:room.revision});
- };
+ $('undercover-pass').onclick=()=>sendSpeech('skip');
 }
 function renderSoup(table,phase) {
  const playing=phase==='play';

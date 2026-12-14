@@ -41,6 +41,8 @@ export const assets={
   '/art/soup.webp':['art/soup.webp','image/webp'],
   '/style.css':['style.css','text/css'],
   '/app.js':['app.js','text/javascript'],
+  '/chat-ui.js':['chat-ui.js','text/javascript'],
+  '/chat.css':['chat.css','text/css'],
   '/table.css':['table.css','text/css'],
   '/table-ui.js':['table-ui.js','text/javascript']
 };

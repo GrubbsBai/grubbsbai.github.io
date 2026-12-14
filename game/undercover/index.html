@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>谁是卧底 · 摸鱼搭子</title><script src="../interface.js?v=2"></script><link rel="stylesheet" href="../table.css?v=42"><script type="module" src="../table-ui.js?v=42"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>谁是卧底 · 摸鱼搭子</title><script src="../interface.js?v=2"></script><link rel="stylesheet" href="../table.css?v=62"><link rel="stylesheet" href="../chat.css?v=62"><script type="module" src="../table-ui.js?v=62"></script></head>
 <body data-game="undercover">
 <header class="bar"><a href="../">返回摸鱼搭子</a><span class="mark">谁是卧底</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
@@ -32,11 +32,19 @@
 <section id="board" class="board" hidden aria-label="谁是卧底牌桌">
 <div class="board-head"><h3 id="notice" aria-live="polite"></h3><span id="timer" role="timer" hidden></span></div>
 <div class="undercover-word"><span>只有你能看到的词语</span><strong id="undercover-word"></strong></div>
-<section class="undercover-record"><h4>发言记录</h4><ol id="undercover-speeches" class="soup-chat"></ol></section>
-<form id="undercover-speak" class="undercover-speak" hidden>
-<label>描述你的词语<input name="text" maxlength="160" required autocomplete="off" enterkeyhint="send"></label>
-<div class="actions"><button type="submit" class="primary">提交发言</button><button type="button" id="undercover-pass">跳过</button></div>
+<aside id="chat-panel" class="panel chat-panel" aria-labelledby="chat-title">
+<div id="chat-grip" class="chat-grip"><h3 id="chat-title">发言聊天</h3><button id="chat-reset" type="button" class="secondary" hidden>归位</button></div>
+<ol id="chat-log" class="chat-log" role="log" aria-label="发言记录"></ol>
+<form id="chat-form" class="chat-compose">
+<label for="chat-input" class="visually-hidden">描述你的词语</label>
+<input id="chat-input" name="text" maxlength="160" enterkeyhint="send" required autocomplete="off" placeholder="描述你的词语">
+<button id="emoji-toggle" type="button" class="secondary emoji-toggle" aria-label="选择表情" aria-expanded="false" aria-controls="emoji-picker">😊</button>
+<button id="undercover-send" type="submit" class="primary">发送</button>
+<div id="emoji-picker" class="emoji-picker" aria-label="常用表情" hidden></div>
 </form>
+<p id="undercover-chat-hint" class="undercover-chat-hint"></p>
+<button type="button" id="undercover-pass" hidden>跳过发言</button>
+</aside>
 <section id="undercover-vote" hidden><p id="undercover-vote-status"></p><div id="undercover-options" class="actions"></div></section>
 <section id="undercover-history" class="undercover-record" hidden><h4>投票结果</h4><ol id="undercover-ballots"></ol></section>
 <div id="result" class="result" hidden></div>
