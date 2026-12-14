@@ -416,9 +416,11 @@ summary{cursor:pointer;font-weight:780}
  border:0;box-shadow:none;background:transparent url('./art/playing-card-back-v51.webp?v=51') center / 100% 100% no-repeat
 }
 :root:not([data-ui=office]) [data-game=poker] #poker-hand{
- display:flex;align-items:center;justify-content:center;gap:.8rem;flex-wrap:wrap
+ display:flex;align-items:end;justify-content:center;gap:.25rem .15rem;flex-wrap:wrap
 }
 .poker-own-cards,.poker-wallet{display:grid;justify-items:center;min-width:0;gap:.2rem}
+.poker-wallet .felt-chips.front{align-items:flex-end;column-gap:0}
+.poker-wallet .felt-chips.front .felt-chip-group{margin-inline:-.072rem}
 .poker-raise-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;flex-basis:100%}
 .poker-raise-chips button{display:grid;justify-items:center;gap:.05rem;padding:.2rem .36rem;font-size:.7rem}
 .poker-raise-chips button:disabled{opacity:.45}

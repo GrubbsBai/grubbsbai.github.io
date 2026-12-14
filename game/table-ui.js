@@ -557,11 +557,11 @@ function chipStack(amount,{compact=false,front=false}={}) {
   amount%=value;
   if(!count) continue;
   const group=element('span','','felt-chip-group');
-  group.title=count+' × '+value;
+  group.title=front?value+' 面值筹码':count+' × '+value;
   const stack=element('span','','felt-chip-stack');
   for(let layer=0;layer<Math.min(count,front?4:3);layer++)stack.append(chipImage(index,front));
   group.append(stack);
-  if(count>1) group.append(element('span','×'+count,'felt-chip-count'));
+  if(count>1&&!front) group.append(element('span','×'+count,'felt-chip-count'));
   chips.append(group);
  }
  return chips;
