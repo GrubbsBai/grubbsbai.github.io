@@ -5,6 +5,29 @@ const ruleLabel=rule=>soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
+// Use the exact versioned URLs from table.css so CSS can reuse the image loads.
+const mahjongArt=[
+ 'mahjong-table.webp?v=28','mahjong-racks-v33.svg?v=33','mahjong-compass.webp?v=28',
+ 'mahjong-dice.webp?v=27','mahjong-face.webp?v=38','mahjong-winds.webp?v=28'
+];
+const warmedImages=new Map();
+function warmTableArt(background=false){
+ if(!mahjong||document.documentElement.dataset.ui==='office')return;
+ const connection=navigator.connection;
+ if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
+ for(const asset of mahjongArt){
+  if(warmedImages.has(asset))continue;
+  const image=new Image();
+  warmedImages.set(asset,image);
+  image.fetchPriority=background?'low':'auto';
+  image.decoding='async';
+  image.onerror=()=>warmedImages.delete(asset);
+  image.src=new URL('./art/'+asset,import.meta.url).href;
+  // Prime decoding as well as the HTTP cache, without waiting in the room flow.
+  if(image.decode)void image.decode().catch(()=>{});
+ }
+}
+
 function load(key,area=localStorage){try{return JSON.parse(area.getItem(key));}catch{return null;}}
 function save(key,value,area=localStorage){try{if(value)area.setItem(key,JSON.stringify(value));else area.removeItem(key);}catch{}}
 let session=load(sessionKey,sessionStorage)??load(key+'recent');
@@ -36,6 +59,7 @@ function lobby(forget=false){
 }
 async function act(action,data={},reportError=message){
  if(busy)return false;
+ if(action==='create'||action==='join'||action==='start')warmTableArt();
  busy=true;requestVersion++;
  try {
   const result=await rpc(action,data);
@@ -50,6 +74,7 @@ async function act(action,data={},reportError=message){
 }
 async function resume(saved){
  if(busy)return;
+ warmTableArt();
  busy=true;requestVersion++;
  try {
   const result=await rpc('state',saved);
@@ -689,6 +714,7 @@ function render(){
 }
 if(poker||mahjong||mode==='landlord') {
  new MutationObserver(()=>{
+  if(room)warmTableArt();
   if(room?.table) render();
  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
 }
@@ -712,6 +738,11 @@ if(!soup) $('lobby-settings').onsubmit=async event=>{
  event.preventDefault();
  if(await act('settings',Object.fromEntries(new FormData(event.currentTarget))))message('房间设置已保存');
 };
+if(mahjong){
+ const preload=()=>warmTableArt(true);
+ if('requestIdleCallback' in window)window.requestIdleCallback(preload,{timeout:1500});
+ else setTimeout(preload,250);
+}
 setInterval(poll,1500);
 setInterval(updateTimer,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
