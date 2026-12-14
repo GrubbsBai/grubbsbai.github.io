@@ -449,3 +449,44 @@ summary{cursor:pointer;font-weight:780}
 [data-game=undercover] .chat-panel .visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .undercover-chat-hint{margin:0;font-size:.82rem}
 #undercover-pass{justify-self:end}
+
+
+.corner-card{
+ display:inline-grid;place-content:center;justify-items:center;gap:.06rem;box-sizing:border-box;
+ background:#fff8e7;color:#202842;border:1px solid #dacbb2;border-radius:.18rem;
+ width:1rem;height:1.3rem;font-size:.63rem;line-height:1;white-space:nowrap
+}
+.corner-card.red{color:#a52e4c}
+.corner-card span{font-size:.75rem}
+#landlord-kitty{display:flex;align-items:center;justify-content:center;gap:.2rem;font-size:.68rem}
+#landlord-kitty .corner-card{width:.92rem;height:1.2rem;font-size:.58rem}
+#landlord-kitty .corner-card span{font-size:.64rem}
+#landlord-kitty .corner-card:has(b:only-child){width:1.35rem}
+:root:not([data-ui=office]) [data-game=landlord] #card-table #center{width:100%}
+.landlord-play{display:grid;justify-items:center;gap:.25rem;width:100%;min-width:0}
+.landlord-play p{margin:0;font-size:.82rem}
+:root:not([data-ui=office]) [data-game=landlord] .landlord-stack{
+ display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:0;isolation:isolate
+}
+:root:not([data-ui=office]) [data-game=landlord] .landlord-stack > :is(.piece,.holdem-card){
+ width:var(--landlord-card-width);height:auto;min-height:0;aspect-ratio:104 / 144;border-radius:0;flex:none
+}
+:root:not([data-ui=office]) [data-game=landlord] .landlord-stack > :is(.piece,.holdem-card)+:is(.piece,.holdem-card){
+ margin-inline-start:calc(var(--landlord-card-width) * -2 / 3)
+}
+.landlord-play .landlord-stack{--landlord-card-width:clamp(1rem,5vw,2.8rem);max-width:100%}
+.landlord-play{container-type:inline-size}
+.landlord-play .landlord-stack{--landlord-card-width:min(13.6cqw,clamp(1rem,5vw,2.8rem))}
+:root:not([data-ui=office]) [data-game=landlord] .hand.landlord-stack{
+ --landlord-card-width:clamp(1.2rem,10.6vw,3.4rem);padding:.45rem 0 .12rem
+}
+.landlord-stack .piece[aria-pressed=true]{position:relative;z-index:1;transform:translateY(-.44rem)}
+[data-game=landlord] .felt-seat{flex-wrap:wrap}
+.landlord-seat-cards{
+ --landlord-card-width:1.07rem;flex-basis:100%;min-width:0;justify-self:center
+}
+.landlord-card-count{
+ align-self:center;justify-self:center;padding:.05rem .08rem;border-radius:.14rem;
+ background:#182940;color:#fff;font-size:.62rem;font-variant-numeric:tabular-nums;line-height:1.1
+}
+[data-ui=office] [data-game=landlord] .landlord-stack .piece[aria-pressed=true]{transform:none}

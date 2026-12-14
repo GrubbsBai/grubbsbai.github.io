@@ -13,7 +13,7 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52']:[];
+ const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51']:[];
  if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
@@ -130,6 +130,7 @@ function apply(next){
  updateTimer();
 }
 const suitNames=['黑桃','红桃','梅花','方块'];
+const suitSymbols=['♠','♥','♣','♦'];
 function face(value){
  if(mahjong){
   if(value===-1)return ['▧','',false];
@@ -139,7 +140,7 @@ function face(value){
  }
  if(value>=52)return [value===52?'小王':'大王','♛',value===53];
  const suit=value%4,rank=Math.floor(value/4);
- return [['3','4','5','6','7','8','9','10','J','Q','K','A','2'][rank],['♠','♥','♣','♦'][suit],suit%2===1];
+ return [['3','4','5','6','7','8','9','10','J','Q','K','A','2'][rank],suitSymbols[suit],suit%2===1];
 }
 function piece(value,interactive=false,index=-1,mini=false){
  const [rank,suit,red]=face(value);
@@ -411,6 +412,14 @@ function applyCardArt(node,column,row){
  node.style.backgroundPosition=(column*100/12)+'% '+row*25+'%';
 }
 const holdemRanks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+function cornerCard(rank,symbol,suit) {
+ const label=suitNames[suit]?suitNames[suit]+rank:rank;
+ const card=element('span','','corner-card'+(suit===1||suit===3?' red':''));
+ card.setAttribute('aria-label',label);
+ card.append(element('b',rank));
+ if(symbol&&suit!==null)card.append(element('span',symbol));
+ return card;
+}
 function holdemCards(cards) {
  const row=element('div','','holdem-cards');
  for(const card of cards) {
@@ -623,16 +632,49 @@ function chipStack(amount,{compact=false,front=false}={}) {
  return chips;
 }
 function pokerSeatCards(table,index,playing){
- if(table.hands?.[index]?.length){
-  const cards=holdemCards(table.hands[index]);
-  cards.classList.add('poker-public-cards');
+ const revealed=table.hands?.[index];
+ const cards=element('div','','holdem-cards poker-public-cards');
+ if(revealed?.length){
+  for(const value of revealed){
+   const suit=Math.floor(value/13);
+   cards.append(cornerCard(holdemRanks[value%13],suitSymbols[suit],suit));
+  }
   return cards;
  }
  if(!playing||!(table.dealt?.[index]??true))return null;
- const cards=element('div','','holdem-cards poker-public-cards');
  cards.setAttribute('aria-label','两张盖牌');
  for(let i=0;i<2;i++)cards.append(element('span','','holdem-card poker-card-back'));
  return cards;
+}
+function landlordBacks(count){
+ const stack=element('div','','landlord-seat-cards landlord-stack');
+ stack.setAttribute('aria-label','剩余 '+count+' 张牌');
+ for(let i=0;i<Math.min(count,5);i++){
+  const card=element('span','','holdem-card poker-card-back');
+  card.setAttribute('aria-hidden','true');
+  stack.append(card);
+ }
+ if(count)stack.lastElementChild.append(element('b',count,'landlord-card-count'));
+ else stack.append(element('span','0','landlord-card-count'));
+ return stack;
+}
+function landlordPile(title,values) {
+ if(!immersiveTable())return group(title,values);
+ const row=element('section','','landlord-play');
+ const stack=element('div','','landlord-stack');
+ stack.append(...values.map(value=>piece(value)));
+ row.append(element('p',title),stack);
+ return row;
+}
+function renderLandlordKitty(values) {
+ const kitty=$('landlord-kitty');
+ kitty.hidden=!values.length;
+ if(!values.length){kitty.replaceChildren();return;}
+ kitty.replaceChildren(element('span','地主底牌'),...values.map(value=>{
+  if(!immersiveTable())return piece(value);
+  const [rank,suit]=face(value);
+  return cornerCard(rank,suit,value>=52?null:value%4);
+ }));
 }
 const seatLayout=[
  [],[8],[8,2],[8,4,6],[8,4,2,6],
@@ -680,6 +722,7 @@ function renderCardTable(table,phase) {
     seat.append(row);
    }
   }
+  if(!poker&&offset!==0)seat.append(landlordBacks(table.counts[index]));
   layout.append(seat);
  }
 }
@@ -859,10 +902,10 @@ function render(){
   renderCardTable(table,phase);
   center.push(element('p',table.stage==='bid'?'当前最高叫分：'+table.highest:'底分 '+table.highest+' × '+table.multiplier,immersiveTable()?'felt-pot':''));
   if(table.stage==='bid'&&!immersiveTable())center.push(element('p',table.bids.map((n,i)=>players[i].name+' '+(n===null?'待叫':n===0?'不叫':n+' 分')).join(' · ')));
-  if(table.kitty.length)center.push(group('底牌',table.kitty));
-  if(table.lead)center.push(group(players[table.lead.seat].name+' · '+table.lead.type.kind,table.lead.cards));
+  renderLandlordKitty(table.kitty);
+  if(table.lead)center.push(landlordPile(players[table.lead.seat].name+' · '+table.lead.type.kind,table.lead.cards));
  }
- if(phase==='results'&&table.hands)for(let i=0;i<players.length;i++)if(i!==seat&&table.hands[i].length)center.push(group(players[i].name+' 的手牌',table.hands[i]));
+ if(phase==='results'&&table.hands)for(let i=0;i<players.length;i++)if(i!==seat&&table.hands[i].length)center.push(mahjong?group(players[i].name+' 的手牌',table.hands[i]):landlordPile(players[i].name+' 的手牌',table.hands[i]));
  $('center').replaceChildren(...center);
  show('result',phase==='results');
  if(phase==='results'){
