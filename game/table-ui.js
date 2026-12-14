@@ -12,10 +12,11 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- if(!mahjong||document.documentElement.dataset.ui==='office')return;
+ const art=mahjong?mahjongArt:poker?['playing-cards-v45.webp','poker-chips-v45.webp']:mode==='landlord'?['playing-cards-v45.webp']:[];
+ if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
- for(const asset of mahjongArt){
+ for(const asset of art){
   if(warmedImages.has(asset))continue;
   const image=new Image();
   warmedImages.set(asset,image);
@@ -157,7 +158,7 @@ function piece(value,interactive=false,index=-1,mini=false){
    face.style.backgroundPosition=(value%9*100/8)+'% '+(Math.floor(value/9)*100/3)+'%';
    node.append(face);
   }
- } else if(immersive)node.append(element('b',rank),element('small',suit));
+ } else if(immersive)applyCardArt(node,value>=52?value-52:(Math.floor(value/4)+1)%13,value>=52?4:value%4);
  else node.textContent=label;
  node.setAttribute('aria-label',label);
  if(interactive){node.dataset.index=index;node.setAttribute('aria-pressed',String(selected.has(index)));}
@@ -372,8 +373,11 @@ if(soup) {
   if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});
  };
 }
+function applyCardArt(node,column,row){
+ node.classList.add('playing-card-art');
+ node.style.backgroundPosition=(column*100/12)+'% '+row*25+'%';
+}
 const holdemRanks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
-const holdemSuits=['♠','♥','♣','♦'];
 function holdemCards(cards) {
  const row=element('div','','holdem-cards');
  for(const card of cards) {
@@ -381,7 +385,8 @@ function holdemCards(cards) {
   const rank=holdemRanks[card%13];
   const label=suitNames[suit]+rank;
   const immersive=immersiveTable();
-  const cardNode=element('span',immersive?rank+holdemSuits[suit]:label,'holdem-card'+(immersive&&suit%2?' red':''));
+  const cardNode=element('span',immersive?'':label,'holdem-card');
+  if(immersive)applyCardArt(cardNode,card%13,suit);
   cardNode.setAttribute('aria-label',label);
   row.append(cardNode);
  }
@@ -538,17 +543,24 @@ function renderMahjongTable(table) {
 }
 
 const chipValues=[10000,1000,500,100,25,10,5,1];
-function chipStack(amount,compact=false) {
+function chipStack(amount,compact=false,front=false) {
  const chips=element('div','','felt-chips'+(compact?' compact':''));
  chips.setAttribute('aria-label',amount+' 筹码');
- for(const value of chipValues) {
+ for(const [index,value] of chipValues.entries()) {
   const count=Math.floor(amount/value);
   amount%=value;
   if(!count) continue;
   const group=element('span','','felt-chip-group');
-  const chip=element('span',String(value),'felt-chip');
-  chip.dataset.value=value;
-  group.append(chip);
+  group.title=count+' × '+value;
+  const stack=element('span','','felt-chip-stack');
+  stack.setAttribute('aria-hidden','true');
+  const visible=front?Math.min(count,3):1;
+  for(let layer=0;layer<visible;layer++){
+   const chip=element('span','','felt-chip');
+   chip.style.backgroundPosition=(index*100/7)+'% '+(front?'100%':'0%');
+   stack.append(chip);
+  }
+  group.append(stack);
   if(count>1) group.append(element('span','×'+count,'felt-chip-count'));
   chips.append(group);
  }
@@ -587,8 +599,13 @@ function renderCardTable(table,phase) {
    : table.stage==='bid'&&table.bids[index]!==null?(table.bids[index]===0?'不叫':table.bids[index]+' 分'):'';
   details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state].filter(Boolean).join(' · ')));
   seat.append(avatar,details);
-  if(poker&&phase==='play'&&offset!==0&&table.street[index]>0) {
-   seat.append(chipStack(table.street[index],true));
+  if(poker){
+   if(table.stacks[index]>0)seat.append(chipStack(table.stacks[index],offset!==0,true));
+   if(phase==='play'&&offset!==0&&table.street[index]>0) {
+    const wager=chipStack(table.street[index],true);
+    wager.classList.add('felt-seat-wager');
+    seat.append(wager);
+   }
   }
   layout.append(seat);
  }
@@ -789,7 +806,7 @@ if(!soup) $('lobby-settings').onsubmit=async event=>{
  event.preventDefault();
  if(await act('settings',Object.fromEntries(new FormData(event.currentTarget))))message('房间设置已保存');
 };
-if(mahjong){
+if(mahjong||poker||mode==='landlord'){
  const preload=()=>warmTableArt(true);
  if('requestIdleCallback' in window)window.requestIdleCallback(preload,{timeout:1500});
  else setTimeout(preload,250);

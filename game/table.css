@@ -225,15 +225,14 @@ summary{cursor:pointer;font-weight:780}
 #poker-wager{display:grid;justify-items:center;gap:.4rem;padding:.45rem .3rem;color:#fff3d8}
 .felt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .45rem;min-width:0}
 .felt-chip-group{display:inline-flex;align-items:center;gap:.14rem;white-space:nowrap}
-.felt-chip{display:grid;place-items:center;width:2rem;aspect-ratio:1;border-radius:50%;border:2px dashed #fff9e9;
-  background:var(--chip,#dccec1);color:var(--chip-text,#17222d);font-size:.66rem;font-weight:900;font-variant-numeric:tabular-nums}
-.felt-chip[data-value="5"]{--chip:#f28d9e}.felt-chip[data-value="10"]{--chip:#89bbf0}
-.felt-chip[data-value="25"]{--chip:#83d4ad}.felt-chip[data-value="100"]{--chip:#f4c775}
-.felt-chip[data-value="500"]{--chip:#beabea}.felt-chip[data-value="1000"]{--chip:#eaa27e}
-.felt-chip[data-value="10000"]{--chip:#67788a;--chip-text:#fff}
+.felt-chip-stack{display:flex;flex-direction:column;align-items:center}
+.felt-chip{display:block;width:1.85rem;aspect-ratio:1;background:url('./art/poker-chips-v45.webp') 0 0 / 800% 200% no-repeat}
+.felt-chip+.felt-chip{margin-top:-1.23rem}
+.felt-seat-wager{padding-top:.15rem;border-top:1px solid #fff8e850}
 .felt-chip-count{font-size:.72rem;color:#fff8e8}
 .felt-chips.compact{gap:.12rem .22rem;max-width:100%}
-.felt-chips.compact .felt-chip{width:1.15rem;border-width:1px;font-size:.46rem}
+.felt-chips.compact .felt-chip{width:1.15rem}
+.felt-chips.compact .felt-chip+.felt-chip{margin-top:-.77rem}
 .felt-chips.compact .felt-chip-count{font-size:.55rem}
 [data-game=poker] .felt-seat{flex-wrap:wrap}
 [data-game=poker] .felt-seat .felt-chips{flex-basis:100%}
@@ -400,3 +399,9 @@ summary{cursor:pointer;font-weight:780}
   background:transparent;text-decoration:underline;text-decoration-thickness:2px
 }
 [data-ui=office] .piece:focus-visible{outline:1px solid currentColor}
+
+:is(.piece,.holdem-card).playing-card-art{
+  background-image:url('./art/playing-cards-v45.webp');background-size:1300% 500%;
+  background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none
+}
+.piece.playing-card-art[aria-pressed=true]{background-color:transparent;outline:2px solid #ffda83;outline-offset:1px}
