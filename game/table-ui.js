@@ -12,7 +12,7 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- const art=mahjong?mahjongArt:poker?['playing-cards-v50.webp','poker-chips-v46.webp']:mode==='landlord'?['playing-cards-v50.webp']:[];
+ const art=mahjong?mahjongArt:poker?['playing-cards-v51.webp?v=51','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v51.webp?v=51']:[];
  if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
@@ -543,8 +543,14 @@ function renderMahjongTable(table) {
 }
 
 const chipValues=[10000,1000,500,100,25,10,5,1];
+function chipImage(index,front=false){
+ const chip=element('span','','felt-chip');
+ chip.style.backgroundPosition=(index*100/7)+'% '+(front?'100%':'0%');
+ chip.setAttribute('aria-hidden','true');
+ return chip;
+}
 function chipStack(amount,compact=false,front=false) {
- const chips=element('div','','felt-chips'+(compact?' compact':''));
+ const chips=element('div','','felt-chips'+(compact?' compact':'')+(front?' front':' top'));
  chips.setAttribute('aria-label',amount+' 筹码');
  for(const [index,value] of chipValues.entries()) {
   const count=Math.floor(amount/value);
@@ -553,18 +559,24 @@ function chipStack(amount,compact=false,front=false) {
   const group=element('span','','felt-chip-group');
   group.title=count+' × '+value;
   const stack=element('span','','felt-chip-stack');
-  stack.setAttribute('aria-hidden','true');
-  const visible=front?Math.min(count,3):1;
-  for(let layer=0;layer<visible;layer++){
-   const chip=element('span','','felt-chip');
-   chip.style.backgroundPosition=(index*100/7)+'% '+(front?'100%':'0%');
-   stack.append(chip);
-  }
+  for(let layer=0;layer<Math.min(count,front?4:3);layer++)stack.append(chipImage(index,front));
   group.append(stack);
   if(count>1) group.append(element('span','×'+count,'felt-chip-count'));
   chips.append(group);
  }
  return chips;
+}
+function pokerSeatCards(table,index,playing){
+ if(table.hands?.[index]?.length){
+  const cards=holdemCards(table.hands[index]);
+  cards.classList.add('poker-public-cards');
+  return cards;
+ }
+ if(!playing||!(table.dealt?.[index]??true))return null;
+ const cards=element('div','','holdem-cards poker-public-cards');
+ cards.setAttribute('aria-label','两张盖牌');
+ for(let i=0;i<2;i++)cards.append(element('span','','holdem-card poker-card-back'));
+ return cards;
 }
 const seatLayout=[
  [],[8],[8,2],[8,4,6],[8,4,2,6],
@@ -600,11 +612,16 @@ function renderCardTable(table,phase) {
   details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state].filter(Boolean).join(' · ')));
   seat.append(avatar,details);
   if(poker){
-   if(table.stacks[index]>0)seat.append(chipStack(table.stacks[index],offset!==0,true));
-   if(phase==='play'&&offset!==0&&table.street[index]>0) {
-    const wager=chipStack(table.street[index],true);
-    wager.classList.add('felt-seat-wager');
-    seat.append(wager);
+   const cards=offset===0?null:pokerSeatCards(table,index,phase==='play');
+   const amount=table.street[index];
+   if(cards||(phase==='play'&&amount>0)){
+    const row=element('div','','poker-seat-table');
+    if(cards){
+     cards.classList.toggle('folded',table.folded[index]);
+     row.append(cards);
+    }
+    if(phase==='play'&&amount>0)row.append(chipStack(amount,true));
+    seat.append(row);
    }
   }
   layout.append(seat);
@@ -631,21 +648,23 @@ function renderPoker(table,phase) {
  renderCardTable(table,phase);
  const immersive=immersiveTable();
  const streetTotal=table.street.reduce((sum,amount)=>sum+amount,0);
- const settledPot=playing?table.pot-streetTotal:table.pot;
  const pot=element('p','底池 '+table.pot+' · 小盲 5 / 大盲 10',immersive?'felt-pot':'');
  center.replaceChildren(pot);
- if(immersive&&settledPot>0) center.append(chipStack(settledPot));
- if(table.community.length||immersive) center.append(pokerCommunity(table.community));
- const wager=$('poker-wager');
- wager.replaceChildren();
- show('poker-wager',immersive&&playing);
- if(immersive&&playing) {
-  const amount=table.street[room.seat];
-  wager.append(element('strong','我的本轮下注 '+amount));
-  if(amount>0)wager.append(chipStack(amount));
+ if(immersive&&table.pot>0)center.append(chipStack(table.pot));
+ if(immersive&&playing)center.append(element('small','本轮投入 '+streetTotal));
+ if(table.community.length||immersive)center.append(pokerCommunity(table.community));
+ const hand=element('div','','poker-own-cards');
+ hand.append(element('strong','我的底牌'),holdemCards(table.hand));
+ $('poker-hand').replaceChildren(hand);
+ if(immersive){
+  const balance=table.stacks[room.seat];
+  const wallet=element('div','','poker-wallet');
+  wallet.append(element('strong','我的筹码 '+balance));
+  if(balance>0)wallet.append(chipStack(balance,false,true));
+  $('poker-hand').append(wallet);
  }
- $('poker-hand').replaceChildren(element('strong','我的底牌'),holdemCards(table.hand));
  show('poker-actions',!!options);
+ if(!options)delete $('poker-raise').dataset.raiseKey;
  if(options) {
   const callButton=$('poker-call');
   const due=Math.min(table.stacks[room.seat],options.toCall);
@@ -653,15 +672,11 @@ function renderPoker(table,phase) {
   callButton.onclick=()=>pokerAction(due?'call':'check');
   const canRaise=options.canRaise&&options.maxTo>table.bet;
   const canFullRaise=canRaise&&options.maxTo>=options.minTo;
+  if(!canFullRaise)delete $('poker-raise').dataset.raiseKey;
   show('poker-raise',canFullRaise);
   show('poker-allin',canRaise);
   if(canRaise) $('poker-allin').onclick=()=>pokerAction('raise',options.maxTo);
-  if(canFullRaise) {
-   const amount=$('poker-raise').elements.amount;
-   amount.min=options.minTo;
-   amount.max=options.maxTo;
-   if(!amount.value||Number(amount.value)<options.minTo||Number(amount.value)>options.maxTo) amount.value=options.minTo;
-  }
+  if(canFullRaise)renderRaiseChips(options,immersive);
  }
  show('result',!playing);
  if(!playing) {
@@ -674,6 +689,37 @@ function renderPoker(table,phase) {
   });
   $('result').replaceChildren(...reports);
  }
+}
+function renderRaiseChips(options,immersive){
+ const form=$('poker-raise');
+ const amount=form.elements.amount;
+ const picker=$('poker-raise-chips');
+ const key=[room.code,room.hand,room.table.stage,options.minTo,options.maxTo].join('/');
+ amount.min=options.minTo;
+ amount.max=options.maxTo;
+ if(form.dataset.raiseKey!==key){
+  amount.value=options.minTo;
+  form.dataset.raiseKey=key;
+ }
+ show('poker-raise-chips',immersive);
+ if(!immersive)return;
+ const current=()=>amount.value===''?options.minTo:Number(amount.value);
+ const controls=chipValues.map((value,index)=>{
+  const control=button('',()=>{
+   const next=current()+value;
+   if(next<=options.maxTo){amount.value=next;sync();}
+  });
+  control.setAttribute('aria-label','加 '+value+' 筹码');
+  control.title='加 '+value;
+  control.append(chipImage(index),element('span','+'+value));
+  return control;
+ });
+ function sync(){
+  for(let i=0;i<controls.length;i++)controls[i].disabled=current()+chipValues[i]>options.maxTo;
+ }
+ amount.oninput=sync;
+ picker.replaceChildren(...controls);
+ sync();
 }
 if(poker) {
  $('poker-fold').onclick=()=>pokerAction('fold');

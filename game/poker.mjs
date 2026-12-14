@@ -184,7 +184,7 @@ export function pokerView(table,seat,reveal) {
   return {
     turn:table.turn,stage:STREET_NAMES[table.stage],button:table.button,smallBlind:table.smallBlind,bigBlind:table.bigBlind,
     pot:sum(table.committed),community:table.community,stacks:table.stacks,folded:table.folded,
-    street:table.street,bet:table.bet,hand:table.hands[seat],
+    street:table.street,bet:table.bet,hand:table.hands[seat],dealt:table.hands.map(cards=>cards.length===2),
     hands:reveal&&table.showdown?table.hands.map((cards,index)=>live(table,index)?cards:[]):null,
     winners:table.winners??[],categories:table.categories??[],
     options:table.turn===seat?bettingOptions(table,seat):null

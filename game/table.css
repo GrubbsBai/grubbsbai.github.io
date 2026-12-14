@@ -143,7 +143,7 @@ summary{cursor:pointer;font-weight:780}
 .holdem-cards{display:flex;flex-wrap:wrap;gap:.35rem;margin:.45rem 0}
 .holdem-card{display:grid;place-items:center;background:#fff9e9;color:#202842;border:1px solid #d5cab5;border-radius:.45rem;width:clamp(2rem,8vw,3.2rem);height:clamp(2.8rem,11vw,4.2rem);font-size:clamp(.95rem,4vw,1.45rem);font-weight:900;box-shadow:1px 2px #0004}
 .holdem-card.red{color:#a52e4c}
-.holdem-raise{display:flex;align-items:end;gap:.4rem}
+.holdem-raise{display:flex;flex-wrap:wrap;align-items:end;gap:.4rem}
 .holdem-raise input,[data-ui=office] .holdem-raise input{max-width:8rem;color:#202842;font-size:16px}
 .holdem-result{padding:.25rem 0}
 
@@ -222,17 +222,17 @@ summary{cursor:pointer;font-weight:780}
   width:clamp(1.55rem,4.5vw,2.75rem);min-height:clamp(2.1rem,6.2vw,3.8rem)
 }
 :root:not([data-ui=office]) [data-game=landlord] #card-table .piece.mini :is(b,small){font-size:clamp(.72rem,2vw,1.15rem)}
-#poker-wager{display:grid;justify-items:center;gap:.4rem;padding:.45rem .3rem;color:#fff3d8}
 .felt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .45rem;min-width:0}
 .felt-chip-group{display:inline-flex;align-items:center;gap:.14rem;white-space:nowrap}
 .felt-chip-stack{display:flex;flex-direction:column;align-items:center}
-.felt-chip{display:block;width:1.85rem;aspect-ratio:1;background:url('./art/poker-chips-v46.webp') 0 0 / 800% 200% no-repeat}
-.felt-chip+.felt-chip{margin-top:-1.63rem}
-.felt-seat-wager{padding-top:.15rem;border-top:1px solid #fff8e850}
+.felt-chip{display:block;width:1.85rem;aspect-ratio:1;background:url('./art/poker-chips-v51.webp?v=51') 0 0 / 800% 200% no-repeat}
+.felt-chips.front .felt-chip+.felt-chip{margin-top:-1.63rem}
+.felt-chips.top .felt-chip-stack{flex-direction:row}
+.felt-chips.top .felt-chip+.felt-chip{margin-inline-start:-1.35rem}
 .felt-chip-count{font-size:.72rem;color:#fff8e8}
 .felt-chips.compact{gap:.12rem .22rem;max-width:100%}
 .felt-chips.compact .felt-chip{width:1.15rem}
-.felt-chips.compact .felt-chip+.felt-chip{margin-top:-1rem}
+.felt-chips.compact.top .felt-chip+.felt-chip{margin-inline-start:-.83rem}
 .felt-chips.compact .felt-chip-count{font-size:.55rem}
 [data-game=poker] .felt-seat{flex-wrap:wrap}
 [data-game=poker] .felt-seat .felt-chips{flex-basis:100%}
@@ -401,7 +401,24 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] .piece:focus-visible{outline:1px solid currentColor}
 
 :is(.piece,.holdem-card).playing-card-art{
-  background-image:url('./art/playing-cards-v50.webp');background-size:1300% 500%;
+  background-image:url('./art/playing-cards-v51.webp?v=51');background-size:1300% 500%;
   background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none
 }
 .piece.playing-card-art[aria-pressed=true]{background-color:transparent;outline:2px solid #ffda83;outline-offset:1px}
+
+.poker-seat-table{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:.28rem;min-width:0;flex-wrap:wrap}
+#card-table .poker-public-cards{margin:0;gap:.12rem;flex-wrap:nowrap}
+#card-table .poker-public-cards .holdem-card{
+ width:clamp(.88rem,3vw,1.85rem);height:auto;aspect-ratio:104 / 144
+}
+.poker-public-cards.folded{opacity:.55}
+.holdem-card.poker-card-back{
+ border:0;box-shadow:none;background:transparent url('./art/playing-card-back-v51.webp?v=51') center / 100% 100% no-repeat
+}
+:root:not([data-ui=office]) [data-game=poker] #poker-hand{
+ display:flex;align-items:center;justify-content:center;gap:.8rem;flex-wrap:wrap
+}
+.poker-own-cards,.poker-wallet{display:grid;justify-items:center;min-width:0;gap:.2rem}
+.poker-raise-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;flex-basis:100%}
+.poker-raise-chips button{display:grid;justify-items:center;gap:.05rem;padding:.2rem .36rem;font-size:.7rem}
+.poker-raise-chips button:disabled{opacity:.45}
