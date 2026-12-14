@@ -424,6 +424,7 @@ summary{cursor:pointer;font-weight:780}
   #card-table .poker-public-cards .holdem-card{height:1.5rem}
 }
 .poker-public-cards.folded{opacity:.55}
+.holdem-card:is(.playing-card-art,.poker-card-back){border-radius:0}
 .holdem-card.poker-card-back{
  border:0;box-shadow:none;background:transparent url('./art/playing-card-back-v51.webp?v=51') center / 100% 100% no-repeat
 }
