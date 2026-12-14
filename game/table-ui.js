@@ -392,6 +392,29 @@ function holdemCards(cards) {
  }
  return row;
 }
+function showPokerRules() {
+ const examples=[
+  ['皇家同花顺','同一花色的 10、J、Q、K、A。','H10 HJ HQ HK HA'],
+  ['同花顺','同一花色的五张连续牌。','S5 S6 S7 S8 S9'],
+  ['四条','四张相同点数的牌。','SA HA CA DA H7'],
+  ['葫芦','三张相同点数的牌加一对。','SQ HQ CQ D8 S8'],
+  ['同花','同一花色的五张牌。','D2 D5 D8 DJ DK'],
+  ['顺子','五张连续牌。A 也可以作 A、2、3、4、5 中的低牌。','H4 C5 S6 D7 H8'],
+  ['三条','三张相同点数的牌。','S9 H9 C9 D3 HK'],
+  ['两对','两组不同点数的对子。','SJ HJ C4 D4 SA'],
+  ['一对','两张相同点数的牌。','S10 D10 H3 C6 HQ'],
+  ['高牌','以上牌型都未组成时，先比最高的一张。','S2 H5 C8 DJ HA'],
+ ];
+ const suits='SHCD';
+ const items=examples.map(([name,description,cards])=>{
+  const item=element('li');
+  const values=cards.split(' ').map(card=>suits.indexOf(card[0])*13+holdemRanks.indexOf(card.slice(1)));
+  item.append(element('strong',name),element('p',description),holdemCards(values));
+  return item;
+ });
+ $('poker-hand-ranks').replaceChildren(...items);
+ $('poker-rules').showModal();
+}
 function pokerAction(kind,amount) {
  return act('move',{kind,amount,revision:room.revision});
 }
@@ -871,6 +894,10 @@ $('copy-room-invite').onclick=async()=>{
   window.prompt('复制邀请链接',url.href);
  }
 };
+if(poker) {
+ const rulesButton=$('poker-rules-open');
+ if(rulesButton)rulesButton.onclick=showPokerRules;
+}
 directory();
 const invitation=new URLSearchParams(location.hash.slice(1));
 const inviteCode=invitation.get('room');

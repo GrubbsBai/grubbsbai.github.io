@@ -424,3 +424,14 @@ summary{cursor:pointer;font-weight:780}
 .poker-raise-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;flex-basis:100%}
 .poker-raise-chips button{display:grid;justify-items:center;gap:.05rem;padding:.2rem .36rem;font-size:.7rem}
 .poker-raise-chips button:disabled{opacity:.45}
+
+#poker-rules{width:min(34rem,calc(100% - 1.5rem));max-height:85dvh;box-sizing:border-box;padding:0 1rem 1rem;border:2px solid var(--edge);border-radius:.9rem;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+#poker-rules::backdrop{background:#17213799}
+.poker-rules-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem 0;background:var(--paper);border-bottom:1px solid var(--edge)}
+.poker-rules-header h2{margin:0;font-size:clamp(1.1rem,4vw,1.5rem)}
+#poker-hand-ranks{margin:0;padding-inline-start:1.5rem}
+#poker-hand-ranks li{padding:.6rem .15rem;border-top:1px solid var(--edge)}
+#poker-hand-ranks p{margin:.25rem 0}
+#poker-hand-ranks .holdem-cards{flex-wrap:nowrap;margin-bottom:0}
+#poker-hand-ranks .holdem-card{flex:0 0 auto;height:auto;aspect-ratio:104 / 144}
+[data-ui=office] #poker-hand-ranks .holdem-card{width:auto;height:auto;aspect-ratio:auto;font-size:inherit;font-weight:inherit}
