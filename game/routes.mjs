@@ -7,6 +7,7 @@ export const assets={
   '/art/undercover.webp':['art/undercover.webp','image/webp'],
   '/soup/':['soup/index.html','text/html'],
   '/poker/':['poker/index.html','text/html'],
+  '/art/playing-cards-v47.webp':['art/playing-cards-v47.webp','image/webp'],
   '/art/playing-cards-v45.webp':['art/playing-cards-v45.webp','image/webp'],
   '/art/poker-chips-v46.webp':['art/poker-chips-v46.webp','image/webp'],
   '/art/poker-chips-v45.webp':['art/poker-chips-v45.webp','image/webp'],
