@@ -170,20 +170,23 @@ summary{cursor:pointer;font-weight:780}
 }
 :root:not([data-ui=office]) #card-table .holdem-cards,
 :root:not([data-ui=office]) #card-table .piece-group{justify-content:center}
-:root:not([data-ui=office]) #card-table .holdem-card{
-  width:clamp(1.5rem,6vw,4.4rem);height:clamp(2.1rem,8.3vw,6rem);font-size:clamp(.76rem,2.4vw,1.65rem)
+:root:not([data-ui=office]) [data-game=poker] #card-table #center{width:100%}
+:root:not([data-ui=office]) [data-game=poker] #center .holdem-cards{width:100%;flex-wrap:nowrap}
+:root:not([data-ui=office]) [data-game=poker] #center .holdem-card{
+  flex:0 1 calc((100% - 1.4rem) / 5);min-width:0;width:auto;max-width:3.4rem;height:auto;aspect-ratio:104 / 144
 }
 :root:not([data-ui=office]) .felt-pot{
   display:inline-block;padding:.28rem .62rem;border:1px solid #e0cf9c66;border-radius:1rem;
   background:#172f3199;color:#fff1cd;font-size:clamp(.72rem,1.6vw,.9rem);font-weight:800
 }
 .felt-seat{
+  --felt-avatar-size:1.7rem;
   display:flex;align-items:center;gap:.4rem;width:max-content;max-width:100%;min-width:0;padding:.32rem .48rem;
   background:#1d2b3a;border:1px solid #ffffff3b;border-radius:.65rem;box-shadow:0 .15rem .3rem #14233070
 }
 .felt-seat[data-turn=true]{border-color:#ffdb85;box-shadow:0 0 0 2px #ffd06855}
 .felt-avatar{
-  display:grid;place-items:center;flex:none;width:1.7rem;height:1.7rem;border-radius:50%;
+  display:grid;place-items:center;flex:none;width:var(--felt-avatar-size);height:var(--felt-avatar-size);border-radius:50%;
   color:#182638;background:hsl(var(--seat-hue) 65% 76%);font-weight:900
 }
 .felt-seat[data-offline=true] .felt-avatar{filter:saturate(.16)}
@@ -208,14 +211,14 @@ summary{cursor:pointer;font-weight:780}
 }
 @media(max-width:37rem){
   :root:not([data-ui=office]) #card-table{grid-template-columns:minmax(0,1fr) minmax(0,2.15fr) minmax(0,1fr);gap:.25rem}
-  .felt-seat{display:grid;justify-items:center;gap:.12rem;text-align:center;padding:.19rem .25rem}
-  .felt-avatar{width:1.3rem;height:1.3rem;font-size:.72rem}
+  .felt-seat{--felt-avatar-size:1.3rem;display:grid;justify-items:center;gap:.12rem;text-align:center;padding:.19rem .25rem}
+  .felt-avatar{font-size:.72rem}
   .felt-seat-details{font-size:.71rem}
   .felt-seat-details small{font-size:.61rem}
   :root:not([data-ui=office]) #card-table .holdem-cards{gap:.12rem}
 }
 :root:not([data-ui=office]) [data-game=poker] .holdem-hand .holdem-card{
-  width:clamp(2.9rem,9vw,4.6rem);height:clamp(4rem,12vw,6.3rem);font-size:clamp(1.2rem,3.5vw,2rem)
+  width:clamp(2.35rem,7vw,3.4rem);height:auto;aspect-ratio:104 / 144
 }
 :root:not([data-ui=office]) [data-game=landlord] #card-table .piece.mini{
   width:clamp(1.55rem,4.5vw,2.75rem);min-height:clamp(2.1rem,6.2vw,3.8rem)
@@ -413,7 +416,7 @@ summary{cursor:pointer;font-weight:780}
 .poker-seat-table{flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:.28rem;min-width:0;flex-wrap:wrap}
 #card-table .poker-public-cards{margin:0;gap:.12rem;flex-wrap:nowrap}
 #card-table .poker-public-cards .holdem-card{
- width:clamp(.88rem,3vw,1.85rem);height:auto;aspect-ratio:104 / 144
+ flex:none;width:auto;height:calc(var(--felt-avatar-size) * 1.15);aspect-ratio:104 / 144
 }
 .poker-public-cards.folded{opacity:.55}
 .holdem-card.poker-card-back{
