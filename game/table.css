@@ -401,7 +401,7 @@ summary{cursor:pointer;font-weight:780}
 [data-ui=office] .piece:focus-visible{outline:1px solid currentColor}
 
 :is(.piece,.holdem-card).playing-card-art{
-  background-image:url('./art/playing-cards-v47.webp');background-size:1300% 500%;
+  background-image:url('./art/playing-cards-v48.webp');background-size:1300% 500%;
   background-repeat:no-repeat;background-color:transparent;border:0;box-shadow:none
 }
 .piece.playing-card-art[aria-pressed=true]{background-color:transparent;outline:2px solid #ffda83;outline-offset:1px}
