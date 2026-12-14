@@ -127,6 +127,7 @@ function apply(next){
  if(signature!==lastView){lastView=signature;render();}
  updateTimer();
 }
+const suitNames=['黑桃','红桃','梅花','方块'];
 function face(value){
  if(mahjong){
   if(value===-1)return ['▧','',false];
@@ -140,12 +141,14 @@ function face(value){
 }
 function piece(value,interactive=false,index=-1,mini=false){
  const [rank,suit,red]=face(value);
+ const immersive=immersiveTable();
+ const label=mahjong?(value<0?'暗牌':rank+suit):value>=52?rank:suitNames[value%4]+rank;
  const node=interactive?button('',event=>{
   if(!mahjong||event.detail<=1)choose(index);
  }):element('span');
  if(mahjong&&interactive)node.ondblclick=()=>discardMahjongTile(value);
- node.className='piece'+(mini?' mini':'')+(red?' red':'');
- if(mahjong&&immersiveTable()) {
+ node.className='piece'+(mini?' mini':'')+(immersive&&red?' red':'');
+ if(mahjong&&immersive) {
   node.classList.add('mahjong-piece');
   if(value<0)node.classList.add('mahjong-back');
   else {
@@ -154,8 +157,9 @@ function piece(value,interactive=false,index=-1,mini=false){
    face.style.backgroundPosition=(value%9*100/8)+'% '+(Math.floor(value/9)*100/3)+'%';
    node.append(face);
   }
- } else node.append(element('b',rank),element('small',suit));
- node.setAttribute('aria-label',rank+suit);
+ } else if(immersive)node.append(element('b',rank),element('small',suit));
+ else node.textContent=label;
+ node.setAttribute('aria-label',label);
  if(interactive){node.dataset.index=index;node.setAttribute('aria-pressed',String(selected.has(index)));}
  return node;
 }
@@ -374,7 +378,12 @@ function holdemCards(cards) {
  const row=element('div','','holdem-cards');
  for(const card of cards) {
   const suit=Math.floor(card/13);
-  row.append(element('span',holdemRanks[card%13]+holdemSuits[suit],'holdem-card'+(suit%2?' red':'')));
+  const rank=holdemRanks[card%13];
+  const label=suitNames[suit]+rank;
+  const immersive=immersiveTable();
+  const cardNode=element('span',immersive?rank+holdemSuits[suit]:label,'holdem-card'+(immersive&&suit%2?' red':''));
+  cardNode.setAttribute('aria-label',label);
+  row.append(cardNode);
  }
  return row;
 }
