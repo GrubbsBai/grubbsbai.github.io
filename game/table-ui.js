@@ -173,6 +173,9 @@ function choose(index){
  } else if(mahjong){const already=selected.has(index);selected.clear();if(!already)selected.add(index);}
  else if(selected.has(index))selected.delete(index);
  else selected.add(index);
+ syncHandSelection();
+}
+function syncHandSelection(){
  for(const node of $('hand').querySelectorAll('button')) node.setAttribute('aria-pressed',String(selected.has(Number(node.dataset.index))));
  renderActions();
 }
@@ -189,6 +192,47 @@ function updateTimer(){
  show('timer',!!end);
  if(end)$('timer').textContent=Math.max(0,Math.ceil((end-(performance.now()-clockOffset))/1000))+(undercover?' 秒':room.table.deadline?' 秒准备':' 秒应答');
 }
+let replyKey='',replyIndex=-1;
+function showLandlordReply(table){
+ const key=JSON.stringify([room.code,room.hand,table.hand,table.lead.cards]);
+ if(replyKey!==key){replyKey=key;replyIndex=-1;}
+ replyIndex=(replyIndex+1)%table.replies.length;
+ const cards=new Set(table.replies[replyIndex]);
+ selected=new Set(table.hand.flatMap((card,index)=>cards.has(card)?[index]:[]));
+ syncHandSelection();
+ $('landlord-hint').focus();
+}
+if(mode==='landlord'){
+ const hand=$('hand');
+ let drag=null,suppressClick=false;
+ hand.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  suppressClick=false;
+  const card=event.target.closest('button[data-index]');
+  if(card)drag={id:event.pointerId,start:Number(card.dataset.index),x:event.clientX,y:event.clientY,active:false,min:Infinity,max:-Infinity};
+ });
+ window.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  if(!drag.active){
+   if(Math.abs(event.clientX-drag.x)<6||Math.abs(event.clientX-drag.x)<Math.abs(event.clientY-drag.y))return;
+   drag.active=true;
+   hand.setPointerCapture(event.pointerId);
+   suppressClick=true;
+  }
+  const bounds=hand.getBoundingClientRect();
+  const card=document.elementFromPoint(event.clientX,Math.min(bounds.bottom-2,Math.max(bounds.top+2,drag.y)))?.closest('#hand button[data-index]');
+  if(!card)return;
+  const end=Number(card.dataset.index),min=Math.min(drag.start,end),max=Math.max(drag.start,end);
+  if(min>=drag.min&&max<=drag.max)return;
+  drag.min=Math.min(min,drag.min);drag.max=Math.max(max,drag.max);
+  for(let index=drag.min;index<=drag.max;index++)selected.add(index);
+  syncHandSelection();
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,event=>{if(drag?.id===event.pointerId)drag=null;});
+ hand.addEventListener('click',event=>{
+  if(suppressClick&&event.detail){event.stopImmediatePropagation();suppressClick=false;}
+ },true);
+}
 function renderActions(){
  const {table,phase,seat}=room;
  const controls=[];
@@ -201,7 +245,16 @@ function renderActions(){
     const play=button('出牌',()=>move('play',{cards:selectedPieces()}),true);
     play.disabled=!selected.size;
     controls.push(play);
-    if(table.lead)controls.push(button('不出',()=>move('pass')));
+    if(table.lead){
+     controls.push(button('不出',()=>move('pass')));
+     if(table.lead.seat!==seat){
+      const hint=button('提示',()=>showLandlordReply(table));
+      hint.id='landlord-hint';
+      hint.disabled=!table.replies?.length;
+      if(hint.disabled)hint.title='没有可压过的牌';
+      controls.push(hint);
+     }
+    }else {replyKey='';replyIndex=-1;}
    }
   }
   if(mahjong){
@@ -413,11 +466,15 @@ function applyCardArt(node,column,row){
 }
 const holdemRanks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 function cornerCard(rank,symbol,suit) {
- const label=suitNames[suit]?suitNames[suit]+rank:rank;
- const card=element('span','','corner-card'+(suit===1||suit===3?' red':''));
- card.setAttribute('aria-label',label);
- card.append(element('b',rank));
- if(symbol&&suit!==null)card.append(element('span',symbol));
+ const joker=suit===null;
+ const red=joker?rank==='大王':suit===1||suit===3;
+ const card=element('span','','corner-card'+(red?' red':''));
+ card.setAttribute('aria-label',joker?rank:suitNames[suit]+rank);
+ if(joker){
+  const letters=element('b','JOKER','corner-joker');
+  letters.setAttribute('aria-hidden','true');
+  card.append(letters);
+ }else card.append(element('b',rank),element('span',symbol));
  return card;
 }
 function holdemCards(cards) {

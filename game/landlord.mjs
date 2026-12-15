@@ -37,6 +37,56 @@ export function beats(play,target) {
   if(play.kind==='炸弹'&&target.kind!=='炸弹') return true;
   return play.kind===target.kind&&play.size===target.size&&play.rank>target.rank;
 }
+export function landlordReplies(hand,target) {
+  const groups=new Map();
+  for(const card of hand){
+    const rank=cardRank(card);
+    if(!groups.has(rank))groups.set(rank,[]);
+    groups.get(rank).push(card);
+  }
+  const keys=[...groups.keys()].sort((a,b)=>a-b);
+  const replies=new Map();
+  function add(cards){
+    const type=combinations(cards).find(play=>beats(play,target));
+    if(type)replies.set(cards.slice().sort((a,b)=>a-b).join(','),{cards,type});
+  }
+  function wings(base,available,remaining,pairs,index=0,extra=[]){
+    if(!remaining){add([...base,...extra]);return;}
+    for(let i=index;i<available.length;i++){
+      const cards=groups.get(available[i]);
+      const min=pairs?2:1;
+      const max=pairs?(cards.length>=2?2:0):Math.min(cards.length,remaining);
+      for(let n=min;n<=max;n++)wings(base,available,remaining-(pairs?1:n),pairs,i+1,[...extra,...cards.slice(0,n)]);
+    }
+  }
+  const singles={'单张':1,'对子':2,'三张':3};
+  const attached={'三带一':[3,1,false],'三带对':[3,1,true],'四带二':[4,2,false],'四带两对':[4,2,true]};
+  const runs={'顺子':[1,1],'连对':[2,2],'飞机':[3,3],'飞机带单':[3,4],'飞机带对':[3,5]};
+  for(const rank of keys){
+    const cards=groups.get(rank);
+    if(cards.length===4)add(cards);
+    if(rank<=target.rank)continue;
+    const n=singles[target.kind];
+    if(n&&cards.length>=n)add(cards.slice(0,n));
+    if(attached[target.kind]){
+      const [body,extra,pairs]=attached[target.kind];
+      if(cards.length>=body)wings(cards.slice(0,body),keys.filter(key=>key!==rank),extra,pairs);
+    }
+  }
+  if(runs[target.kind]){
+    const [perRank,factor]=runs[target.kind],length=target.size/factor;
+    for(let end=target.rank+1;end<=14;end++){
+      const run=Array.from({length},(_,i)=>end-length+1+i);
+      if(!run.every(rank=>(groups.get(rank)?.length??0)>=perRank))continue;
+      const base=run.flatMap(rank=>groups.get(rank).slice(0,perRank));
+      if(perRank===factor)add(base);
+      else wings(base,keys.filter(rank=>!run.includes(rank)),length,factor===5);
+    }
+  }
+  if(groups.has(16)&&groups.has(17))add([...groups.get(16),...groups.get(17)]);
+  return [...replies.values()].sort((a,b)=>Number(a.type.kind!==target.kind)-Number(b.type.kind!==target.kind)||a.type.rank-b.type.rank)
+    .map(({cards})=>cards);
+}
 const sortCards=hand=>hand.sort((a,b)=>a-b);
 export function landlordStart(room,shuffle) {
   const deck=shuffle(Array.from({length:54},(_,i)=>i));
@@ -86,5 +136,5 @@ export function landlordMove(room,seat,cmd,kit) {
   } else table.turn=(seat+1)%3;
 }
 export function landlordView(table,seat,reveal) {
-  return {hand:table.hands[seat],hands:reveal?table.hands:null,counts:table.hands.map(h=>h.length),turn:table.turn,stage:table.phase,lead:table.lead,landlord:table.landlord,bids:table.bids,highest:table.highest,kitty:table.landlord===null?[]:table.kitty,multiplier:table.multiplier,notice:table.notice};
+  return {hand:table.hands[seat],hands:reveal?table.hands:null,counts:table.hands.map(h=>h.length),turn:table.turn,stage:table.phase,lead:table.lead,landlord:table.landlord,bids:table.bids,highest:table.highest,kitty:table.landlord===null?[]:table.kitty,replies:!reveal&&table.phase==='play'&&table.turn===seat&&table.lead&&table.lead.seat!==seat?landlordReplies(table.hands[seat],table.lead.type):[],multiplier:table.multiplier,notice:table.notice};
 }

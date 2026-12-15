@@ -464,7 +464,7 @@ summary{cursor:pointer;font-weight:780}
 #landlord-kitty{display:flex;align-items:center;justify-content:center;gap:.2rem;font-size:.68rem}
 #landlord-kitty .corner-card{width:.92rem;height:1.2rem;font-size:.58rem}
 #landlord-kitty .corner-card span{font-size:.64rem}
-#landlord-kitty .corner-card:has(b:only-child){width:1.35rem}
+.corner-joker{writing-mode:vertical-rl;text-orientation:upright;font-size:.23rem;line-height:1;letter-spacing:0}
 :root:not([data-ui=office]) [data-game=landlord] #card-table #center{width:100%}
 .landlord-play{display:grid;justify-items:center;gap:.25rem;width:100%;min-width:0}
 .landlord-play p{margin:0;font-size:.82rem}
@@ -493,3 +493,5 @@ summary{cursor:pointer;font-weight:780}
  align-self:center;justify-self:center;padding:.05rem .08rem;border-radius:.14rem;
  background:#182940;color:#fff;font-size:.62rem;font-variant-numeric:tabular-nums;line-height:1.1
 }
+
+[data-game=landlord] #hand button.piece{touch-action:pan-y;user-select:none}
