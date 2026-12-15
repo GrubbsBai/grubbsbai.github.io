@@ -416,7 +416,6 @@ function renderSoup(table,phase) {
   chat.dataset.transcript=transcript;
   chat.replaceChildren(...table.chat.map(({name,question,answer})=>{
    const entry=element('li');
-   entry.append(element('p',name+'：'+question));
    const reply=element('div','','soup-reply');
    reply.append(element('blockquote',name+'：'+question),element('strong','AI 主持人：'+answer));
    entry.append(reply);
