@@ -316,8 +316,8 @@ function renderUndercover(table,phase,players,seat){
  const myTurn=speaking&&table.turn===seat;
  $('notice').textContent=!playing?room.result.summary:speaking
   ?'第 '+table.round+' 轮 · '+players[table.turn].name+' 发言'
-  :'第 '+table.round+' 轮 · '+(table.runoff?'平票重投':'投票');
- $('undercover-word').textContent=table.word;
+  :'第 '+table.round+' 轮 · '+'投票';
+ $('undercover-word').textContent=table.word??'白板 · 你没有词语';
  const log=$('chat-log');
  const key=room.code+':'+room.hand+':'+JSON.stringify(table.speeches);
  if(log.dataset.transcript!==key){
@@ -346,13 +346,13 @@ function renderUndercover(table,phase,players,seat){
  }));
  show('undercover-history',table.ballots.length>0);
  show('undercover-vote',voting);
- $('undercover-vote-status').textContent=voting?table.voted+' / '+table.voters+' 人已投票':'';
+ $('undercover-vote-status').textContent=voting?(!table.active[seat]?'你已出局，等待本轮投票结束。':table.hasVoted?'你已投票，结果将在投票结束后公布。':'请选择一名玩家，票数将在投票结束后公布。'):'';
  $('undercover-options').replaceChildren(...table.options.map(target=>button('投给 '+players[target].name,()=>{
-  act('move',{kind:'vote',target,round:table.round,runoff:table.runoff,hand:room.hand});
+  act('move',{kind:'vote',target,round:table.round,hand:room.hand});
  })));
  show('result',!playing);
  if(!playing)$('result').replaceChildren(
-  element('h4','卧底是 '+players[table.spy].name),
+  element('h4','卧底：'+(table.spies??[table.spy]).map(index=>players[index].name+(index===table.whiteboardSeat?'（白板）':'')).join('、')),
   element('p','平民词语：'+table.civilianWord+' · 卧底词语：'+table.undercoverWord)
  );
 }
@@ -911,7 +911,7 @@ function render(){
   }
   return li;
  }));
- const ready=players.length>=(soup?1:poker?2:undercover?3:limit)&&players.every(p=>p.name);
+ const ready=players.length>=(soup?1:poker?2:undercover?(room.settings.spyCount??1)*2+1:limit)&&players.every(p=>p.name);
  if($('add-bot')) {
   show('add-bot',room.host&&prep&&!!room.name);
   $('add-bot').disabled=players.length>=limit;
@@ -921,15 +921,19 @@ function render(){
  $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
  if(!soup) show('lobby-settings',room.host&&prep&&!!room.name);
  if(!soup&&room.host&&prep) {
-  const form=$('lobby-settings'),version=[room.code,rounds,rule,room.settings.initialChips].join('/');
+  const form=$('lobby-settings'),version=[room.code,rounds,rule,room.settings.initialChips,room.settings.spyCount,room.settings.whiteboard].join('/');
   if(form.dataset.version!==version) {
    if(poker) form.elements.initialChips.value=room.settings.initialChips;
    else {form.elements.rounds.value=rounds;form.elements.rule.value=rule;}
+   if(undercover&&form.elements.spyCount){
+    form.elements.spyCount.value=room.settings.spyCount??1;
+    form.elements.whiteboard.checked=!!room.settings.whiteboard;
+   }
    form.dataset.version=version;
   }
  }
  $('start').disabled=!ready;$('start').textContent=phase==='results'?(soup?'下一题':poker?'下一手':'下一局'):'开始游戏';
- $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker?'至少需要两位玩家填写昵称。':undercover?'至少需要三位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
+ $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker?'至少需要两位玩家填写昵称。':undercover?'当前卧底人数需要至少 '+((room.settings.spyCount??1)*2+1)+' 位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
  show('board',!!table);
  if(!table)return;
  if(poker){renderPoker(table,phase);return;}
@@ -992,6 +996,7 @@ for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
  event.preventDefault();
  const form=event.currentTarget;
  const data=Object.fromEntries(new FormData(form));
+ if(undercover&&form.elements.whiteboard)data.whiteboard=form.elements.whiteboard.checked;
  if(id==='create') data.passwordProtected=form.elements.passwordProtected.checked;
  if(await act(id==='nickname'?'name':id,data))form.reset();
 };
@@ -1006,7 +1011,9 @@ $('prepare').onclick=()=>{
 };
 if(!soup) $('lobby-settings').onsubmit=async event=>{
  event.preventDefault();
- if(await act('settings',Object.fromEntries(new FormData(event.currentTarget))))message('房间设置已保存');
+ const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
+ if(undercover&&form.elements.whiteboard)data.whiteboard=form.elements.whiteboard.checked;
+ if(await act('settings',data))message('房间设置已保存');
 };
 if(mahjong||poker||mode==='landlord'){
  const preload=()=>warmTableArt(true);

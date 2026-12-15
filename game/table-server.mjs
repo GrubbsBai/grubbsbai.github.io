@@ -32,6 +32,13 @@ function parseSettings(mode,input,prior=defaults) {
   const rule=input.rule??prior.rule;
   assert(Number.isInteger(rounds)&&rounds>=1&&rounds<=16,'局数须为 1–16 局');
   assert(mode==='mahjong'?mahjongRules.includes(rule):rule==='standard'||(Object.hasOwn(alternateRule,mode)&&rule===alternateRule[mode]),'请选择可用的规则');
+  if(mode==='undercover'){
+    const spyCount=Number(input.spyCount??prior.spyCount??1);
+    const whiteboard=input.whiteboard??prior.whiteboard??false;
+    assert(Number.isInteger(spyCount)&&spyCount>=1&&spyCount<=3,'卧底人数须为 1–3 人');
+    assert(typeof whiteboard==='boolean','白板设置无效');
+    return {rounds,rule,spyCount,whiteboard};
+  }
   return {rounds,rule};
 }
 function shuffle(items) {
@@ -193,13 +200,14 @@ export async function tableGame(request,store,origin,mode) {
           assert(mode==='soup'||mode==='poker'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
           assert(room.players.length>=(minimumPlayers[mode]??limit)&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           if(mode==='poker'&&room.pokerStacks) assert(room.pokerStacks.filter(Boolean).length>=2,'不足两人还有筹码，请返回准备阶段');
+          if(mode==='undercover')assert(room.players.length>=(room.settings?.spyCount??1)*2+1,'开局时平民人数必须多于卧底人数');
           room.phase='play';room.hand++;room.revision++;room.result=null;
           engines[mode].start(room,shuffle,finish);
         } else if(action==='move'){
           assert(room.phase==='play','本局已结束');
           const parallelSetup=mode==='mahjong'&&['exchange','missing'].includes(room.table.stage)&&cmd.move===room.table.stage;
           const parallelVote=mode==='undercover'&&room.table.stage==='vote'&&cmd.kind==='vote';
-          if(parallelVote)assert(cmd.round===room.table.round&&cmd.runoff===room.table.runoff,'这一轮投票已结束');
+          if(parallelVote)assert(cmd.round===room.table.round,'这一轮投票已结束');
           assert(parallelSetup||parallelVote?cmd.hand===room.hand:cmd.revision===room.revision,'对局已推进，请重试');
           const pendingClaim=mode==='mahjong'?room.table.claim:null;
           await engines[mode].move(room,seat,cmd,kit(now));

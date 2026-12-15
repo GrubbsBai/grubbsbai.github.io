@@ -9,6 +9,8 @@ const pairs=[
 const speechDuration=45_000;
 const voteDuration=30_000;
 const alive=t=>t.order.filter(seat=>t.active[seat]);
+const spiesOf=t=>t.spies??[t.spy];
+const wordFor=(t,seat)=>seat===t.whiteboardSeat?null:spiesOf(t).includes(seat)?t.oddWord:t.word;
 
 export function undercoverStart(room,shuffle){
   const choices=pairs.filter((_,i)=>i!==room.undercoverPair);
@@ -16,17 +18,17 @@ export function undercoverStart(room,shuffle){
   room.undercoverPair=pairs.indexOf(pair);
   const [word,oddWord]=shuffle([...pair]);
   const order=shuffle(room.players.map((_,seat)=>seat));
-  const [spy]=shuffle([...order]);
+  const spies=shuffle([...order]).slice(0,room.settings?.spyCount??1);
   room.table={
-    word,oddWord,spy,order,active:room.players.map(()=>true),
+    word,oddWord,spies,whiteboardSeat:room.settings?.whiteboard?spies[0]:null,order,active:room.players.map(()=>true),
     stage:'speech',turn:order[0],round:1,deadline:Date.now()+speechDuration,
-    speeches:[],votes:{},candidates:[],ballots:[],runoff:false,stalled:0,winner:null
+    speeches:[],votes:{},candidates:[],ballots:[],winner:null
   };
 }
 
-function startVote(t,now,candidates,runoff=false){
+function startVote(t,now,candidates){
   t.stage='vote';t.turn=null;t.deadline=now+voteDuration;
-  t.votes={};t.candidates=candidates;t.runoff=runoff;
+  t.votes={};t.candidates=candidates;
 }
 
 function nextSpeaker(t,seat,text,now){
@@ -45,21 +47,16 @@ function settleVote(room,kit){
   const highest=Math.max(...totals.map(entry=>entry.count));
   const top=totals.filter(entry=>entry.count===highest).map(entry=>entry.seat);
   const eliminated=highest&&top.length===1?top[0]:null;
-  t.ballots.push({round:t.round,runoff:t.runoff,totals,eliminated});
-  if(eliminated===null&&highest&&!t.runoff){
-    startVote(t,kit.now,top,true);
-    return;
-  }
-  if(eliminated!==null){
-    t.active[eliminated]=false;
-    t.stalled=0;
-  }else t.stalled++;
+  t.ballots.push({round:t.round,totals,eliminated});
+  if(eliminated!==null)t.active[eliminated]=false;
   const survivors=alive(t);
-  const winner=!t.active[t.spy]?'civilian':survivors.length<=2?'undercover':t.stalled>=2?'draw':null;
+  const spies=spiesOf(t);
+  const remainingSpies=spies.filter(seat=>t.active[seat]).length;
+  const winner=remainingSpies===0?'civilian':remainingSpies>=survivors.length-remainingSpies?'undercover':null;
   if(winner){
     t.stage='end';t.winner=winner;t.turn=null;t.deadline=null;
-    const deltas=room.players.map((_,seat)=>Number(winner==='undercover'?seat===t.spy:winner==='civilian'&&seat!==t.spy));
-    kit.finish(room,deltas,{civilian:'平民获胜',undercover:'卧底获胜',draw:'连续两轮无人出局，本局平局'}[winner]);
+    const deltas=room.players.map((_,seat)=>Number(spies.includes(seat)===(winner==='undercover')));
+    kit.finish(room,deltas,winner==='civilian'?'平民获胜':'卧底获胜');
     return;
   }
   t.round++;t.stage='speech';t.turn=survivors[0];t.deadline=kit.now+speechDuration;
@@ -82,7 +79,8 @@ export function undercoverMove(room,seat,cmd,kit){
     kit.assert(t.turn===seat&&(cmd.kind==='speak'||cmd.kind==='skip'),'还没轮到你发言');
     const text=cmd.kind==='skip'?null:typeof cmd.text==='string'?cmd.text.trim():'';
     kit.assert(text===null||(text.length>0&&text.length<=160),'请输入 1–160 字的描述');
-    if(text)kit.assert(!text.normalize('NFKC').includes((seat===t.spy?t.oddWord:t.word).normalize('NFKC')),'请勿直接说出自己的词');
+    const word=wordFor(t,seat);
+    if(text&&word)kit.assert(!text.normalize('NFKC').includes(word.normalize('NFKC')),'请勿直接说出自己的词');
     nextSpeaker(t,seat,text,kit.now);
     return;
   }
@@ -95,10 +93,10 @@ export function undercoverMove(room,seat,cmd,kit){
 
 export function undercoverView(t,seat,reveal){
   return {
-    word:t.spy===seat?t.oddWord:t.word,stage:t.stage,turn:t.turn,round:t.round,runoff:t.runoff,
+    word:wordFor(t,seat),stage:t.stage,turn:t.turn,round:t.round,
     active:t.active,deadline:t.deadline,speeches:t.speeches,ballots:t.ballots,
-    voted:Object.keys(t.votes).length,voters:t.stage==='vote'?eligibleVoters(t).length:0,
+    hasVoted:t.stage==='vote'&&Object.hasOwn(t.votes,seat),
     options:t.stage==='vote'&&t.active[seat]&&!Object.hasOwn(t.votes,seat)?t.candidates.filter(target=>target!==seat):[],
-    ...(reveal?{spy:t.spy,civilianWord:t.word,undercoverWord:t.oddWord,winner:t.winner}:{})
+    ...(reveal?{spies:spiesOf(t),whiteboardSeat:t.whiteboardSeat??null,civilianWord:t.word,undercoverWord:t.oddWord,winner:t.winner}:{})
   };
 }
