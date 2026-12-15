@@ -739,6 +739,7 @@ const seatLayout=[
 ];
 const mahjongHandArea=mahjong?$('hand').closest('.hand-area'):null;
 const immersiveTable=()=>document.documentElement.dataset.ui!=='office';
+const workbookTable=()=>document.documentElement.hasAttribute('data-sheet');
 function renderCardTable(table,phase) {
  const layout=$('card-table');
  for(const seat of layout.querySelectorAll('.felt-seat'))seat.remove();
@@ -785,9 +786,9 @@ function renderCardTable(table,phase) {
 }
 function pokerCommunity(cards) {
  const row=holdemCards(cards);
- if(immersiveTable()) {
+ if(immersiveTable()||workbookTable()) {
   for(let i=cards.length;i<5;i++){
-   const slot=element('span','','holdem-card poker-card-back');
+   const slot=workbookTable()?element('span','盖牌','holdem-card workbook-covered-card'):element('span','','holdem-card poker-card-back');
    slot.setAttribute('aria-hidden','true');
    row.append(slot);
   }
@@ -808,15 +809,15 @@ function renderPoker(table,phase) {
  center.replaceChildren(pot);
  if(immersive&&table.pot>0)center.append(chipStack(table.pot));
  if(immersive&&playing)center.append(element('small','本轮投入 '+streetTotal));
- if(table.community.length||immersive)center.append(pokerCommunity(table.community));
+ if(table.community.length||immersive||workbookTable())center.append(pokerCommunity(table.community));
  const hand=element('div','','poker-own-cards');
  hand.append(element('strong','我的底牌'),holdemCards(table.hand));
  $('poker-hand').replaceChildren(hand);
- if(immersive){
+ if(immersive||workbookTable()){
   const balance=table.stacks[room.seat];
   const wallet=element('div','','poker-wallet');
   wallet.append(element('strong','剩余筹码 '+balance));
-  if(balance>0)wallet.append(chipStack(balance,{front:true}));
+  if(immersive&&balance>0)wallet.append(chipStack(balance,{front:true}));
   $('poker-hand').append(wallet);
  }
  show('poker-actions',!!options);
@@ -857,8 +858,8 @@ function renderRaiseChips(options,immersive){
   amount.value=options.minTo;
   form.dataset.raiseKey=key;
  }
- show('poker-raise-chips',immersive);
- if(!immersive)return;
+ show('poker-raise-chips',immersive||workbookTable());
+ if(!immersive&&!workbookTable())return;
  const current=()=>amount.value===''?options.minTo:Number(amount.value);
  const controls=chipValues.map((value,index)=>{
   const control=button('',()=>{
@@ -867,7 +868,8 @@ function renderRaiseChips(options,immersive){
   });
   control.setAttribute('aria-label','加 '+value+' 筹码');
   control.title='加 '+value;
-  control.append(chipImage(index),element('span','+'+value));
+  if(immersive)control.append(chipImage(index));
+  control.append(element('span','+'+value));
   return control;
  });
  function sync(){
@@ -990,7 +992,7 @@ if(poker||mahjong||mode==='landlord') {
  new MutationObserver(()=>{
   if(room)warmTableArt();
   if(room?.table) render();
- }).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui']});
+ }).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui','data-sheet']});
 }
 for(const id of ['create','join','nickname']) $(id).onsubmit=async event=>{
  event.preventDefault();

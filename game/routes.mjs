@@ -22,6 +22,7 @@ export const assets={
   '/gomoku/':['gomoku/index.html','text/html'],
   '/art-cache.js':['art-cache.js','text/javascript'],
   '/interface.js':['interface.js','text/javascript'],
+  '/workbook.css':['workbook.css','text/css'],
   '/art/draw.webp':['art/draw.webp','image/webp'],
   '/art/mahjong-winds.webp':['art/mahjong-winds.webp','image/webp'],
   '/art/mahjong-racks-v33.svg':['art/mahjong-racks-v33.svg','image/svg+xml'],
