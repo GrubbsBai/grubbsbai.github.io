@@ -314,9 +314,11 @@ function renderUndercover(table,phase,players,seat){
  const speaking=playing&&table.stage==='speech';
  const voting=playing&&table.stage==='vote';
  const myTurn=speaking&&table.turn===seat;
- $('notice').textContent=!playing?room.result.summary:speaking
-  ?'第 '+table.round+' 轮 · '+players[table.turn].name+' 发言'
-  :'第 '+table.round+' 轮 · '+'投票';
+ const roundLabel=$('undercover-round');
+ const sheet=workbookTable()&&!!roundLabel;
+ if(roundLabel)roundLabel.textContent='第 '+table.round+' 轮';
+ const stage=speaking?players[table.turn].name+' 发言':'投票';
+ $('notice').textContent=!playing?room.result.summary:(sheet?'':'第 '+table.round+' 轮 · ')+stage;
  $('undercover-word').textContent=table.word??'白板 · 你没有词语';
  const log=$('chat-log');
  const key=room.code+':'+room.hand+':'+JSON.stringify(table.speeches);
@@ -990,7 +992,7 @@ function render(){
  hand.replaceChildren(...tiles);
  renderActions();updateTimer();
 }
-if(poker||mahjong||mode==='landlord') {
+if(poker||mahjong||undercover||mode==='landlord') {
  new MutationObserver(()=>{
   if(room)warmTableArt();
   if(room?.table) render();

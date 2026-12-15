@@ -198,3 +198,50 @@
  [data-sheet] [data-game=undercover] #undercover-pass{grid-column:1/-1;border-top:1px solid var(--cell-rule)}
 }
 :root:not([data-sheet]) [data-game=undercover] #chat-form #undercover-pass{grid-column:1/-1;justify-self:end}
+
+/* Plain worksheet for Undercover. */
+:root[data-sheet]:has([data-game=undercover]){
+ --cell-font:.875rem;--cell-rule:#222;--ink:#111;--muted:#111;--edge:#222;
+ --sheet-line:#dedede;--sheet-header:#f2f2f2;--sheet-green:#111;--sheet-active:#fff
+}
+[data-sheet] [data-game=undercover] :is(header,main,footer) :is(h1,h2,h3,h4,p,b,small,strong,span,label,button,input,select,li,a,summary){
+ font-family:inherit;font-size:var(--cell-font);font-weight:400;text-align:center;color:#111;box-shadow:none;text-shadow:none
+}
+[data-sheet] [data-game=undercover] :is(.bar,.workbook-bar,.workbook-axes,.workbook-tabs,.panel,.banner,.board-head,.undercover-word,#chat-log,#timer,#result,#undercover-vote,#undercover-history,.player){
+ background:#fff;color:#111;border-radius:0;box-shadow:none
+}
+[data-sheet] [data-game=undercover] :is(main,header,footer) :is(button,a,summary){
+ color:#0000ee;text-decoration:underline;background:#fff;border-radius:0;box-shadow:none
+}
+[data-sheet] [data-game=undercover] :is(main,header,footer) button:disabled{color:#555}
+[data-sheet] [data-game=undercover] .ui-switch button[aria-pressed=true]{background:#fff;color:#0000ee;outline:1px solid #222;outline-offset:-2px;box-shadow:none}
+[data-sheet] [data-game=undercover] :is(main,header,footer) :is(button,a,summary,input,select):focus-visible{outline:1px solid #111;outline-offset:-2px}
+[data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings) label{justify-content:center}
+[data-sheet] [data-game=undercover] :is(.banner,.board-head,.undercover-word,.undercover-room-summary)>*{justify-content:center;background:#fff}
+[data-sheet] [data-game=undercover] #board{grid-template-columns:minmax(0,1fr)}
+[data-sheet] [data-game=undercover] #board>.board-head,[data-sheet] [data-game=undercover] #board>.undercover-word{
+ display:grid;grid-template-columns:minmax(8.5rem,38%) minmax(0,1fr);border-bottom:0
+}
+[data-sheet] [data-game=undercover] #board #undercover-round{display:flex}
+[data-sheet] [data-game=undercover] #board :is(#notice,#undercover-word){border-inline-end:0}
+[data-sheet] [data-game=undercover] #board #timer{grid-column:2;justify-self:stretch;border:0;border-top:1px solid var(--cell-rule);margin:0}
+[data-sheet] [data-game=undercover] #chat-panel{
+ grid-column:1;grid-row:auto;display:grid;grid-template-columns:minmax(8.5rem,38%) minmax(0,1fr);
+ grid-template-rows:minmax(7.5rem,auto) auto auto;align-items:stretch;border:1px solid var(--cell-rule)
+}
+[data-sheet] [data-game=undercover] #chat-grip{grid-row:1 / -1;border-inline-end:1px solid var(--cell-rule);align-items:stretch}
+[data-sheet] [data-game=undercover] #chat-grip h3{
+ display:grid;place-items:center;min-width:0;background:#fff;border:0
+}
+[data-sheet] [data-game=undercover] #chat-reset{display:none!important}
+[data-sheet] [data-game=undercover] #chat-log{margin:0;border:0}
+[data-sheet] [data-game=undercover] #chat-form{grid-column:2;grid-template-columns:minmax(0,1fr) repeat(3,auto);border-top:1px solid var(--cell-rule);border-bottom:0}
+[data-sheet] [data-game=undercover] :is(#undercover-chat-hint,#undercover-history h4,#undercover-vote-status){background:#fff}
+[data-sheet] [data-game=undercover] #undercover-chat-hint{grid-column:2;border-top:1px solid var(--cell-rule);border-bottom:0}
+[data-sheet] [data-game=undercover] :is(#undercover-vote,#undercover-history){grid-column:1;grid-row:auto;border-top:0}
+[data-sheet] [data-game=undercover] #chat-form #emoji-toggle{font-size:0}
+[data-sheet] [data-game=undercover] #chat-form #emoji-toggle::after{font-size:var(--cell-font)}
+@media(max-width:36rem){
+ [data-sheet] [data-game=undercover] #chat-form{grid-template-columns:minmax(0,1fr) repeat(2,auto)}
+}
+[data-sheet] [data-game=undercover] :is(main,header,footer) button:not(:disabled):hover{color:#0000ee;background:#fff;border-color:#222}
