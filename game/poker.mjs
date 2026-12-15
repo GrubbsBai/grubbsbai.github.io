@@ -121,6 +121,32 @@ function advance(room,after,finish) {
   table.turn=nextSeat(table,table.button,seat=>canAct(table,seat));
 }
 
+export function pokerTransfer(room,seat,command,assert) {
+  assert(room.phase==='results'&&command.hand===room.hand,'只能在本手结算后借还筹码');
+  assert(command.revision===room.revision,'筹码已更新，请重试');
+  const lending=command.action==='poker-lend';
+  const target=lending?command.target:seat;
+  const amount=command.amount;
+  const stacks=room.pokerStacks;
+  assert(Number.isInteger(target)&&target>0&&target<room.players.length,'请选择借款玩家');
+  assert(Number.isSafeInteger(amount)&&amount>0,'请输入正整数筹码数');
+  const debts=room.pokerDebts??room.players.map(()=>0);
+  if(lending){
+    assert(seat===0,'只有房主可以借出筹码');
+    assert(stacks[target]===0,'只能借给筹码为零的玩家');
+    assert(amount<=stacks[0],'房主筹码不足');
+  }else{
+    assert(amount<=debts[target],'还款不能超过欠款');
+    assert(amount<=stacks[target],'你的筹码不足以归还该金额');
+  }
+  const delta=lending?amount:-amount;
+  stacks[0]-=delta;
+  stacks[target]+=delta;
+  debts[target]+=delta;
+  room.pokerDebts=debts;
+  room.table.stacks=stacks.slice();
+}
+
 export function pokerStart(room,shuffle,finish) {
   const stacks=room.pokerStacks?.slice()??room.players.map(()=>room.settings.initialChips);
   const size=stacks.length;

@@ -495,3 +495,5 @@ summary{cursor:pointer;font-weight:780}
 }
 
 [data-game=landlord] #hand button.piece{touch-action:pan-y;user-select:none}
+
+.poker-debt{font-weight:700}

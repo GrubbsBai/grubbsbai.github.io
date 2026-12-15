@@ -518,6 +518,15 @@ function showPokerRules() {
  $('poker-hand-ranks').replaceChildren(...items);
  $('poker-rules').showModal();
 }
+function pokerTransfer(action,target,max,defaultAmount,playerName){
+ const {hand,revision}=room;
+ const label=action==='poker-lend'?'借给 '+playerName:'归还给房主';
+ const input=window.prompt(label+'的筹码数（1–'+max+'）',String(defaultAmount));
+ if(input===null)return;
+ const amount=Number(input.trim());
+ if(!Number.isSafeInteger(amount)||amount<1||amount>max){message('请输入 1–'+max+' 的整数筹码数');return;}
+ act(action,{target,amount,hand,revision});
+}
 function pokerAction(kind,amount) {
  return act('move',{kind,amount,revision:room.revision});
 }
@@ -769,7 +778,8 @@ function renderCardTable(table,phase) {
   const state=poker
    ? (table.folded[index]?'弃牌':table.stacks[index]===0?'全下':table.street[index]?'下注 '+table.street[index]:'')
    : table.stage==='bid'&&table.bids[index]!==null?(table.bids[index]===0?'不叫':table.bids[index]+' 分'):'';
-  details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state].filter(Boolean).join(' · ')));
+  const debt=poker?(room.debts?.[index]??0):0;
+  details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state,debt?'欠 '+debt+' 筹码':''].filter(Boolean).join(' · ')));
   seat.append(avatar,details);
   if(poker){
    const cards=offset===0?null:pokerSeatCards(table,index,phase==='play');
@@ -910,6 +920,20 @@ function render(){
   const detail=[p.bot?'机器人':p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     undercover&&table&&!table.active[i]?'已出局':'',table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':soup?'':p.score+' 分'));
+  if(poker){
+   const debt=room.debts?.[i]??0;
+   if(debt)li.append(element('span','欠 '+debt+' 筹码','poker-debt'));
+   if(phase==='results'){
+    const hostBalance=table.stacks[0];
+    if(room.host&&i!==0&&table.stacks[i]===0&&hostBalance>0){
+     const lend=button('借出筹码',()=>pokerTransfer('poker-lend',i,hostBalance,Math.min(hostBalance,room.settings.initialChips),p.name));
+     lend.setAttribute('aria-label','借出筹码给 '+p.name);
+     li.append(lend);
+    }
+    const repay=Math.min(debt,table.stacks[i]);
+    if(i===seat&&repay>0)li.append(button('归还筹码',()=>pokerTransfer('poker-repay',i,repay,repay,p.name)));
+   }
+  }
   if(room.host&&prep&&i!==seat&&p.id) {
    const kick=button('踢出',()=>{if(confirm('将这位玩家移出房间？'))act('kick',{playerId:p.id});});
    kick.className='kick';kick.setAttribute('aria-label','踢出 '+(p.name||'尚未填写昵称的玩家'));
@@ -1012,7 +1036,7 @@ $('close').onclick=()=>{if(confirm('关闭该房间？房间积分和当前对�
 $('start').onclick=()=>act('start');
 if($('add-bot')) $('add-bot').onclick=()=>act('add-bot');
 $('prepare').onclick=()=>{
- if(poker){if(confirm('返回准备阶段并重置筹码？'))act('prepare');return;}
+ if(poker){if(confirm('返回准备阶段并重置筹码及欠款？'))act('prepare');return;}
  if(soup||room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
 };
 if(!soup) $('lobby-settings').onsubmit=async event=>{

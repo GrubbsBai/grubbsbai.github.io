@@ -4,7 +4,7 @@ import {mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,
 import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 import {undercoverStart,undercoverMove,undercoverView,advanceUndercover} from './undercover.mjs';
-import {pokerStart,pokerMove,pokerView} from './poker.mjs';
+import {pokerStart,pokerMove,pokerView,pokerTransfer} from './poker.mjs';
 import {botModes,botMove} from './table-bots.mjs';
 const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8,undercover:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
@@ -62,6 +62,7 @@ async function tableView(store,room,seat) {
     code:room.code,roomName:displayRoomName(room),phase:room.phase,host:seat===0,seat,name:self.name,hand:room.hand,revision:room.revision,serverNow:now,limit:ROOM_SIZE[room.mode],
     ...(seat===0&&room.phase==='lobby'?{invite:await inviteFor(room)}:{}),
     settings:tableSettings(room),
+    ...(room.mode==='poker'?{debts:room.pokerDebts??room.players.map(()=>0)}:{}),
     players:await Promise.all(room.players.map(async({name,score,token,id,bot})=>({name,score,bot:!!bot,online:!!bot||online.has(token),...(seat===0?{id:await publicPlayerId({token,id})}:{})}))),
     result:reveal?room.result:null,
     table:room.table?engines[room.mode].view(room.table,seat,reveal):null
@@ -184,6 +185,7 @@ export async function tableGame(request,store,origin,mode) {
           room.phase='lobby';room.hand=0;room.revision++;room.table=null;room.result=null;
           if(mode==='poker') {
             delete room.pokerStacks;
+            delete room.pokerDebts;
             delete room.pokerButton;
             room.players.forEach(player=>{player.score=0;});
           }
@@ -203,6 +205,10 @@ export async function tableGame(request,store,origin,mode) {
           if(mode==='undercover')assert(room.players.length>=(room.settings?.spyCount??1)*2+1,'开局时平民人数必须多于卧底人数');
           room.phase='play';room.hand++;room.revision++;room.result=null;
           engines[mode].start(room,shuffle,finish);
+        } else if(action==='poker-lend'||action==='poker-repay'){
+          assert(mode==='poker','仅德州扑克支持借还筹码');
+          pokerTransfer(room,seat,cmd,assert);
+          room.revision++;
         } else if(action==='move'){
           assert(room.phase==='play','本局已结束');
           const parallelSetup=mode==='mahjong'&&['exchange','missing'].includes(room.table.stage)&&cmd.move===room.table.stage;
