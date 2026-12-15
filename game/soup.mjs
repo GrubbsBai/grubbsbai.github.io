@@ -1,18 +1,14 @@
-const demo={
-  surface:'每晚闭馆后，管理员都把一把伞撑开，放在一幅画下面。那幅画从来没有被淋湿。为什么？',
-  solution:'画廊屋顶有一处漏水，漏点在画框外侧正对的地毯上。管理员把伞放在画框下方挡住滴水，保护的是地毯。'
-};
-
 export function soupStart(room) {
-  let puzzles=[demo];
+  let puzzles=[];
   const raw=globalThis.process?.env.SOUP_PUZZLES_JSON;
   if(raw) {
     const configured=JSON.parse(raw);
-    if(!Array.isArray(configured)||!configured.length||configured.some(
+    if(!Array.isArray(configured)||configured.some(
       p=>typeof p?.surface!=='string'||!p.surface.trim()||typeof p.solution!=='string'||!p.solution.trim()
     )) throw new Error('海龟汤题库配置无效');
     puzzles=configured;
   }
+  if(!puzzles.length)throw new Error('海龟汤题库暂无题目');
   const used=room.soupSurfaces??[];
   const unused=puzzles.filter(p=>!used.includes(p.surface));
   const otherPuzzles=puzzles.filter(p=>p.surface!==room.table?.surface);
