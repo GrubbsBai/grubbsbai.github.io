@@ -32,8 +32,8 @@
     mode.dataset.uiChoice='sheet';
     switcher.append(mode);
     const layouts=new Map();
-    const inline='.actions,.bar-line,.board-head,.undercover-word,.undercover-room-summary,.header-actions,.ui-switch,.chat-compose,.chat-grip,.canvas-tools,.toolbar,.mode-grid';
-    const sections='#entrance,#room,#board:not(canvas),#roster,#lobby,#play,#results,#chat-panel,#undercover-vote,#undercover-history,.arena,.studio,.rules:not(details),.room-directory,.room-invite,.lobby-grid,.game-grid,.game-card,.banner,.intro,.mode-gate,form';
+    const inline='.actions,.bar-line,.board-head,.undercover-word,.undercover-room-summary,.header-actions,.ui-switch,.chat-compose,.chat-grip,.canvas-tools,.toolbar,.mode-grid,.tools,.palette,.editor-bar,#poker-actions,.undercover-directory-row';
+    const sections='#entrance,#room,#board:not(canvas),#roster,#lobby,#play,#results,#chat-panel,#undercover-vote,#undercover-history,.arena,.studio,.rules:not(details),.room-directory,.room-invite,.lobby-grid,.game-grid,.game-card,.banner,.intro,.mode-gate,.result-panel,.turn,.hand-area,.room-head,.soup-conversation,form';
     function rowsFor(container){
       const children=[...container.children].filter(node=>!node.matches('script,style,input[type=hidden],.visually-hidden,.emoji-picker,.art,.cover-art'));
       if(container.matches(inline))return Array.from({length:Math.ceil(children.length/5)},(_,i)=>children.slice(i*5,i*5+5));
@@ -55,6 +55,45 @@
       return rows;
     }
     const sheetColumns=10;
+    const controls=new Map();
+    function addTextControls(){
+      for(const field of main.querySelectorAll('select,input[type=checkbox],input[type=color]')){
+        const link=create('button','sheet-text-control');
+        link.type='button';
+        const label=field.labels?.[0]?.textContent.trim()??'选项';
+        link.setAttribute('aria-label',label);
+        const update=()=>{
+          link.textContent=field.matches('select')?field.selectedOptions[0]?.textContent:
+            field.type==='checkbox'?(field.checked?'是':'否'):field.value;
+          link.disabled=field.disabled;
+        };
+        link.onclick=()=>{
+          if(field.type==='checkbox')field.click();
+          else if(field.type==='color')field.click();
+          else{
+            const options=[...field.options].filter(option=>!option.disabled);
+            field.value=options[(options.indexOf(field.selectedOptions[0])+1)%options.length].value;
+            field.dispatchEvent(new Event('change',{bubbles:true}));
+          }
+          update();
+        };
+        field.insertAdjacentElement('afterend',link);
+        field.classList.add('sheet-original-control');
+        controls.set(field,{link,update});
+        update();
+      }
+    }
+    main.addEventListener('change',event=>controls.get(event.target)?.update());
+    main.addEventListener('reset',()=>queueMicrotask(()=>controls.forEach(control=>control.update())));
+    const syncTextControls=new MutationObserver(records=>{
+      if(records.some(record=>!record.target.closest?.('.sheet-text-control'))){
+        for(const [field,control] of controls){
+          const value=field.matches('select')?field.selectedOptions[0]?.textContent:
+            field.type==='checkbox'?(field.checked?'是':'否'):field.value;
+          if(control.link.textContent!==value||control.link.disabled!==field.disabled)control.update();
+        }
+      }
+    });
     function cell(node,span=1,border=true){
       return {node,span,border};
     }
@@ -74,11 +113,13 @@
       }
       return rows;
     }
-    function mount(container,numbered=false,preparedRows){
-      const rows=preparedRows??rowsFor(container).filter(row=>row.length).map(nodes=>{
+    function stretchRows(container){
+      return rowsFor(container).filter(row=>row.length).map(nodes=>{
         const width=Math.floor(sheetColumns/nodes.length);
         return nodes.map((node,i)=>cell(node,i===nodes.length-1?sheetColumns-width*i:width));
       });
+    }
+    function mount(container,numbered=false,rows=stretchRows(container)){
       if(!rows.length)return;
       const table=document.createElement('table');
       table.className=numbered?'sheet-table sheet-main':'sheet-table';
@@ -137,10 +178,23 @@
           return;
         }
         const containers=[...document.querySelectorAll(sections+','+inline+',.undercover-directory-row')]
-          .filter(node=>node.closest('main,header'));
+          .filter(node=>main.contains(node));
         containers.forEach(node=>mount(node));
-        mount(main,true);
+        const modeTitle=create('strong','','模式切换');
+        const title=header.querySelector('.mark,.brand')??create('strong','',document.title);
+        const links=[...header.querySelectorAll('a')].filter(link=>link!==title&&!title.contains(link)).slice(0,2);
+        const navigation=[cell(title),...links.map(link=>cell(link)),cell(modeTitle),
+          ...[...switcher.querySelectorAll('button')].map(button=>cell(button))];
+        mount(main,true,[navigation,...stretchRows(main)]);
+        addTextControls();
+        syncTextControls.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
       }else if(!enabled&&layouts.size){
+        syncTextControls.disconnect();
+        for(const [field,control] of controls){
+          field.classList.remove('sheet-original-control');
+          control.link.remove();
+        }
+        controls.clear();
         for(const {table,entries} of [...layouts.values()].reverse()){
           for(const [anchor,node] of entries)anchor.replaceWith(node);
           table.remove();

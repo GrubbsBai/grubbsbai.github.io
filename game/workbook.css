@@ -129,3 +129,57 @@
 [data-sheet] .hub .sheet-main button[aria-pressed=true]{font-weight:700}
 
 [data-sheet] .hub .sheet-main .mark{color:black;font-weight:700;text-decoration:none}
+
+/* In game sheets, the data grid owns the borders. Controls render as text. */
+.sheet-text-control,.sheet-drawing{display:none}
+[data-sheet] body>header{display:none!important}
+[data-sheet] main .sheet-table td:has(>.sheet-table),
+[data-sheet] main .sheet-table td:has(>:is(section,form,aside,div):not([hidden])>.sheet-table){padding:0;border-color:#111}
+[data-sheet] main .sheet-table td>.sheet-table{width:100%}
+[data-sheet] .sheet-text-control{display:inline}
+[data-sheet] .sheet-original-control{
+ position:absolute!important;inline-size:1px!important;block-size:1px!important;
+ opacity:0;margin:0;padding:0;pointer-events:none;clip-path:inset(50%)
+}
+[data-sheet] main :is(input:not([type=checkbox],[type=color]),textarea,select){
+ background:transparent;border:0;border-bottom:1px solid #111;border-radius:0;
+ font:inherit;box-shadow:none;min-width:0
+}
+[data-sheet] main :is(progress,.brand-mark,.mode-icon,.avatar,img,svg,.danmu-layer){display:none!important}
+[data-sheet] .soup-progress{padding:.15rem}
+[data-sheet] :is(.status,#status,.soup-reply,.room-invite,.waiting,.word-hint,.turn-label,.countdown,#timer,.gamemode,.result,.chat-log,.player,.ranking li,.directory li,.soup-chat li,.table-row){
+ border:0;border-radius:0;background:white!important;color:black!important;box-shadow:none
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots){
+ display:table;width:100%;border-collapse:collapse;table-layout:auto
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li{
+ display:table-row;border-bottom:1px solid #111
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li>*{
+ display:table-cell;vertical-align:middle;border-inline-end:1px solid #111;padding:.2rem .3rem
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li>:last-child{border-inline-end:0}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group,.poker-raise-chips){
+ gap:0;justify-content:center
+}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group)> :is(.holdem-card,.piece){
+ border-radius:0;border:1px solid #111;margin:0;padding:.2rem .28rem;
+ width:auto;height:auto;min-height:0;font:inherit;background:white;box-shadow:none;transform:none
+}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group)>button.piece[aria-pressed=true]{font-weight:700}
+[data-sheet] .palette button[data-color]{width:auto;height:auto;border-radius:0;padding:.15rem;background:white!important}
+[data-sheet] .palette button[data-color]::after{content:attr(aria-label)}
+[data-sheet] .palette button[aria-pressed=true]{font-weight:700}
+[data-sheet] .studio .editor-bar{display:none}
+[data-sheet] .canvas-frame,[data-sheet] #replay figure{position:relative;container-type:inline-size}
+[data-sheet] .canvas-frame canvas{opacity:0}
+[data-sheet] #replay canvas:has(+.sheet-drawing){display:none}
+[data-sheet] .sheet-drawing{
+ display:block;margin:0;color:black;background:white;white-space:pre;text-align:left;
+ font-family:"Segoe UI Symbol",monospace;font-weight:400;
+ font-size:2.5cqw;line-height:3.9cqw;letter-spacing:0;overflow:hidden;pointer-events:none
+}
+[data-sheet] .canvas-frame>.sheet-drawing{position:absolute;inset:0;display:grid;place-content:start center}
+[data-sheet] #replay .sheet-drawing{width:100%;text-align:center}
+[data-sheet] #emoji-picker{background:white;border:1px solid #111;border-radius:0}

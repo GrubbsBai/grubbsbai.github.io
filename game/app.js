@@ -249,6 +249,44 @@ function renderPlayers(players, phase, classic) {
     return row;
   }));
 }
+const textDrawing=(()=>{
+  const sample=document.createElement('canvas');
+  sample.width=80;sample.height=64;
+  const raster=sample.getContext('2d',{willReadFrequently:true});
+  const versions=new WeakMap();
+  const masks=[[1,8],[2,16],[4,32],[64,128]];
+  return canvas=>{
+    if(!document.documentElement.hasAttribute('data-sheet'))return;
+    let text=versions.get(canvas);
+    if(!text){
+      text=item('pre','','sheet-drawing');
+      text.setAttribute('aria-hidden','true');
+      canvas.after(text);
+      versions.set(canvas,text);
+    }
+    raster.clearRect(0,0,sample.width,sample.height);
+    raster.drawImage(canvas,0,0,sample.width,sample.height);
+    const {data}=raster.getImageData(0,0,sample.width,sample.height);
+    const rows=[];
+    for(let y=0;y<sample.height;y+=4){
+      let row='';
+      for(let x=0;x<sample.width;x+=2){
+        let dots=0;
+        for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++){
+          if(data[((y+dy)*sample.width+x+dx)*4+3]>=12)dots|=masks[dy][dx];
+        }
+        row+=String.fromCharCode(0x2800+dots);
+      }
+      rows.push(row);
+    }
+    text.textContent=rows.join('\n');
+  };
+})();
+new MutationObserver(()=>{
+  if(document.documentElement.hasAttribute('data-sheet')){
+    for(const canvas of document.querySelectorAll('main canvas'))textDrawing(canvas);
+  }
+}).observe(document.documentElement,{attributes:true,attributeFilter:['data-sheet']});
 function draw(context,lines) {
   const {width,height}=context.canvas;
   context.clearRect(0,0,width,height);
@@ -262,6 +300,7 @@ function draw(context,lines) {
     else for(const [a,b] of points.slice(1)) context.lineTo(a*width/1000,b*height/1000);
     context.stroke();
   }
+  textDrawing(context.canvas);
 }
 function render() {
   reveal('entrance',!room);reveal('room',!!room);
