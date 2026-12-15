@@ -520,11 +520,11 @@ function showPokerRules() {
 }
 function pokerTransfer(action,target,max,defaultAmount,playerName){
  const {hand,revision}=room;
- const label=action==='poker-lend'?'借给 '+playerName:'归还给房主';
- const input=window.prompt(label+'的筹码数（1–'+max+'）',String(defaultAmount));
+ const label=action==='poker-lend'?'为 '+playerName+' 向牌局借入':'归还给牌局';
+ const input=window.prompt(label+'的筹码数'+(max===null?'':'（1–'+max+'）'),String(defaultAmount));
  if(input===null)return;
  const amount=Number(input.trim());
- if(!Number.isSafeInteger(amount)||amount<1||amount>max){message('请输入 1–'+max+' 的整数筹码数');return;}
+ if(!Number.isSafeInteger(amount)||amount<1||(max!==null&&amount>max)){message(max===null?'请输入正整数筹码数':'请输入 1–'+max+' 的整数筹码数');return;}
  act(action,{target,amount,hand,revision});
 }
 function pokerAction(kind,amount) {
@@ -779,7 +779,7 @@ function renderCardTable(table,phase) {
    ? (table.folded[index]?'弃牌':table.stacks[index]===0?'全下':table.street[index]?'下注 '+table.street[index]:'')
    : table.stage==='bid'&&table.bids[index]!==null?(table.bids[index]===0?'不叫':table.bids[index]+' 分'):'';
   const debt=poker?(room.debts?.[index]??0):0;
-  details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state,debt?'欠 '+debt+' 筹码':''].filter(Boolean).join(' · ')));
+  details.append(element('small',[role,poker?table.stacks[index]+' 筹码':table.counts[index]+' 张',state,debt?'欠牌局 '+debt+' 筹码':''].filter(Boolean).join(' · ')));
   seat.append(avatar,details);
   if(poker){
    const cards=offset===0?null:pokerSeatCards(table,index,phase==='play');
@@ -922,11 +922,10 @@ function render(){
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':soup?'':p.score+' 分'));
   if(poker){
    const debt=room.debts?.[i]??0;
-   if(debt)li.append(element('span','欠 '+debt+' 筹码','poker-debt'));
+   if(debt)li.append(element('span','欠牌局 '+debt+' 筹码','poker-debt'));
    if(phase==='results'){
-    const hostBalance=table.stacks[0];
-    if(room.host&&i!==0&&table.stacks[i]===0&&hostBalance>0){
-     const lend=button('借出筹码',()=>pokerTransfer('poker-lend',i,hostBalance,Math.min(hostBalance,room.settings.initialChips),p.name));
+    if(room.host&&table.stacks[i]===0){
+     const lend=button('借出筹码',()=>pokerTransfer('poker-lend',i,null,room.settings.initialChips,p.name));
      lend.setAttribute('aria-label','借出筹码给 '+p.name);
      li.append(lend);
     }

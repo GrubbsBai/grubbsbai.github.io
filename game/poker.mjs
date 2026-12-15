@@ -128,19 +128,18 @@ export function pokerTransfer(room,seat,command,assert) {
   const target=lending?command.target:seat;
   const amount=command.amount;
   const stacks=room.pokerStacks;
-  assert(Number.isInteger(target)&&target>0&&target<room.players.length,'请选择借款玩家');
+  assert(Number.isInteger(target)&&target>=0&&target<room.players.length,'请选择借款玩家');
   assert(Number.isSafeInteger(amount)&&amount>0,'请输入正整数筹码数');
   const debts=room.pokerDebts??room.players.map(()=>0);
   if(lending){
     assert(seat===0,'只有房主可以借出筹码');
     assert(stacks[target]===0,'只能借给筹码为零的玩家');
-    assert(amount<=stacks[0],'房主筹码不足');
+    assert(Number.isSafeInteger(sum(stacks)+amount)&&Number.isSafeInteger(debts[target]+amount),'筹码数超出可用范围');
   }else{
     assert(amount<=debts[target],'还款不能超过欠款');
     assert(amount<=stacks[target],'你的筹码不足以归还该金额');
   }
   const delta=lending?amount:-amount;
-  stacks[0]-=delta;
   stacks[target]+=delta;
   debts[target]+=delta;
   room.pokerDebts=debts;
