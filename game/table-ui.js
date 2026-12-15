@@ -286,18 +286,23 @@ function renderGomoku(table,seat,phase,players) {
  const playing=phase==='play';
  $('notice').textContent=playing?(turn===seat?'轮到你落子':players[turn].name+' 落子')+' · '+(turn===black?'黑棋':'白棋'):room.result.summary;
  const center=$('center');
- if(!center.firstElementChild) {
-  const grid=element('div','','gomoku-grid');
+ const sheet=workbookTable();
+ if(!center.firstElementChild||center.firstElementChild.matches('table')!==sheet) {
+  const grid=element(sheet?'table':'div','','gomoku-grid');
+  const cells=sheet?grid.createTBody():null;
   grid.setAttribute('role','group');
   grid.setAttribute('aria-label','15 行 15 列棋盘');
   for(let i=0;i<board.length;i++) {
    const cell=button('',()=>act('move',{kind:'place',x:i%15,y:Math.floor(i/15),revision:room.revision}));
    cell.className='gomoku-cell';
-   grid.append(cell);
+   if(cells){
+    const row=i%15===0?cells.insertRow():cells.rows[cells.rows.length-1];
+    row.insertCell().append(cell);
+   }else grid.append(cell);
   }
-  center.append(grid);
+  center.replaceChildren(grid);
  }
- [...center.firstElementChild.children].forEach((cell,i)=>{
+ center.querySelectorAll('.gomoku-cell').forEach((cell,i)=>{
   const value=board[i];
   const stone=value===null?'':value===black?'black':'white';
   cell.dataset.stone=stone;
@@ -1015,7 +1020,7 @@ function render(){
  hand.replaceChildren(...tiles);
  renderActions();updateTimer();
 }
-if(poker||mahjong||undercover||mode==='landlord') {
+if(poker||mahjong||undercover||gomoku||mode==='landlord') {
  new MutationObserver(()=>{
   if(room)warmTableArt();
   if(room?.table) render();
