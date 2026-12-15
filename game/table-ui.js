@@ -324,7 +324,7 @@ function renderUndercover(table,phase,players,seat){
   log.dataset.transcript=key;
   log.replaceChildren(...table.speeches.map(({seat,text,round})=>{
    const line=element('li');
-   line.append(element('strong',players[seat].name),document.createTextNode(' · 第 '+round+' 轮：'+(text??'跳过')));
+   line.append(element('strong',players[seat].name),element('span',' · 第 '+round+' 轮：','speech-round'),element('span',text??'跳过','speech-content'));
    return line;
   }));
   log.scrollTop=log.scrollHeight;
@@ -341,8 +341,10 @@ function renderUndercover(table,phase,players,seat){
  $('undercover-chat-hint').textContent=myTurn?'请在倒计时结束前描述你的词语。':speaking?'等待 '+players[table.turn].name+' 发言。':voting?'发言已结束，请投票。':'本局发言已结束。';
  $('undercover-ballots').replaceChildren(...table.ballots.map(ballot=>{
   const tally=ballot.totals.map(({seat,count})=>players[seat].name+' '+count+' 票').join('、');
-  return element('li','第 '+ballot.round+' 轮'+(ballot.runoff?'重投':'')+'：'+tally+
-   (ballot.eliminated===null?'，无人出局':'，'+players[ballot.eliminated].name+' 出局'));
+  const row=element('li');
+  row.append(element('span','第 '+ballot.round+' 轮'+(ballot.runoff?'重投':'')+'：','ballot-round'),
+   element('span',tally,'ballot-tally'),element('span',ballot.eliminated===null?'，无人出局':'，'+players[ballot.eliminated].name+' 出局','ballot-outcome'));
+  return row;
  }));
  show('undercover-history',table.ballots.length>0);
  show('undercover-vote',voting);
