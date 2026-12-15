@@ -97,7 +97,8 @@
 /* Undercover uses worksheet rows for the room, transcript and ballot. */
 [data-sheet] [data-game=undercover] main{
  --cell-font: .875rem;
- --cell-pad: .38rem .52rem;
+ --cell-pad: .34rem .48rem;
+ --cell-rule:#aebfb3;
  font-size:var(--cell-font);line-height:1.45
 }
 [data-sheet] [data-game=undercover] :is(main h1,main h2,main h3,main h4,main p,main small,main button,main input,main select,main label,main li,main .chat-log li,main #timer){
@@ -115,11 +116,11 @@
 [data-sheet] [data-game=undercover] :is(#entrance,#room,.board){gap:0;align-items:stretch}
 [data-sheet] [data-game=undercover] #entrance{grid-template-columns:1fr}
 [data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings,.undercover-room-row){
- display:flex;align-items:stretch;flex-wrap:wrap;gap:0;padding:0;border:0;
- border-bottom:1px solid var(--edge)
+ display:flex;align-items:stretch;flex-wrap:wrap;gap:0;padding:0;
+ border:solid var(--cell-rule);border-width:1px 0 0 1px
 }
 [data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings) :is(h2,label,.bar-line){
- display:flex;align-items:center;gap:.4rem;min-width:0;padding:var(--cell-pad);border:1px solid var(--edge);border-width:1px 1px 0 0
+ display:flex;align-items:center;gap:.4rem;min-width:0;padding:var(--cell-pad);border:solid var(--cell-rule);border-width:0 1px 1px 0
 }
 [data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings) label :is(input:not([type=checkbox]),select){
  width:auto;max-width:11rem;min-width:0;padding:.2rem .34rem
@@ -127,7 +128,12 @@
 [data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings) label input[type=number]{width:4.4rem}
 [data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings) h2{background:var(--sheet-active)}
 [data-sheet] [data-game=undercover] #join .bar-line h2{border:0}
-[data-sheet] [data-game=undercover] #join :is(#directoryStatus,#directory){flex:1 1 100%;padding:var(--cell-pad)}
+[data-sheet] [data-game=undercover] #join .undercover-directory-row{
+ display:flex;align-items:stretch;flex:1 1 100%;order:1;border:solid var(--cell-rule);border-width:0 1px 1px 0
+}
+[data-sheet] [data-game=undercover] #join :is(#directoryStatus,#directory){padding:var(--cell-pad)}
+[data-sheet] [data-game=undercover] #join #directoryStatus:not(:empty){border-inline-end:1px solid var(--cell-rule)}
+[data-sheet] [data-game=undercover] #join #directory{display:flex;flex-wrap:wrap;gap:.2rem}
 [data-sheet] [data-game=undercover] #join #directory:empty{display:none}
 [data-sheet] [data-game=undercover] .undercover-room-summary{flex:1 1 auto}
 [data-sheet] [data-game=undercover] :is(.undercover-room-row,.table-actions,#undercover-options) .actions,[data-sheet] [data-game=undercover] :is(.table-actions,#undercover-options){gap:0}
@@ -160,7 +166,24 @@
 [data-sheet] [data-game=undercover] #undercover-ballots li{grid-template-columns:minmax(4rem,auto) minmax(0,1fr) minmax(4.5rem,auto)}
 [data-sheet] [data-game=undercover] :is(#chat-log,#undercover-ballots) li>*{border-inline-end:1px solid var(--edge);padding:var(--cell-pad);overflow-wrap:anywhere}
 [data-sheet] [data-game=undercover] :is(#chat-form,#undercover-chat-hint){gap:0;padding:var(--cell-pad);border-bottom:1px solid var(--edge)}
-[data-sheet] [data-game=undercover] #chat-form{padding:0}
+[data-sheet] [data-game=undercover] #chat-form{
+ grid-template-columns:minmax(0,1fr) auto auto auto;padding:0
+}
+[data-sheet] [data-game=undercover] #undercover-vote{display:flex;align-items:stretch;flex-wrap:wrap}
+[data-sheet] [data-game=undercover] #undercover-options{display:flex;align-items:stretch;flex:1 1 auto}
+[data-sheet] [data-game=undercover] :is(#undercover-vote-status,#undercover-history h4){border:solid var(--cell-rule);border-width:0 1px 1px 0}
+[data-sheet] [data-game=undercover] :is(form.panel,#lobby-settings)>button{flex:1 0 auto;min-height:2rem;border:solid var(--cell-rule);border-width:0 1px 1px 0}
+[data-sheet] [data-game=undercover] :is(.banner,.board-head,.undercover-word,#roster,#chat-panel,#undercover-vote,#undercover-history,.rules,#result){border:1px solid var(--cell-rule)}
+[data-sheet] [data-game=undercover] :is(.banner,.board-head,.undercover-word,.undercover-room-summary) > *{border-inline-end:1px solid var(--cell-rule)}
+[data-sheet] [data-game=undercover] .undercover-room-row :is(.undercover-room-summary,.actions){border-bottom:1px solid var(--cell-rule)}
+[data-sheet] [data-game=undercover] :is(.undercover-room-row .actions,.table-actions,#undercover-options){align-items:stretch}
+[data-sheet] [data-game=undercover] :is(.undercover-room-row .actions,.table-actions,#undercover-options)>button{border-color:var(--cell-rule)}
+[data-sheet] [data-game=undercover] :is(#chat-log,#undercover-ballots) li{border-bottom-color:var(--cell-rule)}
+[data-sheet] [data-game=undercover] :is(#chat-log,#undercover-ballots) li>*{border-inline-end-color:var(--cell-rule)}
+[data-sheet] [data-game=undercover] #chat-form > :is(input,button){
+ border-color:var(--cell-rule);border-width:0 1px 0 0
+}
+[data-sheet] [data-game=undercover] #chat-form > :last-of-type:is(button){border-inline-end:0}
 [data-sheet] [data-game=undercover] #emoji-toggle{font-size:0}
 [data-sheet] [data-game=undercover] #undercover-vote,[data-sheet] [data-game=undercover] #undercover-history{grid-column:2;padding:0;border:1px solid var(--edge);background:#fff}
 [data-sheet] [data-game=undercover] #undercover-history h4{padding:var(--cell-pad)}
@@ -171,4 +194,7 @@
 @media(max-width:42rem){
  [data-sheet] [data-game=undercover] #board{grid-template-columns:1fr}
  [data-sheet] [data-game=undercover] :is(#chat-panel,#undercover-vote,#undercover-history){grid-column:1;grid-row:auto}
+ [data-sheet] [data-game=undercover] #chat-form{grid-template-columns:minmax(0,1fr) auto auto}
+ [data-sheet] [data-game=undercover] #undercover-pass{grid-column:1/-1;border-top:1px solid var(--cell-rule)}
 }
+:root:not([data-sheet]) [data-game=undercover] #chat-form #undercover-pass{grid-column:1/-1;justify-self:end}
