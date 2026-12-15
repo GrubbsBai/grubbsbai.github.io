@@ -36,7 +36,7 @@
     const sections='#entrance,#room,#board:not(canvas),#roster,#lobby,#play,#results,#chat-panel,#undercover-vote,#undercover-history,.arena,.studio,.rules:not(details),.room-directory,.room-invite,.lobby-grid,.game-grid,.game-card,.banner,.intro,.mode-gate,form';
     function rowsFor(container){
       const children=[...container.children].filter(node=>!node.matches('script,style,input[type=hidden],.visually-hidden,.emoji-picker,.art,.cover-art'));
-      if(container.matches(inline))return [children];
+      if(container.matches(inline))return Array.from({length:Math.ceil(children.length/5)},(_,i)=>children.slice(i*5,i*5+5));
       if(container.matches('.game-card,.banner,.undercover-directory-row'))return [children];
       if(!container.matches('form'))return children.map(node=>[node]);
       const rows=[];
@@ -54,45 +54,88 @@
       flush();
       return rows;
     }
-    function mount(container,numbered=false){
-      const rows=rowsFor(container).filter(row=>row.length);
+    const sheetColumns=10;
+    function cell(node,span=1,border=true){
+      return {node,span,border};
+    }
+    function lobbyRows(){
+      const intro=main.querySelector('.banner');
+      const modeTitle=create('strong','','模式切换');
+      const rows=[
+        [cell(header.querySelector('.mark')),cell(header.querySelector('a[href="../"]')),cell(null),cell(modeTitle),
+          ...[...switcher.querySelectorAll('button')].map(button=>cell(button))],
+        [cell(intro.querySelector('h1')),cell(intro.querySelector('p'),4),cell(null),cell(null)]
+      ];
+      for(const game of main.querySelectorAll('.game-card')){
+        const link=create('a','','进入游戏');
+        link.href=game.href;
+        link.setAttribute('aria-label','进入'+game.querySelector('h2').textContent.trim());
+        rows.push([cell(game.querySelector('h2')),cell(game.querySelector('p'),4),cell(game.querySelector('[data-playing]')),cell(link)]);
+      }
+      return rows;
+    }
+    function mount(container,numbered=false,preparedRows){
+      const rows=preparedRows??rowsFor(container).filter(row=>row.length).map(nodes=>{
+        const width=Math.floor(sheetColumns/nodes.length);
+        return nodes.map((node,i)=>cell(node,i===nodes.length-1?sheetColumns-width*i:width));
+      });
       if(!rows.length)return;
       const table=document.createElement('table');
       table.className=numbered?'sheet-table sheet-main':'sheet-table';
       table.setAttribute('role','presentation');
-      const columns=numbered?8:Math.max(...rows.map(row=>row.length));
+      const widths=document.createElement('colgroup');
+      for(let n=numbered?-1:0;n<sheetColumns;n++){
+        const col=document.createElement('col');
+        if(n===-1)col.className='sheet-gutter';
+        else if(n===0)col.className='sheet-column-a';
+        else if(n===2)col.className='sheet-column-c';
+        widths.append(col);
+      }
+      table.append(widths);
       if(numbered){
-        const header=table.createTHead().insertRow();
-        for(const title of ['','A','B','C','D','E','F','G','H']){
-          const cell=document.createElement('th');
-          cell.textContent=title;
-          header.append(cell);
+        const captions=table.createTHead().insertRow();
+        for(const title of ['',...'ABCDEFGHIJ']){
+          const heading=document.createElement('th');
+          heading.textContent=title;
+          captions.append(heading);
         }
-        header.setAttribute('aria-hidden','true');
+        captions.setAttribute('aria-hidden','true');
       }
       const body=table.createTBody();
       const entries=[];
-      for(const nodes of rows){
+      const blankCells=count=>Array.from({length:count},()=>cell(null,1,false));
+      const sheetRows=numbered?[...rows,...Array.from({length:12},()=>blankCells(sheetColumns))]:rows;
+      for(const cells of sheetRows){
         const row=body.insertRow();
+        if(cells.every(entry=>!entry.border))row.className='sheet-empty-row';
         if(numbered){
           const number=row.insertCell();
           number.className='sheet-row-number';
           number.setAttribute('aria-hidden','true');
         }
-        nodes.forEach((node,index)=>{
-          const anchor=document.createComment('sheet cell');
-          node.before(anchor);
-          const cell=row.insertCell();
-          if(index===nodes.length-1)cell.colSpan=columns-index;
-          cell.append(node);
-          entries.push([anchor,node]);
-        });
+        const width=cells.reduce((total,entry)=>total+entry.span,0);
+        for(const {node,span,border} of [...cells,...blankCells(sheetColumns-width)]){
+          const box=row.insertCell();
+          box.colSpan=span;
+          box.className=border?'sheet-bordered':'sheet-blank';
+          if(!node)continue;
+          if(node.parentNode){
+            const anchor=document.createComment('sheet cell');
+            node.before(anchor);
+            entries.push([anchor,node]);
+          }
+          box.append(node);
+        }
       }
       container.append(table);
       layouts.set(container,{table,entries});
     }
     return enabled=>{
       if(enabled&&!layouts.size){
+        if(document.body.classList.contains('hub')){
+          mount(main,true,lobbyRows());
+          return;
+        }
         const containers=[...document.querySelectorAll(sections+','+inline+',.undercover-directory-row')]
           .filter(node=>node.closest('main,header'));
         containers.forEach(node=>mount(node));

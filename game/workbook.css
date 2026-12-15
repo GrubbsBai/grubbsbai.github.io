@@ -35,7 +35,7 @@
 }
 [data-sheet] .sheet-table td:has(>.sheet-table){padding:0}
 [data-sheet] .sheet-table td:has(>[hidden]):not(:has(>:not([hidden]))){display:none}
-[data-sheet] .sheet-table tbody tr:not(:has(>td:not(.sheet-row-number)>:not([hidden]))){display:none}
+[data-sheet] .sheet-table tbody tr:not(.sheet-empty-row):not(:has(>td:not(.sheet-row-number)>:not([hidden]))){display:none}
 [data-sheet] .sheet-main{counter-reset:sheet-row;table-layout:fixed}
 [data-sheet] .sheet-main>thead th{padding:.18rem;border:1px solid #ddd;background:#f2f2f2;font-weight:400}
 [data-sheet] .sheet-main>thead th:first-child{width:2.4rem}
@@ -97,3 +97,35 @@
 
 [data-sheet][data-ui=office] :is(main,header) :is(a,button,button.primary,summary){color:var(--sheet-link);background:white;text-decoration:underline}
 [data-sheet][data-ui=office] :is(main,header) button:disabled{color:#555}
+
+/* One column grid with explicit borders and merged cells. */
+[data-sheet] body{--sheet-gutter:36px;--sheet-row-height:26px}
+[data-sheet] .sheet-table{table-layout:fixed;border-spacing:0}
+[data-sheet] .sheet-table col.sheet-gutter{width:var(--sheet-gutter)}
+[data-sheet] .sheet-table col.sheet-column-a{width:10.9%}
+[data-sheet] .sheet-table col.sheet-column-c{width:17.2%}
+[data-sheet] .sheet-main{min-width:960px}
+[data-sheet] main:has(>.sheet-main){overflow-x:auto}
+[data-sheet] .sheet-table td,
+[data-sheet] .sheet-main>thead th{
+ height:var(--sheet-row-height);padding:.16rem .26rem;vertical-align:middle
+}
+[data-sheet] .sheet-table td.sheet-bordered{border:1px solid #111}
+[data-sheet] .sheet-table td.sheet-blank{border:1px solid #d5d5d5;background:white}
+[data-sheet] .sheet-main>tbody>tr>.sheet-row-number{
+ width:var(--sheet-gutter);padding:0;font-size:12px;text-align:center
+}
+[data-sheet] .sheet-table td:has(.sheet-table){padding:0;border-color:#d5d5d5}
+[data-sheet] .sheet-table td:has(.sheet-table) .sheet-table{margin:0}
+[data-sheet] .hub>header,
+[data-sheet] .hub main>:is(.banner,.game-grid){display:none!important}
+[data-sheet] .hub .sheet-main td:not(.sheet-row-number){text-align:left}
+[data-sheet] .hub .sheet-main :is(h1,h2,p,strong,a,button){
+ margin:0;padding:0;text-align:left;line-height:1.25;font-size:13px
+}
+[data-sheet] .hub .sheet-main :is(h1,h2,strong){font-weight:700}
+[data-sheet] .hub .sheet-main a,
+[data-sheet] .hub .sheet-main button{display:inline;color:#0000ee;text-decoration:underline}
+[data-sheet] .hub .sheet-main button[aria-pressed=true]{font-weight:700}
+
+[data-sheet] .hub .sheet-main .mark{color:black;font-weight:700;text-decoration:none}
