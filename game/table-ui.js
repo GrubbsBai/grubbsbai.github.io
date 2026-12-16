@@ -711,88 +711,75 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   }
   return [...edge(points),...edge([...points].reverse())];
  }
- const ceramicBevel=['#fff9e6','#dcc59b','#c4aa7d','#f1dfba'];
- const greenBevel=['#75a97b','#3c7d52','#22573a','#5a9a66'];
- function bevelRing(edge,face,colors){
-  outline(face,0);
-  ctx.fillStyle=colors[1];ctx.fill();
-  for(const [i,a] of edge.entries()){
-   const j=(i+1)%edge.length;
-   outline([a,edge[j],face[j],face[i]],0);
-   ctx.fillStyle=colors[i];ctx.fill();
-  }
+ function bevelLine(points){
+  outline(points,.13);
+  ctx.lineWidth=Math.max(.45,width*.00075);
+  ctx.strokeStyle='#877c61';
+  ctx.stroke();
  }
- function glaze(top,bottom,light,shade){
-  const paint=ctx.createLinearGradient(...top,...bottom);
-  paint.addColorStop(0,light);
-  paint.addColorStop(1,shade);
-  return paint;
+ // At the meeting of three faces, cut the vertex along its three incident edges.
+ function cornerCuts(cap,floor,greenBack=false){
+  for(const [i,corner] of cap.entries()){
+   const prev=cap[(i+3)%4],next=cap[(i+1)%4];
+   if(!(corner[0]<prev[0]&&next[0]<corner[0]))continue;
+   const triangle=[mix(corner,prev,.15),mix(corner,next,.15),mix(corner,floor[i],.28)];
+   outline(triangle,0);
+   ctx.fillStyle=greenBack?'#256640':'#d4bf97';ctx.fill();
+   ctx.strokeStyle=greenBack?'#31573b':'#948466';
+   ctx.lineWidth=Math.max(.45,width*.00075);ctx.stroke();
+  }
  }
  function ownStandingTile(tile,floor,cap){
-  const {x,y,w,h,z,value}=tile;
-  const inset=tileThickness*mahjongTileScale*.16;
-  const front=y+h,back=front-inset/tableDepth;
-  const lip=[project(x-w,back,z),project(x+w,back,z),project(x+w,back),project(x-w,back)];
-  const face=[
-   project(x-w+inset,front,z-inset),project(x+w-inset,front,z-inset),
-   project(x+w-inset,front,inset),project(x-w+inset,front,inset)
-  ];
-  const silhouette=tileSilhouette(floor,[...cap,...lip]);
+  const {x,y,w,z,value}=tile;
+  const silhouette=tileSilhouette(floor,cap);
   ctx.save();
   outline(silhouette,.15);ctx.clip();
-  ctx.fillStyle=glaze(cap[0],floor[2],'#5d9663','#275c3e');
-  ctx.fillRect(0,0,width,height);
-  outline([project(x-w,y,z),project(x+w,y,z),lip[1],lip[0]],0);
-  ctx.fillStyle='#e3d0aa';ctx.fill();
-  bevelRing(lip,face,ceramicBevel);
-  outline(face,.12);
-  ctx.fillStyle=glaze(face[0],face[3],'#fff3d6','#efe1bf');ctx.fill();
+  ctx.fillStyle=green;ctx.fillRect(0,0,width,height);
+  const ceramic=[project(x-w,y,z),project(x+w,y,z),cap[2],floor[2],floor[3],cap[3]];
+  outline(ceramic,.10);
+  const glaze=ctx.createLinearGradient(0,cap[3][1],0,floor[3][1]);
+  glaze.addColorStop(0,'#fff3d7');glaze.addColorStop(1,'#efe1bd');
+  ctx.fillStyle=glaze;ctx.fill();
+  bevelLine([cap[3],cap[2],floor[2],floor[3]]);
   const ink=handTileInk(value);
   if(ink){
-   const faceWidth=face[1][0]-face[0][0],faceHeight=face[3][1]-face[0][1];
-   ctx.drawImage(ink,face[0][0]+faceWidth*.035,face[0][1]+faceHeight*.025,faceWidth*.93,faceHeight*.95);
+   const faceWidth=cap[2][0]-cap[3][0],faceHeight=floor[3][1]-cap[3][1];
+   ctx.drawImage(ink,cap[3][0]+faceWidth*.065,cap[3][1]+faceHeight*.055,faceWidth*.87,faceHeight*.89);
   }
+  cornerCuts(cap,floor);
   ctx.restore();
   outline(silhouette,.15);
-  ctx.strokeStyle='#394e39';ctx.lineWidth=Math.max(.5,width*.00085);ctx.stroke();
+  ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
  }
  function flatTile(tile,floor,cap){
   const {x,y,w,h,z,angle,value}=tile;
   const covered=value===34;
-  const inset=z*.20;
-  const shoulder=corners(x,y,w,h,z-inset);
-  const face=corners(x,y,w-inset,h-inset/tableDepth,z);
-  const silhouette=tileSilhouette(floor,[...face,...shoulder]);
+  const silhouette=tileSilhouette(floor,cap);
   ctx.save();
   outline(silhouette,.15);ctx.clip();
-  ctx.fillStyle=covered?ivory:glaze(shoulder[0],floor[2],'#50955e','#22563a');
-  ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=covered?ivory:green;ctx.fillRect(0,0,width,height);
   const seam=corners(x,y,w,h,z/2);
-  for(const [i,top] of shoulder.entries()){
-   const j=(i+1)%shoulder.length;
-   if(shoulder[j][0]>=top[0])continue;
-   const sideTint=covered?
-    glaze(top,seam[j],'#438657','#2e6845'):
-    glaze(top,seam[j],i===2?'#e9d5ae':'#d5c5a1',i===2?'#c4ae88':'#b39d78');
-   outline([top,shoulder[j],seam[j],seam[i]],0);
+  for(const [i,top] of cap.entries()){
+   const j=(i+1)%cap.length;
+   if(cap[j][0]>=top[0])continue;
+   const sideTint=covered?(i===2?'#337c4d':'#275e41'):(i===2?'#e7d6b2':'#d5c59f');
+   outline([top,cap[j],seam[j],seam[i]],0);
    ctx.fillStyle=sideTint;ctx.fill();
   }
-  bevelRing(shoulder,face,covered?greenBevel:ceramicBevel);
-  outline(face,.13);
-  ctx.fillStyle=covered?
-   glaze(face[0],face[2],'#569664','#357a4d'):
-   glaze(face[0],face[2],'#fff5da','#f2e2bf');
-  ctx.fill();
+  outline(cap,.13);
+  ctx.fillStyle=covered?'#428653':'#fff0cf';ctx.fill();
+  bevelLine(cap);
   if(!covered){
    const c=Math.cos(angle),s=Math.sin(angle);
-   texture(value,face,(u,v)=>{
-    const dx=(u-.5)*tileWidth*mahjongTileScale*.86,dy=(v-.5)*tileLength*mahjongTileScale*.88;
+   texture(value,cap,(u,v)=>{
+    const dx=(u-.5)*tileWidth*mahjongTileScale*.87,dy=(v-.5)*tileLength*mahjongTileScale*.89;
     return project(x+dx*c-dy*s,y+(dx*s+dy*c)/tableDepth,z);
    });
   }
+  cornerCuts(cap,floor,covered);
   ctx.restore();
   outline(silhouette,.15);
-  ctx.strokeStyle='#394e39';ctx.lineWidth=Math.max(.5,width*.00085);ctx.stroke();
+  ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
  }
  function prism(tile){
   const {x,y,w,h,z,side}=tile;
@@ -817,6 +804,7 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
    side==='right'?[project(x,y-h,z),cap[1],cap[2],project(x,y+h,z)]:
    [cap[0],cap[1],project(x+w,y,z),project(x-w,y,z)];
   splitFace(cap,split,'#fff4d5','#479256');
+  cornerCuts(cap,floor,true);
  }
  const drawn=tiles.map(tile=>({
   x:parseFloat(tile.style.left)/100,y:parseFloat(tile.style.top)/100,
@@ -846,16 +834,6 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   }
  }
  drawn.sort((a,b)=>a.y-b.y);
- ctx.save();
- ctx.shadowColor='#102c2488';
- ctx.shadowBlur=Math.max(1,width*.004)*density;
- ctx.shadowOffsetX=width*.0015*density;
- ctx.shadowOffsetY=width*.0025*density;
- for(const {x,y,w,h} of drawn){
-  outline(corners(x,y,w,h,0),.18);
-  ctx.fillStyle='#18372b55';ctx.fill();
- }
- ctx.restore();
  drawn.forEach(prism);
 }
 const claimedMeldTile=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0);
