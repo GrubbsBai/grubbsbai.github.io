@@ -579,7 +579,7 @@ const mahjongPlaneObserver=new ResizeObserver(entries=>{
  for(const {target,contentRect:{width}} of entries)projectMahjongMeldPlane(target,width,target.parentElement.clientHeight);
 });
 const mahjongFaceArt=mahjong?new Image():null;
-const mahjongFaceCells=[];
+const mahjongFaceCells=[],mahjongHandInk=[];
 if(mahjongFaceArt)mahjongFaceArt.onload=()=>{
  const plane=document.querySelector('.mahjong-meld-plane');
  if(plane)projectMahjongMeldPlane(plane);
@@ -594,6 +594,24 @@ function mahjongFaceCell(value){
   mahjongFaceCells[value]=source;
  }
  return mahjongFaceCells[value];
+}
+function handTileInk(value){
+ if(mahjongHandInk[value])return mahjongHandInk[value];
+ const face=mahjongFaceCell(value);
+ if(!face)return null;
+ const ink=element('canvas');
+ const marginX=Math.round(face.width*.065),marginY=Math.round(face.height*.055);
+ ink.width=face.width-2*marginX;ink.height=face.height-2*marginY;
+ const ctx=ink.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(face,marginX,marginY,ink.width,ink.height,0,0,ink.width,ink.height);
+ const pixels=ctx.getImageData(0,0,ink.width,ink.height);
+ for(let i=0;i<pixels.data.length;i+=4){
+  const darkest=Math.min(pixels.data[i],pixels.data[i+1],pixels.data[i+2]);
+  pixels.data[i+3]*=Math.max(0,Math.min(1,(199-darkest)/45));
+ }
+ ctx.putImageData(pixels,0,0);
+ mahjongHandInk[value]=ink;
+ return ink;
 }
 function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.parentElement.clientHeight){
  if(!width||!height)return;
@@ -651,7 +669,7 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
  }
  const ivory='#f2e5c6',green='#2b7146';
  function texture(value,face,point){
-  const art=mahjongFaceCell(value);
+  const art=handTileInk(value);
   if(!art)return;
   ctx.save();
   outline(face);ctx.clip();
@@ -680,48 +698,90 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   }
   ctx.restore();
  }
- function prism(tile){
-  const {x,y,w,h,z,side,value,angle}=tile;
-  const floor=corners(x,y,w,h,0),cap=corners(x,y,w,h,z);
-  const facePoint=(u,v)=>{
+ function tileSilhouette(floor,cap){
+  const points=[...floor,...cap].sort(([ax,ay],[bx,by])=>ax-bx||ay-by);
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  function edge(points){
+   const hull=[];
+   for(const p of points){
+    while(hull.length>1&&cross(hull.at(-2),hull.at(-1),p)<=0)hull.pop();
+    hull.push(p);
+   }
+   return hull.slice(0,-1);
+  }
+  return [...edge(points),...edge([...points].reverse())];
+ }
+ function ownStandingTile(tile,floor,cap){
+  const {x,y,w,z,value}=tile;
+  const silhouette=tileSilhouette(floor,cap);
+  ctx.save();
+  outline(silhouette,.15);ctx.clip();
+  ctx.fillStyle=green;ctx.fillRect(0,0,width,height);
+  const ceramic=[project(x-w,y,z),project(x+w,y,z),cap[2],floor[2],floor[3],cap[3]];
+  outline(ceramic,0);
+  const glaze=ctx.createLinearGradient(0,cap[3][1],0,floor[3][1]);
+  glaze.addColorStop(0,'#fff3d7');glaze.addColorStop(1,'#efe1bd');
+  ctx.fillStyle=glaze;ctx.fill();
+  const ink=handTileInk(value);
+  if(ink){
+   const faceWidth=cap[2][0]-cap[3][0],faceHeight=floor[3][1]-cap[3][1];
+   ctx.drawImage(ink,cap[3][0]+faceWidth*.065,cap[3][1]+faceHeight*.055,faceWidth*.87,faceHeight*.89);
+  }
+  ctx.restore();
+  outline(silhouette,.15);
+  ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
+ }
+ function flatTile(tile,floor,cap){
+  const {x,y,w,h,z,angle,value}=tile;
+  const covered=value===34;
+  const silhouette=tileSilhouette(floor,cap);
+  ctx.save();
+  outline(silhouette,.15);ctx.clip();
+  ctx.fillStyle=covered?ivory:green;ctx.fillRect(0,0,width,height);
+  const seam=corners(x,y,w,h,z/2);
+  for(const [i,top] of cap.entries()){
+   const j=(i+1)%cap.length;
+   if(cap[j][0]>=top[0])continue;
+   const sideTint=covered?(i===2?'#337c4d':'#275e41'):(i===2?'#e7d6b2':'#d5c59f');
+   outline([top,cap[j],seam[j],seam[i]],0);
+   ctx.fillStyle=sideTint;ctx.fill();
+  }
+  outline(cap,0);
+  ctx.fillStyle=covered?'#428653':'#fff0cf';ctx.fill();
+  if(!covered){
    const c=Math.cos(angle),s=Math.sin(angle);
-   const dx=(u-.5)*tileWidth*mahjongTileScale,dy=(v-.5)*tileLength*mahjongTileScale;
-   return project(x+dx*c-dy*s,y+(dx*s+dy*c)/tableDepth,z);
-  };
+   texture(value,cap,(u,v)=>{
+    const dx=(u-.5)*tileWidth*mahjongTileScale*.87,dy=(v-.5)*tileLength*mahjongTileScale*.89;
+    return project(x+dx*c-dy*s,y+(dx*s+dy*c)/tableDepth,z);
+   });
+  }
+  ctx.restore();
+  outline(silhouette,.15);
+  ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
+ }
+ function prism(tile){
+  const {x,y,w,h,z,side}=tile;
+  const floor=corners(x,y,w,h,0),cap=corners(x,y,w,h,z);
+  if(side==='bottom'){ownStandingTile(tile,floor,cap);return;}
+  if(!side){flatTile(tile,floor,cap);return;}
   for(let i=0;i<4;i++){
    const j=(i+1)%4;
    if(cap[j][0]>=cap[i][0])continue;
    const points=[cap[i],cap[j],floor[j],floor[i]];
-   if(!side){
-    const seam=corners(x,y,w,h,z/2);
-    splitFace(points,[cap[i],cap[j],seam[j],seam[i]],value===34?green:ivory,value===34?ivory:green);
-   }else{
-    const whiteFrom=[side==='left'||side==='top',side==='top',side==='right'||side==='bottom',side==='bottom'];
-    const mixed=i%2===(side==='left'||side==='right'?0:1);
-    const whiteEdge=side==='left'?3:side==='right'?1:side==='top'?0:2;
-    if(mixed){
-     const midX=i===1?x+w:i===3?x-w:x;
-     const midY=i===0?y-h:i===2?y+h:y;
-     const seamTop=project(midX,midY,z),seamBottom=project(midX,midY);
-     splitFace(points,[cap[i],seamTop,seamBottom,floor[i]],whiteFrom[i]?ivory:green,whiteFrom[i]?green:ivory);
-    }else fill(points,i===whiteEdge?ivory:green,'#345342');
-   }
+   const whiteFrom=[side==='left'||side==='top',side==='top',side==='right',false];
+   const mixed=i%2===(side==='left'||side==='right'?0:1);
+   const whiteEdge=side==='left'?3:side==='right'?1:side==='top'?0:2;
+   if(mixed){
+    const midX=i===1?x+w:i===3?x-w:x;
+    const midY=i===0?y-h:i===2?y+h:y;
+    const seamTop=project(midX,midY,z),seamBottom=project(midX,midY);
+    splitFace(points,[cap[i],seamTop,seamBottom,floor[i]],whiteFrom[i]?ivory:green,whiteFrom[i]?green:ivory);
+   }else fill(points,i===whiteEdge?ivory:green,'#345342');
   }
-  if(!side){
-   fill(cap,value===34?green:'#f5ead0','#5e634c');
-   texture(value,cap,facePoint);
-  }else{
-   const split=side==='left'?[cap[0],project(x,y-h,z),project(x,y+h,z),cap[3]]:
-    side==='right'?[project(x,y-h,z),cap[1],cap[2],project(x,y+h,z)]:
-    side==='top'?[cap[0],cap[1],project(x+w,y,z),project(x-w,y,z)]:
-    [project(x-w,y,z),project(x+w,y,z),cap[2],cap[3]];
-   splitFace(cap,split,'#fff4d5','#479256');
-   if(side==='bottom'){
-    const front=y+h;
-    const face=[cap[3],cap[2],floor[2],floor[3]];
-    texture(value,face,(u,v)=>project(x+(u-.5)*2*w,front,z*(1-v)));
-   }
-  }
+  const split=side==='left'?[cap[0],project(x,y-h,z),project(x,y+h,z),cap[3]]:
+   side==='right'?[project(x,y-h,z),cap[1],cap[2],project(x,y+h,z)]:
+   [cap[0],cap[1],project(x+w,y,z),project(x-w,y,z)];
+  splitFace(cap,split,'#fff4d5','#479256');
  }
  const drawn=tiles.map(tile=>({
   x:parseFloat(tile.style.left)/100,y:parseFloat(tile.style.top)/100,
