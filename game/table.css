@@ -508,19 +508,14 @@ summary{cursor:pointer;font-weight:780}
 
 }
 .mahjong-meld-bodies{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.mahjong-meld-plane{position:absolute;inset:0;transform-origin:0 0}
+/* The tabletop coordinate system is square so tile rotations preserve aspect ratio. */
+.mahjong-meld-plane{position:absolute;top:0;left:0;width:100%;aspect-ratio:1;transform-origin:0 0}
 .mahjong-meld-plane .mahjong-melds{position:absolute;inset:0}
 .mahjong-meld-plane .mahjong-meld-tile{position:absolute;translate:-50% -50%}
 .mahjong-flat-face{
- position:absolute;inset:0;
+ position:absolute;left:50%;top:50%;translate:-50% -50%;
  background:url('./art/mahjong-meld-flat.webp?v=1') var(--face-x) var(--face-y) / 900% 400% no-repeat;
- transform:rotate(var(--flat-rotation));
-}
-/* A quarter turn swaps axes in the square world before its 16:9 CSS scaling. */
-.mahjong-flat-face.is-quarter-turn{
- inset:auto;left:50%;top:50%;
- width:38.879%;height:257.210%;
- translate:-50% -50%;rotate:var(--flat-rotation);transform:none;
+ transform:rotate(var(--flat-rotation,0deg));
 }
 :root[data-ui=immersive] [data-game=mahjong] .hand-area{
  display:flex;align-items:flex-end;gap:1.25cqw;
@@ -530,13 +525,21 @@ summary{cursor:pointer;font-weight:780}
  display:flex;flex:none;gap:.23cqw;
 }
 :root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{width:var(--mahjong-tile)}
+:root[data-ui=immersive] [data-game=mahjong] .hand-area:has(.melds-bottom[hidden]) #hand{margin-inline:auto}
 .melds-bottom,.melds-bottom .mahjong-meld{display:flex;align-items:flex-end;gap:.2cqw}
 .melds-bottom{gap:.75cqw}
+/* Bottom melds sit in the same row as the clickable hand, with their own flattened faces. */
 .melds-bottom .mahjong-meld-tile{
- display:block;flex:none;width:var(--mahjong-tile);aspect-ratio:96 / 132;
- background:url('./art/mahjong-face.webp?v=43') var(--face-x) var(--face-y) / 900% 400% no-repeat;
+ position:relative;display:block;flex:none;width:var(--mahjong-tile);height:calc(var(--mahjong-tile)*.82);
+ border-bottom:clamp(2px,.45cqw,5px) solid #296244;border-radius:.2rem;
+ box-shadow:inset 0 -2px #dac79d;
 }
-.melds-bottom .mahjong-meld-tile.is-sideways,.melds-bottom .mahjong-meld-tile.is-covered{
- background-image:url('./art/mahjong-sideways.webp?v=1');
+.melds-bottom .mahjong-meld-tile.is-sideways{
+ width:calc(var(--mahjong-tile)*1.375);height:calc(var(--mahjong-tile)*.64);
 }
-.melds-bottom .mahjong-meld-tile.is-sideways{width:calc(var(--mahjong-tile)*1.375);aspect-ratio:132 / 96}
+.melds-bottom .mahjong-flat-face{
+ width:100%;aspect-ratio:80 / 112;transform:scaleY(.60);
+}
+.melds-bottom .is-sideways .mahjong-flat-face{
+ width:var(--mahjong-tile);transform:scaleY(.60) rotate(-90deg);
+}
