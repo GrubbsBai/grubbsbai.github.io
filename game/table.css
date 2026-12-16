@@ -518,28 +518,9 @@ summary{cursor:pointer;font-weight:780}
  transform:rotate(var(--flat-rotation,0deg));
 }
 :root[data-ui=immersive] [data-game=mahjong] .hand-area{
- display:flex;align-items:flex-end;gap:1.25cqw;
- --mahjong-tile:calc((85cqw - 2.5cqw)/var(--mahjong-slots,14));
+ left:var(--hand-left,6.4%);right:auto;
 }
 :root[data-ui=immersive] [data-game=mahjong] #hand{
- display:flex;flex:none;gap:.23cqw;
+ display:flex;gap:var(--mahjong-hand-gap,.23cqw);
 }
-:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{width:var(--mahjong-tile)}
-:root[data-ui=immersive] [data-game=mahjong] .hand-area:has(.melds-bottom[hidden]) #hand{margin-inline:auto}
-.melds-bottom,.melds-bottom .mahjong-meld{display:flex;align-items:flex-end;gap:.2cqw}
-.melds-bottom{gap:.75cqw}
-/* Bottom melds sit in the same row as the clickable hand, with their own flattened faces. */
-.melds-bottom .mahjong-meld-tile{
- position:relative;display:block;flex:none;width:var(--mahjong-tile);height:calc(var(--mahjong-tile)*1.06);
- border-bottom:clamp(2px,.45cqw,5px) solid #296244;border-radius:.2rem;
- box-shadow:inset 0 -2px #dac79d;
-}
-.melds-bottom .mahjong-meld-tile.is-sideways{
- width:calc(var(--mahjong-tile)*1.375);height:calc(var(--mahjong-tile)*.79);
-}
-.melds-bottom .mahjong-flat-face{
- width:100%;aspect-ratio:80 / 112;transform:scaleY(.74);
-}
-.melds-bottom .is-sideways .mahjong-flat-face{
- width:var(--mahjong-tile);transform:scaleY(.74) rotate(-90deg);
-}
+:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{width:var(--mahjong-tile,5.8cqw)}

@@ -573,7 +573,7 @@ const mahjongPlaneObserver=new ResizeObserver(entries=>{
 function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.parentElement.clientHeight){
  if(!width||!height)return;
  const tiles=[...plane.querySelectorAll('.mahjong-meld-tile')];
- const key=[width,height,plane.dataset.racks,...tiles.map(tile=>tile.style.cssText)].join('/');
+ const key=[width,height,plane.dataset.racks,plane.dataset.tileScale,...tiles.map(tile=>tile.style.cssText)].join('/');
  if(plane.dataset.projection===key)return;
  plane.dataset.projection=key;
  const leftFar=.265,farY=.158,farWidth=.470,leftNear=.177,nearY=.763,nearWidth=.646;
@@ -581,22 +581,49 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
  const xSlope=leftNear*weight-leftFar,ySlope=nearY*weight-farY;
  const depthWeight=weight-1;
  plane.style.transform='matrix3d('+[
-  farWidth,0,0,0,xSlope,ySlope*height/width,0,depthWeight/width,
+  farWidth,0,0,0,xSlope/tableDepth,ySlope*height/(width*tableDepth),0,depthWeight/(width*tableDepth),
   0,0,1,0,leftFar*width,farY*height,0,1
  ].join(',')+')';
  const bodies=plane.previousElementSibling;
  bodies.setAttribute('viewBox','0 0 '+width+' '+height);
+ plane.style.height=width*tableDepth+'px';
  const ns='http://www.w3.org/2000/svg';
  function project(x,y){
   const depth=1+depthWeight*y;
   return [width*(farWidth*x+xSlope*y+leftFar)/depth,height*(ySlope*y+farY)/depth];
  }
- function wall(a,b,top,bottom,fill){
-  const polygon=document.createElementNS(ns,'polygon');
-  const points=[[a[0],a[1]+top],[b[0],b[1]+top],[b[0],b[1]+bottom],[a[0],a[1]+bottom]];
-  polygon.setAttribute('points',points.map(point=>point.join(',')).join(' '));
-  polygon.setAttribute('fill',fill);
-  return polygon;
+ function shape(points,fill,stroke){
+  const path=document.createElementNS(ns,'path');
+  const toward=(a,b)=>[a[0]+(b[0]-a[0])*.08,a[1]+(b[1]-a[1])*.08];
+  path.setAttribute('d',points.map((point,i)=>{
+   const previous=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length];
+   return (i?'L':'M')+toward(point,previous).join(',')+'Q'+point.join(',')+' '+toward(point,next).join(',');
+  }).join(' ')+'Z');
+  path.setAttribute('fill',fill);
+  if(stroke){
+   path.setAttribute('stroke',stroke);
+   path.setAttribute('stroke-width',String(Math.max(.4,width*.001)));
+  }
+  return path;
+ }
+ const wall=(a,b,top,bottom,fill,stroke)=>shape([[a[0],a[1]+top],[b[0],b[1]+top],[b[0],b[1]+bottom],[a[0],a[1]+bottom]],fill,stroke);
+ const defs=document.createElementNS(ns,'defs');
+ for(const [id,colors] of [
+  ['mahjong-rack-back',['#4f9957','#247344','#153f2a']],
+  ['mahjong-rack-cap',['#fff7de','#f3e7c7','#d7c497']],
+  ['mahjong-rack-end',['#3a8850','#23623a','#153b28']]
+ ]){
+  const gradient=document.createElementNS(ns,'linearGradient');
+  gradient.id=id;
+  gradient.setAttribute('x2','15%');
+  gradient.setAttribute('y2','100%');
+  colors.forEach((color,i)=>{
+   const stop=document.createElementNS(ns,'stop');
+   stop.setAttribute('offset',String(i/2));
+   stop.setAttribute('stop-color',color);
+   gradient.append(stop);
+  });
+  defs.append(gradient);
  }
  const ordered=tiles.map(tile=>{
   const x=parseFloat(tile.style.left)/100,y=parseFloat(tile.style.top)/100;
@@ -610,32 +637,37 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   for(let i=0;i<count;i++){
    const slot=side==='left'?count-1-i:i;
    const position=start+(slot+.5)*handPitch*scale;
-   const x=axis.x+axis.dx*position,y=axis.y+axis.dy*position;
-   const half=handPitch*scale*.47;
-   const thickness=.020*scale;
-   const w=axis.dx?half:thickness,h=axis.dy?half:thickness;
+   const x=axis.x+axis.dx*position,y=axis.y+axis.dy*position/tableDepth;
+   const half=tileWidth*scale/2;
+   const thickness=tileThickness*scale/2;
+   const w=axis.dx?half:thickness,h=(axis.dy?half:thickness)/tableDepth;
    const corners=[project(x-w,y-h),project(x+w,y-h),project(x+w,y+h),project(x-w,y+h)];
-   const lift=width*(side==='top' ? .041 : .028)*scale/(1+depthWeight*y);
-   for(const [index,a] of corners.entries()){
-    const b=corners[(index+1)%4];
-    if(b[0]<a[0]){
-     const face=wall(a,b,-lift,0,index===2?'#286a40':'#1a5534');
-     face.setAttribute('stroke','#153e28');
-     face.setAttribute('stroke-width',String(Math.max(.4,width*.00085)));
-     walls.push(face);
+   const lift=width*tileLength*.60*scale/(1+depthWeight*y);
+   if(side==='top'){
+    const sprite=document.createElementNS(ns,'svg');
+    const minX=Math.min(...corners.map(point=>point[0])),maxX=Math.max(...corners.map(point=>point[0]));
+    const baseY=Math.max(...corners.map(point=>point[1]));
+    for(const [name,value] of Object.entries({x:minX-width*.003,y:baseY-lift,width:maxX-minX+width*.006,height:lift,viewBox:'0 0 72 110',preserveAspectRatio:'none'}))sprite.setAttribute(name,String(value));
+    const art=document.createElementNS(ns,'image');
+    art.setAttribute('href',new URL('./art/mahjong-racks-v33.svg?v=43',import.meta.url).href);
+    art.setAttribute('width','144');
+    art.setAttribute('height','330');
+    sprite.append(art);
+    walls.push(sprite);
+   }else{
+    for(const [index,a] of corners.entries()){
+     const b=corners[(index+1)%4];
+     if(b[0]>=a[0])continue;
+     walls.push(wall(a,b,-lift,0,index===2?'url(#mahjong-rack-end)':'url(#mahjong-rack-back)','#153e28'));
+     walls.push(wall(a,b,-lift,-lift+width*.004*scale,'#ede0bd'));
     }
+    walls.push(shape(corners.map(([px,py])=>[px,py-lift]),'url(#mahjong-rack-cap)','#173e28'));
    }
-   const cap=document.createElementNS(ns,'polygon');
-   cap.setAttribute('points',corners.map(([px,py])=>px+','+(py-lift)).join(' '));
-   cap.setAttribute('fill','#fcf1d6');
-   cap.setAttribute('stroke','#173e28');
-   cap.setAttribute('stroke-width',String(Math.max(.45,width*.001)));
-   walls.push(cap);
   }
  }
  for(const {x,y,halfWidth:w,halfHeight:h,covered} of ordered){
   const corners=[project(x-w,y-h),project(x+w,y-h),project(x+w,y+h),project(x-w,y+h)];
-  const thickness=width*.0075/(1+depthWeight*y);
+  const thickness=width*tileThickness*.46*Number(plane.dataset.tileScale||1)/(1+depthWeight*y);
   for(const [i,a] of corners.entries()){
    const b=corners[(i+1)%corners.length];
    if(b[0]>=a[0])continue;
@@ -644,31 +676,32 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
    walls.push(wall(a,b,0,ivory,lighter?'#dbcca5':'#b8a582'),wall(a,b,ivory,thickness,lighter?'#296244':'#1c4a32'));
   }
  }
- bodies.replaceChildren(...walls);
+ bodies.replaceChildren(defs,...walls);
 }
 const meldLanes={
- top:{x:.045,y:-.105,dx:1,dy:0,angle:180,space:.91},
- left:{x:-.105,y:.96,dx:0,dy:-1,angle:90,space:.91},
- right:{x:1.105,y:.045,dx:0,dy:1,angle:-90,space:.91}
+ top:{x:.025,y:-.102,dx:1,dy:0,angle:180,space:.95},
+ left:{x:-.105,y:1.01,dx:0,dy:-1,angle:90,space:.98},
+ right:{x:1.105,y:.02,dx:0,dy:1,angle:-90,space:.98},
+ bottom:{x:1.065,y:1.173,dx:-1,dy:0,angle:0,space:1.16}
 };
 // Use the printed tile's 96:132 aspect ratio in table coordinates.
-const tileWidth=.055,tileLength=tileWidth*132/96;
-const handPitch=.056, groupGap=.018, tileGap=.003;
+const tableDepth=.82,tileWidth=.062,tileLength=tileWidth*132/96,tileThickness=.026;
+const handPitch=tileWidth+.003,groupGap=.012,tileGap=.003;
 
 const claimedMeldTile=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0);
 const meldPitch=(meld,index)=>claimedMeldTile(meld,index) ? tileLength : tileWidth;
-function meldLayout(melds,count,lane){
+function meldLayout(melds,count,lane,scale){
  const rackGap=lane.angle===-90 ? .053 : .04;
  const meldLength=melds.reduce((sum,meld)=>sum+meld.tiles.reduce((total,_,i)=>total+meldPitch(meld,i)+tileGap,0)+groupGap,0);
  const total=meldLength+(meldLength&&count?rackGap:0)+count*handPitch;
- const scale=total?Math.min(1,lane.space/total):1;
- return {scale,start:meldLength?(meldLength+rackGap)*scale:(lane.space-count*handPitch*scale)/2};
+ const available=lane.space*(lane.dy?tableDepth:1);
+ return {neededScale:total?Math.min(1,available/total):1,start:meldLength?(meldLength+rackGap)*scale:(available-count*handPitch*scale)/2};
+
 }
 function renderMahjongMelds(rack,melds,side,scale=1){
  const key=JSON.stringify([melds,scale]);
  if(rack.dataset.melds===key)return;
  rack.dataset.melds=key;
- const own=side==='bottom';
  const lane=meldLanes[side];
  let cursor=0;
  rack.hidden=!melds.length;
@@ -679,7 +712,7 @@ function renderMahjongMelds(rack,melds,side,scale=1){
   group.setAttribute('aria-label',type);
   meld.tiles.forEach((value,index)=>{
    const sideways=claimedMeldTile(meld,index);
-   const covered=meld.concealed&&(!own||index===0||index===3);
+   const covered=meld.concealed&&(side!=='bottom'||index===0||index===3);
    const tile=element('span','','mahjong-meld-tile');
    tile.classList.toggle('is-sideways',sideways);
    tile.classList.toggle('is-covered',covered);
@@ -690,19 +723,17 @@ function renderMahjongMelds(rack,melds,side,scale=1){
    tile.style.setProperty('--face-y',Math.floor(faceIndex/9)*100/3+'%');
    const slab=element('span','','mahjong-flat-face');
    tile.append(slab);
-   if(!own){
-    const distance=(cursor+meldPitch(meld,index)/2)*scale;
-    const angle=lane.angle+(sideways?-90:0);
-    const quarterTurn=angle%180!==0;
-    tile.style.left=(lane.x+lane.dx*distance)*100+'%';
-    tile.style.top=(lane.y+lane.dy*distance)*100+'%';
-    tile.style.width=(quarterTurn ? tileLength : tileWidth)*scale*100+'%';
-    tile.style.height=(quarterTurn ? tileWidth : tileLength)*scale*100+'%';
-    slab.style.setProperty('--flat-rotation',angle+'deg');
-    slab.style.width=(quarterTurn?100*tileWidth/tileLength:100)+'%';
-    slab.style.height=(quarterTurn?100*tileLength/tileWidth:100)+'%';
-    cursor+=meldPitch(meld,index)+tileGap;
-   }
+   const distance=(cursor+meldPitch(meld,index)/2)*scale;
+   const angle=lane.angle+(sideways?-90:0);
+   const quarterTurn=angle%180!==0;
+   tile.style.left=(lane.x+lane.dx*distance)*100+'%';
+   tile.style.top=(lane.y+lane.dy*distance/tableDepth)*100+'%';
+   tile.style.width=(quarterTurn ? tileLength : tileWidth)*scale*100+'%';
+   tile.style.height=(quarterTurn ? tileWidth : tileLength)*scale*100/tableDepth+'%';
+   slab.style.setProperty('--flat-rotation',angle+'deg');
+   slab.style.width=(quarterTurn?100*tileWidth/tileLength:100)+'%';
+   slab.style.height=(quarterTurn?100*tileLength/tileWidth:100)+'%';
+   cursor+=meldPitch(meld,index)+tileGap;
    group.append(tile);
   });
   cursor+=groupGap;
@@ -713,7 +744,6 @@ function renderMahjongTable(table) {
  const scene=$('mahjong-table');
  if(!immersiveTable()){
   $('board').insertBefore(mahjongHandArea,$('moves'));
-  mahjongHandArea.querySelector('.melds-bottom')?.remove();
   mahjongPlaneObserver.disconnect();
   scene.hidden=true;scene.replaceChildren();mahjongTableKey='';return;
  }
@@ -757,9 +787,7 @@ function renderMahjongTable(table) {
   mahjongPlaneObserver.disconnect();
   mahjongPlaneObserver.observe(plane);
   for(const side of ['left','top','right','bottom']){
-   if(side!=='bottom'){
-    plane.append(element('div','','mahjong-melds melds-'+side));
-   }
+   plane.append(element('div','','mahjong-melds melds-'+side));
    const profile=element('div','','mahjong-profile profile-'+side);
    const avatar=element('span','','mahjong-profile-avatar');
    avatar.setAttribute('aria-hidden','true');
@@ -769,7 +797,6 @@ function renderMahjongTable(table) {
    scene.append(profile);
   }
   field.append(mahjongHandArea);
-  if(!mahjongHandArea.querySelector('.melds-bottom'))mahjongHandArea.append(element('div','','mahjong-melds melds-bottom'));
  }
  scene.querySelector('.mahjong-wall').textContent=table.stage==='seating'?'抽签定座':table.stage==='opening'?'掷骰定庄 · 稍后发牌':'牌墙剩余 '+table.wall+' 张';
  const compass=scene.querySelector('.mahjong-compass');
@@ -782,9 +809,10 @@ function renderMahjongTable(table) {
   keyButton.classList.toggle('was-dealer',table.lastDealer===seat);
   keyButton.classList.toggle('is-turn',table.turn===seat);
  }
+ const seats=['bottom','right','top','left'].map((side,offset)=>({side,seat:order[(self+offset)%4]}));
+ const scale=Math.min(...seats.map(({side,seat})=>meldLayout(table.melds[seat],table.counts[seat],meldLanes[side],1).neededScale));
  const racks=[];
- for(const [offset,side] of ['bottom','right','top','left'].entries()){
-  const seat=order[(self+offset)%4];
+ for(const {side,seat} of seats){
   const profile=scene.querySelector('.profile-'+side);
   const player=room.players[seat];
   profile.querySelector('.mahjong-profile-avatar').textContent=Array.from(player.name)[0]??'?';
@@ -795,17 +823,22 @@ function renderMahjongTable(table) {
   profile.classList.toggle('is-focused',mahjongFocus===seat);
   const melds=table.melds[seat];
   const rack=scene.querySelector('.melds-'+side);
-  if(side==='bottom'){
-   renderMahjongMelds(rack,melds,side);
-   continue;
-  }
   const count=table.counts[seat];
-  const layout=meldLayout(melds,count,meldLanes[side]);
-  renderMahjongMelds(rack,melds,side,layout.scale);
-  racks.push({side,count,...layout});
+  const lane=meldLanes[side];
+  const layout=meldLayout(melds,count,lane,scale);
+  renderMahjongMelds(rack,melds,side,scale);
+  if(side==='bottom'){
+   const weight=1+(.470/.646-1)*lane.y;
+   const width=.470/weight;
+   const start=width*(lane.x-layout.start-count*handPitch*scale)+(.265+(.177*.470/.646-.265)*lane.y)/weight;
+   mahjongHandArea.style.setProperty('--hand-left',start*100+'%');
+   mahjongHandArea.style.setProperty('--mahjong-tile',width*tileWidth*scale*100+'cqw');
+   mahjongHandArea.style.setProperty('--mahjong-hand-gap',width*(handPitch-tileWidth)*scale*100+'cqw');
+  }else racks.push({side,count,scale,start:layout.start});
  }
  const plane=scene.querySelector('.mahjong-meld-plane');
  plane.dataset.racks=JSON.stringify(racks);
+ plane.dataset.tileScale=scale;
  projectMahjongMeldPlane(plane);
 }
 
@@ -1226,11 +1259,6 @@ function render(){
  }
  const canSelect=phase==='play'&&(mahjong&&table.stage==='exchange'&&!table.submitted[seat]||table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play'));
  const hand=$('hand');
- if(mahjong&&immersiveTable()){
-  const melds=table.melds[seat];
-  const meldWidth=melds.reduce((width,meld)=>width+meld.tiles.length+(meld.concealed?0:.375),0);
-  mahjongHandArea.style.setProperty('--mahjong-slots',Math.max(14,table.hand.length+meldWidth+melds.length*.4+.8));
- }
  const tiles=table.hand.map((value,index)=>piece(value,canSelect&&(!mahjong||!table.allowed||table.allowed.includes(value)),index));
  if(mahjong&&immersiveTable()&&phase==='play'&&table.turn===seat&&table.lastDraw!==null){
   const drawIndex=table.hand.lastIndexOf(table.lastDraw);
