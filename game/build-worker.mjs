@@ -14,12 +14,15 @@ async function wrapModule(file,name,bindings,expose) {
 const wordModule=await wrapModule('words.mjs','wordModule','','words,wordCategories,normalizeWord,wordHint');
 const modules=[
   await wrapModule('landlord.mjs','landlordModule','','landlordStart,landlordMove,landlordView,beats,cardRank,combinations'),
-  await wrapModule('mahjong.mjs','mahjongModule','','mahjongStart,mahjongMove,mahjongView,resolveMahjong'),
+  await wrapModule('mahjong.mjs','mahjongModule','','mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,mahjongRules'),
   await wrapModule('gomoku.mjs','gomokuModule','','gomokuStart,gomokuMove,gomokuView'),
   await wrapModule('soup.mjs','soupModule','','soupStart,soupMove,soupView,warmSoup,validSoupClues'),
-  await wrapModule('poker.mjs','pokerModule','','pokerStart,pokerMove,pokerView'),
+  await wrapModule('poker.mjs','pokerModule','','pokerStart,pokerMove,pokerView,pokerTransfer'),
   await wrapModule('table-bots.mjs','botsModule',`const {beats,cardRank,combinations}=landlordModule; const {mahjongView}=mahjongModule;`,'botModes,botMove'),
-  await wrapModule('table-server.mjs','tableModule',`const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView}=pokerModule; const {botModes,botMove}=botsModule;`,'tableGame')
+  await wrapModule('undercover.mjs','undercoverModule','','undercoverStart,undercoverMove,undercoverView,advanceUndercover'),
+  await wrapModule('trpg-scenario.mjs','scenarioModule','','twinLakes'),
+  await wrapModule('trpg.mjs','trpgModule','const {twinLakes}=scenarioModule;','trpgStart,trpgMove,trpgView'),
+  await wrapModule('table-server.mjs','tableModule',`const {trpgStart,trpgMove,trpgView}=trpgModule; const {undercoverStart,undercoverMove,undercoverView,advanceUndercover}=undercoverModule; const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,mahjongRules}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView,pokerTransfer}=pokerModule; const {botModes,botMove}=botsModule;`,'tableGame')
 ].join('');
 const worker=`
 const assets=${JSON.stringify(assets)};

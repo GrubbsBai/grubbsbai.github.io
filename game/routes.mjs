@@ -1,5 +1,8 @@
 export const assets={
   '/':['index.html','text/html'],
+  '/trpg/':['trpg/index.html','text/html'],
+  '/trpg.css':['trpg.css','text/css'],
+  '/art/trpg.webp':['art/trpg.webp','image/webp'],
   '/draw/':['draw/index.html','text/html'],
   '/mahjong/':['mahjong/index.html','text/html'],
   '/landlord/':['landlord/index.html','text/html'],
@@ -55,5 +58,6 @@ export const apiPaths={
   '/gomoku/api/':'gomoku',
   '/soup/api/':'soup',
   '/undercover/api/':'undercover',
+  '/trpg/api/':'trpg',
   '/poker/api/':'poker'
 };

@@ -5,10 +5,12 @@ import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 import {undercoverStart,undercoverMove,undercoverView,advanceUndercover} from './undercover.mjs';
 import {pokerStart,pokerMove,pokerView,pokerTransfer} from './poker.mjs';
+import {trpgStart,trpgMove,trpgView} from './trpg.mjs';
 import {botModes,botMove} from './table-bots.mjs';
-const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8,undercover:8};
+const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8,undercover:8,trpg:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
 const engines={
+  trpg:{start:trpgStart,move:trpgMove,view:trpgView},
   landlord:{start:landlordStart,move:landlordMove,view:landlordView},
   mahjong:{start:mahjongStart,move:mahjongMove,view:mahjongView},
   gomoku:{start:gomokuStart,move:gomokuMove,view:gomokuView},
@@ -19,10 +21,11 @@ const engines={
 const assert=(condition,message)=>{if(!condition) throw new Error(message);};
 const uid=()=>crypto.randomUUID();
 const clean=(s,length)=>typeof s==='string'?s.trim().slice(0,length):'';
-const minimumPlayers={soup:1,poker:2,undercover:3};
+const minimumPlayers={soup:1,poker:2,undercover:3,trpg:2};
 const defaults={rounds:4,rule:'standard'};
 const tableSettings=room=>({...defaults,...room.settings});
 function parseSettings(mode,input,prior=defaults) {
+  if(mode==='trpg') return {};
   if(mode==='poker') {
     const initialChips=Number(input.initialChips??prior.initialChips??1000);
     assert(Number.isInteger(initialChips)&&initialChips>=100&&initialChips<=100000,'初始筹码须为 100–100000 的整数');
@@ -177,7 +180,7 @@ export async function tableGame(request,store,origin,mode) {
           continue;
         }
         else if(action==='settings'){
-          assert(mode!=='soup','海龟汤无需设置局数');
+          assert(!['soup','trpg'].includes(mode),'此游戏无需设置局数');
           assert(seat===0&&room.phase==='lobby','只有房主可在准备阶段修改设置');
           room.settings=parseSettings(mode,cmd,tableSettings(room));
         } else if(action==='prepare'){
@@ -199,7 +202,7 @@ export async function tableGame(request,store,origin,mode) {
             assert(mode==='soup'&&seat===0,'只有海龟汤房主可以换题');
             assert(['play','results'].includes(room.phase)&&cmd.hand===room.hand,'题目已切换，请刷新后重试');
           } else assert(seat===0&&['lobby','results'].includes(room.phase),'只有房主可开始下一局');
-          assert(mode==='soup'||mode==='poker'||room.hand<tableSettings(room).rounds,'已完成设定局数，请返回准备阶段');
+          assert(mode==='soup'||mode==='poker'||(mode==='trpg'?room.phase==='lobby':room.hand<tableSettings(room).rounds),'已完成设定局数，请返回准备阶段');
           assert(room.players.length>=(minimumPlayers[mode]??limit)&&room.players.every(p=>p.name),'人数未满或有玩家未填写昵称');
           if(mode==='poker'&&room.pokerStacks) assert(room.pokerStacks.filter(Boolean).length>=2,'不足两人还有筹码，请返回准备阶段');
           if(mode==='undercover')assert(room.players.length>=(room.settings?.spyCount??1)*2+1,'开局时平民人数必须多于卧底人数');

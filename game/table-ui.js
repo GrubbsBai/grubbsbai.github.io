@@ -1,8 +1,8 @@
 import {setupChat} from './chat-ui.js?v=62';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
-const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker',undercover=mode==='undercover';
-const ruleLabel=rule=>undercover?'轮流发言 · 投票':soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
+const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker',undercover=mode==='undercover',trpg=mode==='trpg';
+const ruleLabel=rule=>trpg?'主持人带团':undercover?'轮流发言 · 投票':soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
@@ -13,7 +13,7 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51']:[];
+ const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51']:trpg?['trpg.webp?v=1']:[];
  if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;
@@ -904,6 +904,79 @@ if(poker) {
   pokerAction('raise',Number(event.currentTarget.elements.amount.value));
  };
 }
+function trpgOptions(select,entries){
+ const signature=JSON.stringify(entries);
+ if(select.dataset.entries===signature)return;
+ const selected=select.value;
+ select.replaceChildren(...entries.map(([value,label])=>{
+  const option=element('option',label);
+  option.value=String(value);
+  return option;
+ }));
+ if(entries.some(([value])=>String(value)===selected))select.value=selected;
+ select.dataset.entries=signature;
+}
+function renderTrpg(table,phase,players,seat){
+ const playing=phase==='play',character=table.characters[seat],check=table.check;
+ $('trpg-title').textContent=table.scenario.title;
+ $('trpg-scene').textContent=table.publicScene.title;
+ $('trpg-prompt').textContent=table.publicScene.prompt;
+ $('trpg-credit').textContent=table.scenario.credit;
+ $('trpg-source').href=table.scenario.source;
+ $('trpg-license').href=table.scenario.license;
+ show('trpg-character',playing&&seat!==0&&!character);
+ show('trpg-character-card',!!character);
+ if(character){
+  $('trpg-character-name').textContent=character.name+' · '+character.title;
+  $('trpg-character-stats').textContent=['体魄','机敏','意志'].map((trait,i)=>trait+' +'+character.values[i]).join(' · ');
+  $('trpg-character-gear').textContent='随身物件：'+character.gear;
+ }
+ show('trpg-host',playing&&room.host);
+ if(room.host){
+  $('trpg-guide').textContent=table.guide;
+  trpgOptions($('trpg-scenes'),table.sceneTitles.flatMap((title,i)=>i===table.scene?[]:[[i,title]]));
+  const targets=table.characters.flatMap((entry,i)=>entry?[[i,entry.name+'（'+players[i].name+'）']]:[]);
+  trpgOptions($('trpg-targets'),targets.length?targets:[['','等待玩家登记角色']]);
+  $('trpg-check-form').querySelector('button').disabled=!targets.length||!!check;
+ }
+ show('trpg-live',playing);
+ show('trpg-check',!!check);
+ show('trpg-resolve',check?.target===seat);
+ show('trpg-cancel',!!check&&room.host);
+ $('trpg-check').textContent=check?table.characters[check.target].name+' · '+check.trait+' · 难度 '+check.difficulty:'';
+ show('trpg-ending',phase==='results');
+ $('trpg-ending-text').textContent=table.ending;
+ const body=$('trpg-journal'),log=$('trpg-log');
+ const signature=[room.code,room.hand,table.sequence].join('/');
+ if(body.dataset.entries!==signature){
+  const pinned=log.scrollHeight-log.clientHeight-log.scrollTop<45;
+  body.replaceChildren(...table.journal.map(entry=>{
+   const row=element('tr');
+   row.append(...[entry.kind,entry.by,entry.description].map(value=>element('td',value)));
+   return row;
+  }));
+  body.dataset.entries=signature;
+  if(pinned)log.scrollTop=log.scrollHeight;
+ }
+}
+if(trpg){
+ const bind=(id,move,map=data=>data)=>{
+  $(id).onsubmit=async event=>{
+   event.preventDefault();
+   const form=event.currentTarget;
+   const data=map(Object.fromEntries(new FormData(form)));
+   if(await act('move',{...data,move,revision:room.revision,hand:room.hand})&&['say','finish','character'].includes(move))form.reset();
+  };
+ };
+ bind('trpg-character','character');
+ bind('trpg-speech','say');
+ bind('trpg-end-form','finish');
+ bind('trpg-scene-form','scene',data=>({scene:Number(data.scene)}));
+ bind('trpg-check-form','check',data=>({...data,target:Number(data.target),difficulty:Number(data.difficulty)}));
+ bind('trpg-dice','roll',data=>({sides:Number(data.sides)}));
+ $('trpg-resolve').onclick=()=>move('roll',{sides:20,resolve:true});
+ $('trpg-cancel').onclick=()=>move('cancel-check');
+}
 function render(){
  show('entrance',!room);show('room',!!room);
  if(!room)return;
@@ -911,19 +984,19 @@ function render(){
  const {rounds=4,rule='standard'}=room.settings??{};
  const prep=phase==='lobby';
  $('room').dataset.phase=phase;
- const finished=phase==='results'&&(poker?table.stacks.filter(Boolean).length<2:!soup&&room.hand>=rounds);
+ const finished=phase==='results'&&(trpg|| (poker?table.stacks.filter(Boolean).length<2:!soup&&room.hand>=rounds));
  $('code').textContent=room.roomName??'房间 '+room.code;
  $('room-id').textContent=room.code;
- $('progress').textContent=poker?(prep?players.length+' / '+limit+' 人 · 每人 '+room.settings.initialChips+' 筹码':'第 '+room.hand+' 手') : soup?(prep?'准备阶段 · '+players.length+' / '+limit+' 人':'第 '+room.hand+' 题'):(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
+ $('progress').textContent=poker?(prep?players.length+' / '+limit+' 人 · 每人 '+room.settings.initialChips+' 筹码':'第 '+room.hand+' 手') : trpg?(prep?'准备阶段 · '+players.length+' / '+limit+' 人':phase==='play'?'跑团进行中':'本团已结束') : soup?(prep?'准备阶段 · '+players.length+' / '+limit+' 人':'第 '+room.hand+' 题'):(prep?'准备阶段 · '+players.length+' / '+limit+' 人 · 共 '+rounds+' 局':'第 '+room.hand+' / '+rounds+' 局')+' · '+ruleLabel(rule);
  show('copy-room-invite',!!room.invite);
  show('close',room.host);show('withdraw',!room.host&&phase==='lobby');
  show('nickname',phase==='lobby'&&!room.name);show('roster',!!room.name);
  $('players').replaceChildren(...players.map((p,i)=>{
   const li=element('li','','player');
   if(table?.turn===i&&phase==='play')li.classList.add('current');
-  const detail=[p.bot?'机器人':p.online?'在线':'离线',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
+  const detail=[p.bot?'机器人':p.online?'在线':'离线',trpg?(i===0?'主持人':table?.characters[i]?.name??'冒险者'):'',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     undercover&&table&&!table.active[i]?'已出局':'',table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
-  li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':soup?'':p.score+' 分'));
+  li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':(soup||trpg)?'':p.score+' 分'));
   if(poker){
    const debt=room.debts?.[i]??0;
    if(debt)li.append(element('span','欠牌局 '+debt+' 筹码','poker-debt'));
@@ -944,7 +1017,7 @@ function render(){
   }
   return li;
  }));
- const ready=players.length>=(soup?1:poker?2:undercover?(room.settings.spyCount??1)*2+1:limit)&&players.every(p=>p.name);
+ const ready=players.length>=(soup?1:poker||trpg?2:undercover?(room.settings.spyCount??1)*2+1:limit)&&players.every(p=>p.name);
  if($('add-bot')) {
   show('add-bot',room.host&&prep&&!!room.name);
   $('add-bot').disabled=players.length>=limit;
@@ -952,8 +1025,8 @@ function render(){
  show('start',room.host&&!!room.name&&(prep||(phase==='results'&&!finished)));
  show('prepare',room.host&&phase==='results');
  $('prepare').textContent=finished?'返回准备阶段':'结束本组，返回准备';
- if(!soup) show('lobby-settings',room.host&&prep&&!!room.name);
- if(!soup&&room.host&&prep) {
+ if(!soup&&!trpg) show('lobby-settings',room.host&&prep&&!!room.name);
+ if(!soup&&!trpg&&room.host&&prep) {
   const form=$('lobby-settings'),version=[room.code,rounds,rule,room.settings.initialChips,room.settings.spyCount,room.settings.whiteboard].join('/');
   if(form.dataset.version!==version) {
    if(poker) form.elements.initialChips.value=room.settings.initialChips;
@@ -965,11 +1038,12 @@ function render(){
    form.dataset.version=version;
   }
  }
- $('start').disabled=!ready;$('start').textContent=phase==='results'?(soup?'下一题':poker?'下一手':'下一局'):'开始游戏';
- $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker?'至少需要两位玩家填写昵称。':undercover?'当前卧底人数需要至少 '+((room.settings.spyCount??1)*2+1)+' 位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
+ $('start').disabled=!ready;$('start').textContent=phase==='results'?(soup?'下一题':poker?'下一手':'下一局'):trpg?'开始跑团':'开始游戏';
+ $('waiting').textContent=phase==='lobby'&&!ready?(soup?'等待玩家填写昵称。':poker||trpg?'至少需要两位玩家填写昵称。':undercover?'当前卧底人数需要至少 '+((room.settings.spyCount??1)*2+1)+' 位玩家填写昵称。':'等待 '+limit+' 位玩家填写昵称。'):'';
  show('board',!!table);
  if(!table)return;
  if(poker){renderPoker(table,phase);return;}
+ if(trpg){renderTrpg(table,phase,players,seat);return;}
  if(soup){renderSoup(table,phase);return;}
  if(undercover){renderUndercover(table,phase,players,seat);return;}
  if(gomoku){renderGomoku(table,seat,phase,players);return;}
@@ -1040,15 +1114,15 @@ $('start').onclick=()=>act('start');
 if($('add-bot')) $('add-bot').onclick=()=>act('add-bot');
 $('prepare').onclick=()=>{
  if(poker){if(confirm('返回准备阶段并重置筹码及欠款？'))act('prepare');return;}
- if(soup||room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
+ if(soup||trpg||room.hand>=room.settings.rounds||confirm('结束本组并返回准备阶段？房间累计积分会保留。'))act('prepare');
 };
-if(!soup) $('lobby-settings').onsubmit=async event=>{
+if(!soup&&!trpg) $('lobby-settings').onsubmit=async event=>{
  event.preventDefault();
  const form=event.currentTarget,data=Object.fromEntries(new FormData(form));
  if(undercover&&form.elements.whiteboard)data.whiteboard=form.elements.whiteboard.checked;
  if(await act('settings',data))message('房间设置已保存');
 };
-if(mahjong||poker||mode==='landlord'){
+if(mahjong||poker||trpg||mode==='landlord'){
  const preload=()=>warmTableArt(true);
  if('requestIdleCallback' in window)window.requestIdleCallback(preload,{timeout:1500});
  else setTimeout(preload,250);

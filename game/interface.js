@@ -32,8 +32,8 @@
     mode.dataset.uiChoice='sheet';
     switcher.append(mode);
     const layouts=new Map();
-    const inline='.actions,.bar-line,.board-head,.undercover-word,.undercover-room-summary,.header-actions,.ui-switch,.chat-compose,.chat-grip,.canvas-tools,.toolbar,.mode-grid,.tools,.palette,.editor-bar,#poker-actions,.undercover-directory-row';
-    const sections='#entrance,#room,#board:not(canvas),#roster,#lobby,#play,#results,#chat-panel,#undercover-vote,#undercover-history,.arena,.studio,.rules:not(details),.room-directory,.room-invite,.lobby-grid,.game-grid,.game-card,.banner,.intro,.mode-gate,.result-panel,.turn,.hand-area,.room-head,.soup-conversation,form';
+    const inline='.actions,.bar-line,.board-head,.undercover-word,.undercover-room-summary,.trpg-inline,.header-actions,.ui-switch,.chat-compose,.chat-grip,.canvas-tools,.toolbar,.mode-grid,.tools,.palette,.editor-bar,#poker-actions,.undercover-directory-row';
+    const sections='#entrance,#room,#board:not(canvas),#roster,#lobby,#play,#results,#chat-panel,#undercover-vote,#undercover-history,.trpg-section,.arena,.studio,.rules:not(details),.room-directory,.room-invite,.lobby-grid,.game-grid,.game-card,.banner,.intro,.mode-gate,.result-panel,.turn,.hand-area,.room-head,.soup-conversation,form';
     function rowsFor(container){
       const children=[...container.children].filter(node=>!node.matches('script,style,input[type=hidden],.visually-hidden,.emoji-picker,.art,.cover-art'));
       if(container.matches(inline))return Array.from({length:Math.ceil(children.length/5)},(_,i)=>children.slice(i*5,i*5+5));
