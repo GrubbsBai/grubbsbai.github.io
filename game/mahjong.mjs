@@ -185,7 +185,7 @@ export function resolveMahjong(room,kit) {
   const tiles=option.tiles??Array(kind==='kong'?4:3).fill(claim.tile);
   const take=option.take??tiles.slice(1);
   remove(t.hands[seat],take);
-  t.melds[seat].push({kind,tiles});
+  t.melds[seat].push({kind,tiles,claimedIndex:tiles.indexOf(claim.tile)});
   if(kind==='kong') draw(room,seat,kit,true);
   else {
     t.turn=seat;t.stage='discard';t.lastDraw=null;t.canWin=false;

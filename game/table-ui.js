@@ -9,7 +9,7 @@ const sessionKey=key+'session';
 // Use the exact versioned URLs from table.css so CSS can reuse the image loads.
 const mahjongArt=[
  'mahjong-table.webp?v=43','mahjong-racks-v33.svg?v=43','mahjong-compass.webp?v=43',
- 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-winds.webp?v=43'
+ 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-sideways.webp?v=1','mahjong-meld-perspective.webp?v=1','mahjong-winds.webp?v=43'
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
@@ -566,9 +566,10 @@ function dieSprite(value,rolling,previous,variant){
  return die;
 }
 function windFor(seat,order){return winds[order.indexOf(seat)];}
-function renderMahjongSideRack(rack,count,mirrored){
- if(rack.dataset.count===String(count))return;
- rack.dataset.count=count;
+function renderMahjongSideRack(rack,count,mirrored,hasMelds){
+ const key=[count,hasMelds].join('/');
+ if(rack.dataset.count===key)return;
+ rack.dataset.count=key;
  if(!count){rack.replaceChildren();return;}
  const ns='http://www.w3.org/2000/svg';
  const svg=document.createElementNS(ns,'svg');
@@ -582,7 +583,9 @@ function renderMahjongSideRack(rack,count,mirrored){
  row.setAttribute('stroke-linejoin','round');
  // Match the projected inner border in the 1672 × 941 table artwork.
  const pitch=[-8.7,35];
- const first=[292-count*pitch[0]/2,348-count*pitch[1]/2];
+ const shift=hasMelds?(mirrored?1:-1):0;
+ const center=[292+shift*pitch[0],348+shift*pitch[1]];
+ const first=center.map((value,index)=>value-count*pitch[index]/2);
  const point=(slot,width=0,drop=0)=>[
   first[0]+slot*pitch[0]+width+drop*7.15,
   first[1]+slot*pitch[1]+drop*46.2
@@ -605,10 +608,52 @@ function renderMahjongSideRack(rack,count,mirrored){
  svg.append(row);
  rack.replaceChildren(svg);
 }
+function renderMahjongMelds(rack,melds,side){
+ const own=side==='bottom';
+ const atlasSide=['top','left','right'].indexOf(side);
+ const tileWidth=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0)?66:47;
+ // Build each group from the corner back toward its seat's hand.
+ const groupGap=10;
+ let remaining=melds.reduce((sum,meld)=>sum+meld.tiles.reduce((total,_,i)=>total+tileWidth(meld,i),0)+groupGap,0)-groupGap;
+ const key=JSON.stringify(melds);
+ if(rack.dataset.melds===key)return;
+ rack.dataset.melds=key;
+ rack.style.setProperty('--meld-scale',own||side==='top'?1:Math.min(1,2.75/Math.max(1,melds.length)));
+ rack.hidden=!melds.length;
+ rack.replaceChildren(...melds.map(meld=>{
+  const type=meld.concealed?'暗杠':({chi:'吃',pong:'碰',kong:'明杠'})[meld.kind];
+  const group=element('div','','mahjong-meld');
+  group.setAttribute('role','group');
+  group.setAttribute('aria-label',type);
+  meld.tiles.forEach((value,index)=>{
+   const sideways=!meld.concealed&&index===(meld.claimedIndex??0);
+   const covered=meld.concealed&&(!own||index===0||index===3);
+   const tile=element('span','','mahjong-meld-tile');
+   tile.classList.toggle('is-sideways',sideways);
+   tile.classList.toggle('is-covered',covered);
+   const faceIndex=covered?34:value;
+   tile.setAttribute('role','img');
+   tile.setAttribute('aria-label',covered?'扣牌':face(value).slice(0,2).join('')+(sideways?' · 横放':''));
+   tile.style.setProperty('--face-x',faceIndex%9*100/8+'%');
+   tile.style.setProperty('--face-y',Math.floor(faceIndex/9)*100/3+'%');
+   if(!own){
+    const width=tileWidth(meld,index);
+    const position=remaining-width/2;
+    remaining-=width;
+    tile.style.setProperty('--meld-offset',position);
+    tile.style.setProperty('--perspective-y',(atlasSide*8+(sideways?4:0)+Math.floor(faceIndex/9))*100/23+'%');
+   }
+   group.append(tile);
+  });
+  remaining-=groupGap;
+  return group;
+ }));
+}
 function renderMahjongTable(table) {
  const scene=$('mahjong-table');
  if(!immersiveTable()){
   $('board').insertBefore(mahjongHandArea,$('moves'));
+  mahjongHandArea.querySelector('.melds-bottom')?.remove();
   scene.hidden=true;scene.replaceChildren();mahjongTableKey='';return;
  }
  scene.hidden=false;
@@ -642,7 +687,7 @@ function renderMahjongTable(table) {
   field.append(surface,compass,element('p','','mahjong-wall'));
   scene.replaceChildren(field);
   for(const side of ['left','top','right','bottom']){
-   if(side!=='bottom') field.append(element('div','','mahjong-rack rack-'+side));
+   if(side!=='bottom') field.append(element('div','','mahjong-rack rack-'+side),element('div','','mahjong-melds melds-'+side));
    const profile=element('div','','mahjong-profile profile-'+side);
    const avatar=element('span','','mahjong-profile-avatar');
    avatar.setAttribute('aria-hidden','true');
@@ -652,6 +697,7 @@ function renderMahjongTable(table) {
    scene.append(profile);
   }
   field.append(mahjongHandArea);
+  if(!mahjongHandArea.querySelector('.melds-bottom'))mahjongHandArea.append(element('div','','mahjong-melds melds-bottom'));
  }
  scene.querySelector('.mahjong-wall').textContent=table.stage==='seating'?'抽签定座':table.stage==='opening'?'掷骰定庄 · 稍后发牌':'牌墙剩余 '+table.wall+' 张';
  const compass=scene.querySelector('.mahjong-compass');
@@ -674,12 +720,14 @@ function renderMahjongTable(table) {
   profile.querySelector('small').textContent=windFor(seat,order)+'风 · '+player.score+' 分'+(table.wins?.[seat]?' · 胡 '+table.wins[seat]+' 次':'');
   profile.classList.toggle('is-turn',table.turn===seat&&room.phase==='play');
   profile.classList.toggle('is-focused',mahjongFocus===seat);
+  const melds=table.melds[seat];
+  renderMahjongMelds(scene.querySelector('.melds-'+side),melds,side);
   const rack=scene.querySelector('.rack-'+side);
   if(!rack) continue;
   const length=table.counts[seat];
   rack.setAttribute('aria-label',windFor(seat,order)+'位 '+length+' 张背面牌');
   if(side!=='top'){
-   renderMahjongSideRack(rack,length,side==='right');
+   renderMahjongSideRack(rack,length,side==='right',melds.length>0);
    continue;
   }
   const previousLength=rack.childElementCount;
@@ -689,6 +737,7 @@ function renderMahjongTable(table) {
    if(previousLength>0) tile.classList.add('is-drawn');
    rack.append(tile);
   }
+  rack.style.setProperty('--rack-center-x',melds.length?'54%':'50%');
   if(previousLength!==length) {
    const midpoint=(length-1)/2;
    for(const [index,tile] of Array.from(rack.children).entries()){
@@ -1115,7 +1164,7 @@ function render(){
   for(let i=0;i<players.length;i++){
    const row=element('section','','table-row');
    row.append(element('h4',players[i].name));
-   if(table.melds[i].length)for(const meld of table.melds[i])row.append(group(({chi:'吃',pong:'碰',kong:'杠'})[meld.kind],meld.tiles));
+   if(!immersiveTable())for(const meld of table.melds[i])row.append(group(({chi:'吃',pong:'碰',kong:'杠'})[meld.kind],meld.tiles));
    if(table.discards[i].length)row.append(group('弃牌',table.discards[i]));
    center.push(row);
   }
@@ -1134,6 +1183,11 @@ function render(){
  }
  const canSelect=phase==='play'&&(mahjong&&table.stage==='exchange'&&!table.submitted[seat]||table.turn===seat&&(mahjong?table.stage==='discard':table.stage==='play'));
  const hand=$('hand');
+ if(mahjong&&immersiveTable()){
+  const melds=table.melds[seat];
+  const meldWidth=melds.reduce((width,meld)=>width+meld.tiles.length+(meld.concealed?0:.375),0);
+  mahjongHandArea.style.setProperty('--mahjong-slots',Math.max(14,table.hand.length+meldWidth+melds.length*.4+.8));
+ }
  const tiles=table.hand.map((value,index)=>piece(value,canSelect&&(!mahjong||!table.allowed||table.allowed.includes(value)),index));
  if(mahjong&&immersiveTable()&&phase==='play'&&table.turn===seat&&table.lastDraw!==null){
   const drawIndex=table.hand.lastIndexOf(table.lastDraw);

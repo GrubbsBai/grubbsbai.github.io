@@ -6,6 +6,8 @@ const filenames=[
   'mahjong-table.webp','mahjong-racks-v33.svg','mahjong-compass.webp','mahjong-dice.webp','mahjong-face.webp','mahjong-winds.webp'
 ];
 const art=new Set(filenames.map(name=>new URL('./art/'+name+'?v='+version,self.registration.scope).href));
+art.add(new URL('./art/mahjong-meld-perspective.webp?v=1',self.registration.scope).href);
+art.add(new URL('./art/mahjong-sideways.webp?v=1',self.registration.scope).href);
 art.add(new URL('./art/trpg.webp?v=1',self.registration.scope).href);
 art.add(new URL('./art/undercover.webp?v=60',self.registration.scope).href);
 art.add(new URL('./art/playing-cards-v52.webp?v=52',self.registration.scope).href);
