@@ -9,7 +9,7 @@ const sessionKey=key+'session';
 // Use the exact versioned URLs from table.css so CSS can reuse the image loads.
 const mahjongArt=[
  'mahjong-table.webp?v=43','mahjong-racks-v33.svg?v=43','mahjong-compass.webp?v=43',
- 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-sideways.webp?v=1','mahjong-meld-perspective.webp?v=1','mahjong-winds.webp?v=43'
+ 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-sideways.webp?v=1','mahjong-meld-perspective.webp?v=2','mahjong-winds.webp?v=43'
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){

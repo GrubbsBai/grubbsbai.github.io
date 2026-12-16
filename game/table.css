@@ -508,7 +508,7 @@ summary{cursor:pointer;font-weight:780}
  left:calc(var(--meld-x) - var(--meld-offset)*var(--meld-dx)*var(--meld-scale,1));
  top:calc(var(--meld-y) - var(--meld-offset)*var(--meld-dy)*var(--meld-scale,1));
  translate:-50% -50%;
- background:url('./art/mahjong-meld-perspective.webp?v=1') var(--face-x) var(--perspective-y) / 900% 2400% no-repeat;
+ background:url('./art/mahjong-meld-perspective.webp?v=2') var(--face-x) var(--perspective-y) / 900% 2400% no-repeat;
 }
 .mahjong-playfield>.melds-top{--meld-x:31%;--meld-y:18%;--meld-dx:-.06157cqw;--meld-dy:0cqw}
 .mahjong-playfield>.melds-left{--meld-x:22%;--meld-y:76%;--meld-dx:-.01458cqw;--meld-dy:.05509cqw}
