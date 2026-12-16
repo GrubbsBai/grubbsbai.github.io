@@ -608,16 +608,22 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   const {side,count,scale,start}=lane;
   const axis=meldLanes[side];
   for(let i=0;i<count;i++){
-   const position=start+(i+.5)*handPitch*scale;
+   const slot=side==='left'?count-1-i:i;
+   const position=start+(slot+.5)*handPitch*scale;
    const x=axis.x+axis.dx*position,y=axis.y+axis.dy*position;
    const half=handPitch*scale*.47;
-   const thickness=.015*scale;
+   const thickness=.020*scale;
    const w=axis.dx?half:thickness,h=axis.dy?half:thickness;
    const corners=[project(x-w,y-h),project(x+w,y-h),project(x+w,y+h),project(x-w,y+h)];
-   const lift=width*.038*scale/(1+depthWeight*y);
+   const lift=width*(side==='top' ? .041 : .028)*scale/(1+depthWeight*y);
    for(const [index,a] of corners.entries()){
     const b=corners[(index+1)%4];
-    if(b[0]<a[0])walls.push(wall(a,b,-lift,0,index===2?'#23653c':'#185031'));
+    if(b[0]<a[0]){
+     const face=wall(a,b,-lift,0,index===2?'#286a40':'#1a5534');
+     face.setAttribute('stroke','#153e28');
+     face.setAttribute('stroke-width',String(Math.max(.4,width*.00085)));
+     walls.push(face);
+    }
    }
    const cap=document.createElementNS(ns,'polygon');
    cap.setAttribute('points',corners.map(([px,py])=>px+','+(py-lift)).join(' '));
@@ -645,10 +651,14 @@ const meldLanes={
  left:{x:-.105,y:.96,dx:0,dy:-1,angle:90,space:.91},
  right:{x:1.105,y:.045,dx:0,dy:1,angle:-90,space:.91}
 };
-const handPitch=.047, groupGap=.016, tileGap=.003, rackGap=.035;
+// Use the printed tile's 96:132 aspect ratio in table coordinates.
+const tileWidth=.055,tileLength=tileWidth*132/96;
+const handPitch=.056, groupGap=.018, tileGap=.003;
+
 const claimedMeldTile=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0);
-const meldPitch=(meld,index)=>claimedMeldTile(meld,index) ? .068 : .047;
+const meldPitch=(meld,index)=>claimedMeldTile(meld,index) ? tileLength : tileWidth;
 function meldLayout(melds,count,lane){
+ const rackGap=lane.angle===-90 ? .053 : .04;
  const meldLength=melds.reduce((sum,meld)=>sum+meld.tiles.reduce((total,_,i)=>total+meldPitch(meld,i)+tileGap,0)+groupGap,0);
  const total=meldLength+(meldLength&&count?rackGap:0)+count*handPitch;
  const scale=total?Math.min(1,lane.space/total):1;
@@ -686,13 +696,11 @@ function renderMahjongMelds(rack,melds,side,scale=1){
     const quarterTurn=angle%180!==0;
     tile.style.left=(lane.x+lane.dx*distance)*100+'%';
     tile.style.top=(lane.y+lane.dy*distance)*100+'%';
-    tile.style.width=(quarterTurn ? .068 : .047)*scale*100+'%';
-    tile.style.height=(quarterTurn ? .047 : .068)*scale*100+'%';
-    const faceWidth=.047*scale*100;
-    const faceHeight=.068*scale*100;
+    tile.style.width=(quarterTurn ? tileLength : tileWidth)*scale*100+'%';
+    tile.style.height=(quarterTurn ? tileWidth : tileLength)*scale*100+'%';
     slab.style.setProperty('--flat-rotation',angle+'deg');
-    slab.style.width=(quarterTurn?faceWidth/(.068*scale):100)+'%';
-    slab.style.height=(quarterTurn?faceHeight/(.047*scale):100)+'%';
+    slab.style.width=(quarterTurn?100*tileWidth/tileLength:100)+'%';
+    slab.style.height=(quarterTurn?100*tileLength/tileWidth:100)+'%';
     cursor+=meldPitch(meld,index)+tileGap;
    }
    group.append(tile);
