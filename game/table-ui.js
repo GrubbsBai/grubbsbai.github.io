@@ -711,6 +711,12 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   }
   return [...edge(points),...edge([...points].reverse())];
  }
+ function bevelLine(points){
+  outline(points,.13);
+  ctx.lineWidth=Math.max(.45,width*.00075);
+  ctx.strokeStyle='#877c61';
+  ctx.stroke();
+ }
  function ownStandingTile(tile,floor,cap){
   const {x,y,w,z,value}=tile;
   const silhouette=tileSilhouette(floor,cap);
@@ -718,10 +724,11 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   outline(silhouette,.15);ctx.clip();
   ctx.fillStyle=green;ctx.fillRect(0,0,width,height);
   const ceramic=[project(x-w,y,z),project(x+w,y,z),cap[2],floor[2],floor[3],cap[3]];
-  outline(ceramic,0);
+  outline(ceramic,.10);
   const glaze=ctx.createLinearGradient(0,cap[3][1],0,floor[3][1]);
   glaze.addColorStop(0,'#fff3d7');glaze.addColorStop(1,'#efe1bd');
   ctx.fillStyle=glaze;ctx.fill();
+  bevelLine([cap[3],cap[2],floor[2],floor[3]]);
   const ink=handTileInk(value);
   if(ink){
    const faceWidth=cap[2][0]-cap[3][0],faceHeight=floor[3][1]-cap[3][1];
@@ -746,8 +753,9 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
    outline([top,cap[j],seam[j],seam[i]],0);
    ctx.fillStyle=sideTint;ctx.fill();
   }
-  outline(cap,0);
+  outline(cap,.13);
   ctx.fillStyle=covered?'#428653':'#fff0cf';ctx.fill();
+  bevelLine(cap);
   if(!covered){
    const c=Math.cos(angle),s=Math.sin(angle);
    texture(value,cap,(u,v)=>{
