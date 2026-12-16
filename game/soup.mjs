@@ -49,11 +49,11 @@ async function askModel(env,table,instructions,input,maxTokens,retry=false,deadl
         headers:{Authorization:'Bearer '+env.SOUP_AI_API_KEY,'Content-Type':'application/json'},
         signal:AbortSignal.timeout(timeout),
         body:JSON.stringify({
-          model:env.SOUP_AI_MODEL??'XingChenAGI/Xing4.1-Preview',
+          model:env.SOUP_AI_MODEL??'Qwen/Qwen3.5-4B',
           temperature:0,enable_thinking:false,max_tokens:maxTokens,
+          response_format:{type:'json_object'},
           messages:[
-            {role:'system',content:instructions},
-            {role:'system',content:puzzleKey(table)},
+            {role:'system',content:instructions+'\n'+puzzleKey(table)},
             {role:'user',content:JSON.stringify(input)}
           ]
         })
