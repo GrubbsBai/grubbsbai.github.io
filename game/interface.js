@@ -119,13 +119,13 @@
         return nodes.map((node,i)=>cell(node,i===nodes.length-1?sheetColumns-width*i:width));
       });
     }
-    function mount(container,numbered=false,rows=stretchRows(container)){
+    function mount(container,numbered=false,rows=stretchRows(container),columns=sheetColumns){
       if(!rows.length)return;
       const table=document.createElement('table');
       table.className=numbered?'sheet-table sheet-main':'sheet-table';
       table.setAttribute('role','presentation');
       const widths=document.createElement('colgroup');
-      for(let n=numbered?-1:0;n<sheetColumns;n++){
+      for(let n=numbered?-1:0;n<columns;n++){
         const col=document.createElement('col');
         if(n===-1)col.className='sheet-gutter';
         else if(n===0)col.className='sheet-column-a';
@@ -135,7 +135,7 @@
       table.append(widths);
       if(numbered){
         const captions=table.createTHead().insertRow();
-        for(const title of ['',...'ABCDEFGHIJ']){
+        for(const title of ['',...'ABCDEFGHIJ'.slice(0,columns)]){
           const heading=document.createElement('th');
           heading.textContent=title;
           captions.append(heading);
@@ -145,7 +145,7 @@
       const body=table.createTBody();
       const entries=[];
       const blankCells=count=>Array.from({length:count},()=>cell(null,1,false));
-      const sheetRows=numbered?[...rows,...Array.from({length:12},()=>blankCells(sheetColumns))]:rows;
+      const sheetRows=numbered?[...rows,...Array.from({length:12},()=>blankCells(columns))]:rows;
       for(const cells of sheetRows){
         const row=body.insertRow();
         if(cells.every(entry=>!entry.border))row.className='sheet-empty-row';
@@ -155,7 +155,7 @@
           number.setAttribute('aria-hidden','true');
         }
         const width=cells.reduce((total,entry)=>total+entry.span,0);
-        for(const {node,span,border} of [...cells,...blankCells(sheetColumns-width)]){
+        for(const {node,span,border} of [...cells,...blankCells(columns-width)]){
           const box=row.insertCell();
           box.colSpan=span;
           box.className=border?'sheet-bordered':'sheet-blank';
@@ -171,10 +171,202 @@
       container.append(table);
       layouts.set(container,{table,entries});
     }
-    return enabled=>{
+    const pokerEntrance=document.body.dataset.game==='poker'?main.querySelector('#entrance'):null;
+    let pokerEntranceMounted=false;
+    function pokerNavigation(){
+      return [cell(header.querySelector('.mark')),cell(header.querySelector('a[href="../"]')),cell(header.querySelector('a[href="../../"]')),
+        cell(create('strong','','模式切换')),...[...switcher.children].map(node=>cell(node))];
+    }
+    let stopPokerLayout;
+    function mountPokerRoom(){
+      const room=main.querySelector('#room');
+      const intro=main.querySelector('.banner');
+      mount(main,true,[pokerNavigation(),
+        [cell(intro.querySelector('h1'),2),cell(intro.querySelector('p'),3),cell(intro.querySelector('button'),2)],
+        [cell(main.querySelector('#status'),7)]
+      ],7);
+      const sheet=layouts.get(main).table;
+      sheet.classList.add('poker-room-sheet');
+      const body=sheet.tBodies[0];
+      const blank=body.querySelector('.sheet-empty-row');
+      const sources=['players','center','poker-hand','result','poker-raise-chips'].map(id=>document.getElementById(id));
+      const get=id=>document.getElementById(id);
+      const entries=[];
+      const staticRows=[];
+      function insert(cells,before=blank){
+        const row=body.insertRow(before.sectionRowIndex);
+        row.insertCell().className='sheet-row-number';
+        for(const {node,span} of cells){
+          const td=row.insertCell();
+          td.className='sheet-bordered';
+          td.colSpan=span;
+          if(node instanceof Node)td.append(node);
+          else td.textContent=node??'';
+        }
+        return row;
+      }
+      function fixed(cells,owners=[]){
+        for(const {node} of cells){
+          if(!node?.parentNode)continue;
+          const anchor=document.createComment('poker worksheet cell');
+          node.before(anchor);
+          entries.push([anchor,node]);
+        }
+        const row=insert(cells);
+        staticRows.push({row,cells,owners});
+        return row;
+      }
+      fixed([cell(get('code'),2),cell(get('room-id')),cell(get('progress'),4)]);
+      fixed([cell(get('copy-room-invite'),2),cell(get('back'),2),cell(get('withdraw')),cell(get('close'),2)]);
+      const nickname=get('nickname');
+      const settings=get('lobby-settings');
+      const raise=get('poker-raise');
+      function formCells(form){
+        const label=form.querySelector('label');
+        const field=label.querySelector('input');
+        const submit=form.querySelector('button');
+        field.setAttribute('form',form.id);
+        submit.setAttribute('form',form.id);
+        return {label,submit};
+      }
+      for(const form of [nickname,settings]){
+        const {label,submit}=formCells(form);
+        fixed([cell(label,5),cell(submit,2)],[form]);
+      }
+      const roster=get('roster');
+      fixed([cell(roster.querySelector('h3'),2),cell(get('waiting'),5)],[roster]);
+      const lobbyActions=fixed([cell(get('add-bot'),2),cell(get('start'),2),cell(get('prepare'),3)],[roster]);
+      const board=get('board');
+      fixed([cell(get('notice'),6),cell(get('timer'))],[board]);
+      const turn=get('poker-actions');
+      const turnRow=fixed([cell(get('poker-fold'),2),cell(get('poker-call'),3),cell(get('poker-allin'),2)],[board,turn]);
+      const {label,submit}=formCells(raise);
+      fixed([cell(label,5),cell(submit,2)],[board,turn,raise]);
+      let dynamic=[];
+      function duplicate(node){
+        const copy=node.cloneNode(true);
+        if(node instanceof HTMLButtonElement)copy.onclick=()=>node.click();
+        return copy;
+      }
+      function render(){
+        for(const row of dynamic)row.remove();
+        dynamic=[];
+        for(const {row,cells,owners} of staticRows){
+          row.hidden=owners.some(node=>node.hidden)||cells.every(entry=>entry.node?.hidden);
+        }
+        if(!roster.hidden){
+          for(const player of get('players').children){
+            const [name,detail,score,...actions]=[...player.children];
+            dynamic.push(insert([cell(duplicate(name),2),cell(duplicate(detail),2),cell(duplicate(score)),...Array.from({length:2},(_,i)=>cell(actions[i]?duplicate(actions[i]):null))],lobbyActions));
+          }
+        }
+        if(board.hidden)return;
+        for(const [id,before] of [['center',turnRow],['poker-hand',turnRow],['result',blank]]){
+          const source=get(id);
+          if(source.hidden)continue;
+          for(const row of source.querySelectorAll('.poker-cell-grid tr')){
+            dynamic.push(insert([...row.cells].map(td=>cell(td.textContent,td.colSpan)),before));
+          }
+        }
+        if(!turn.hidden&&!raise.hidden){
+          const chips=[...get('poker-raise-chips').querySelectorAll('button')];
+          if(chips.length)dynamic.push(insert([cell('筹码面值',7-chips.length),...chips.map(chip=>cell(duplicate(chip)))]));
+        }
+      }
+      const observer=new MutationObserver(render);
+      for(const source of sources)observer.observe(source,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+      for(const node of [roster,board,turn,raise,nickname,settings,...staticRows.flatMap(({cells})=>cells.map(entry=>entry.node)).filter(Boolean)]){
+        observer.observe(node,{attributes:true,attributeFilter:['hidden']});
+      }
+      stopPokerLayout=()=>{
+        observer.disconnect();
+        for(const [anchor,node] of entries)anchor.replaceWith(node);
+      };
+      render();
+    }
+    function mountPokerEntrance(){
+      const directory=document.getElementById('directory');
+      const directorySlot=create('span','','');
+      directorySlot.hidden=true;
+      const intro=main.querySelector('.banner');
+      const open=pokerEntrance.querySelector('#create');
+      const join=pokerEntrance.querySelector('#join');
+      const field=id=>{
+        const input=document.getElementById(id);
+        const caption=input.labels[0].querySelector('span');
+        const label=create('label','',caption.textContent);
+        label.htmlFor=id;
+        return [label,input];
+      };
+      const [nameLabel,name]=field('poker-room-name');
+      const [chipsLabel,chips]=field('poker-initial-chips');
+      const [codeLabel,code]=field('poker-join-code');
+      const [passwordLabel,password]=field('poker-join-password');
+      mount(main,true,[
+        pokerNavigation(),
+        [cell(intro.querySelector('h1'),2),cell(intro.querySelector('p'),3),cell(intro.querySelector('button'),2)],
+        [cell(main.querySelector('#status'),7)],
+        [cell(open.querySelector('h2'),2),cell(nameLabel),cell(name),cell(open.querySelector('.password-option')),cell(open.querySelector('[data-room-password]'),2)],
+        [cell(chipsLabel,2),cell(chips,2),cell(open.querySelector('button.primary'),3)],
+        [cell(join.querySelector('h2'),4),cell(join.querySelector('#refresh'),3)],
+        [cell(join.querySelector('#directoryStatus'),7)],
+        [cell(directorySlot,7)],
+        [cell(codeLabel),cell(code,2),cell(passwordLabel),cell(password,2),cell(join.querySelector('button.primary'))]
+      ],7);
+      const sheet=layouts.get(main).table;
+      sheet.classList.add('poker-entrance-sheet');
+      const slot=directorySlot.closest('tr');
+      let roomRows=[];
+      function renderDirectory(){
+        for(const row of roomRows)row.remove();
+        roomRows=[];
+        for(const entry of directory.children){
+          const original=entry.querySelector('button');
+          const row=sheet.tBodies[0].insertRow(slot.sectionRowIndex);
+          row.insertCell().className='sheet-row-number';
+          const name=row.insertCell();
+          name.colSpan=3;
+          name.className='sheet-bordered';
+          const label=create('button','',original.querySelector('strong').textContent);
+          label.type='button';
+          label.disabled=original.disabled;
+          label.onclick=()=>original.click();
+          name.append(label);
+          const detail=row.insertCell();
+          detail.colSpan=4;
+          detail.className='sheet-bordered';
+          detail.textContent=original.querySelector('small').textContent;
+          roomRows.push(row);
+        }
+        slot.hidden=roomRows.length>0;
+      }
+      const directoryObserver=new MutationObserver(renderDirectory);
+      directoryObserver.observe(directory,{childList:true});
+      stopPokerLayout=()=>directoryObserver.disconnect();
+      renderDirectory();
+      pokerEntranceMounted=true;
+      addTextControls();
+      syncTextControls.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+    }
+    function toggleWorkbook(enabled){
       if(enabled&&!layouts.size){
         if(document.body.classList.contains('hub')){
           mount(main,true,lobbyRows());
+          return;
+        }
+        if(pokerEntrance){
+          const rules=main.querySelector('#poker-rules');
+          const rulesHeader=rules.querySelector('.poker-rules-header');
+          mount(rules,false,[
+            [cell(rulesHeader.querySelector('h2'),5),cell(rulesHeader.querySelector('form'),2)],
+            [cell(rules.querySelector('p'),7)],
+            [cell(rules.querySelector('h3'),7)],
+          ],7);
+          if(pokerEntrance.hidden){
+            mountPokerRoom();
+            addTextControls();
+            syncTextControls.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
+          }else mountPokerEntrance();
           return;
         }
         const containers=[...document.querySelectorAll(sections+','+inline+',.undercover-directory-row')]
@@ -190,6 +382,8 @@
         syncTextControls.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','hidden']});
       }else if(!enabled&&layouts.size){
         syncTextControls.disconnect();
+        stopPokerLayout?.();
+        stopPokerLayout=undefined;
         for(const [field,control] of controls){
           field.classList.remove('sheet-original-control');
           control.link.remove();
@@ -200,8 +394,17 @@
           table.remove();
         }
         layouts.clear();
+        pokerEntranceMounted=false;
       }
-    };
+    }
+    if(pokerEntrance){
+      new MutationObserver(()=>{
+        if(current!=='sheet'||pokerEntranceMounted===!pokerEntrance.hidden)return;
+        toggleWorkbook(false);
+        toggleWorkbook(true);
+      }).observe(pokerEntrance,{attributes:true,attributeFilter:['hidden']});
+    }
+    return toggleWorkbook;
   }
   try {apply(localStorage.getItem(key));} catch {apply(null);}
   document.addEventListener('DOMContentLoaded',()=>{

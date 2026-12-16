@@ -183,3 +183,41 @@
 [data-sheet] .canvas-frame>.sheet-drawing{position:absolute;inset:0;display:grid;place-content:start center}
 [data-sheet] #replay .sheet-drawing{width:100%;text-align:center}
 [data-sheet] #emoji-picker{background:white;border:1px solid #111;border-radius:0}
+
+/* Poker entrance uses the seven equal columns of the reference worksheet. */
+[data-sheet] main:has(>.poker-entrance-sheet)>:is(.banner,#entrance){display:none!important}
+[data-sheet] .sheet-main.poker-entrance-sheet{
+ --sheet-gutter:41px;--sheet-row-height:26px;
+ width:756px;min-width:756px;font-size:13px;
+}
+[data-sheet] .poker-entrance-sheet col:not(.sheet-gutter){width:102px}
+[data-sheet] .poker-entrance-sheet>tbody>tr{display:table-row!important}
+[data-sheet] .poker-entrance-sheet>tbody>tr>td{display:table-cell!important;height:26px;padding:0 4px}
+[data-sheet] .poker-entrance-sheet>tbody>tr>.sheet-row-number{font-size:13px}
+[data-sheet] .poker-entrance-sheet :is(button,input,label,p,h1,h2,span,a){font-size:inherit;line-height:1.2;margin:0}
+[data-sheet] .poker-entrance-sheet :is(button,#status){padding:0}
+[data-sheet] .poker-entrance-sheet input:not([type=checkbox]){width:84px;max-width:100%;padding:0}
+[data-sheet] .poker-entrance-sheet input::placeholder{color:transparent}
+[data-sheet] .poker-entrance-sheet input[type=number]{appearance:textfield}
+[data-sheet] .poker-entrance-sheet input::-webkit-inner-spin-button{appearance:none}
+[data-sheet] .poker-entrance-sheet .mark{font-weight:400}
+
+[data-sheet] main:has(>.poker-room-sheet)>.banner,
+[data-sheet] main:has(>.poker-room-sheet)>#room{display:none!important}
+[data-sheet] .sheet-main.poker-room-sheet{
+ --sheet-gutter:41px;--sheet-row-height:26px;
+ width:756px;min-width:756px;font-size:13px;
+}
+[data-sheet] .poker-room-sheet col:not(.sheet-gutter){width:102px}
+[data-sheet] .poker-room-sheet :is(button,input,label,p,h1,h2,h3,span,small,strong,b,a){font-size:13px;line-height:1.2;margin:0}
+[data-sheet] .poker-room-sheet :is(button,#status){padding:0}
+[data-sheet] .poker-room-sheet td>label{display:inline}
+[data-sheet] .poker-room-sheet td>label input{width:84px}
+[data-sheet] #poker-rules .poker-rules-header{display:none}
+[data-sheet] #poker-rules{width:min(756px,95vw);padding:0;border:1px solid #111;border-radius:0;font-size:13px}
+[data-sheet] #poker-rules form[method=dialog]{display:block}
+[data-sheet] .poker-room-sheet>tbody>tr>td{height:26px;padding:0 4px}
+[data-sheet] .poker-room-sheet>tbody>tr.sheet-empty-row>td{border-color:#d5d5d5}
+[data-sheet] .poker-room-sheet>tbody>tr:not(.sheet-empty-row):has(>td.sheet-bordered:not(:empty)){display:table-row}
+[data-sheet] .poker-room-sheet>tbody>tr>td:has(>[hidden]){display:table-cell}
+[data-sheet] .poker-room-sheet .sheet-row-number{font-size:13px}

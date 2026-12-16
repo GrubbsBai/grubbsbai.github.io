@@ -519,7 +519,24 @@ function showPokerRules() {
   item.append(element('strong',name),element('p',description),holdemCards(values));
   return item;
  });
- $('poker-hand-ranks').replaceChildren(...items);
+ const ranks=$('poker-hand-ranks');
+ ranks.hidden=workbookTable();
+ const sheet=$('poker-rules').querySelector('.sheet-table');
+ if(workbookTable()&&sheet){
+  for(const row of sheet.querySelectorAll('.poker-rule-row'))row.remove();
+  const body=sheet.tBodies[0];
+  for(const [name,description,cards] of examples){
+   const row=body.insertRow();
+   row.className='poker-rule-row';
+   const values=[[name,2],[description,2],[cards.split(' ').map(card=>suitNames[suits.indexOf(card[0])]+card.slice(1)).join('、'),3]];
+   for(const [value,span] of values){
+    const cell=row.insertCell();
+    cell.colSpan=span;
+    cell.className='sheet-bordered';
+    cell.append(element('span',value));
+   }
+  }
+ }else ranks.replaceChildren(...items);
  $('poker-rules').showModal();
 }
 function pokerTransfer(action,target,max,defaultAmount,playerName){
@@ -813,6 +830,24 @@ function pokerCommunity(cards) {
  }
  return row;
 }
+function pokerCellGrid(rows){
+ const grid=element('table','','poker-cell-grid');
+ grid.setAttribute('role','presentation');
+ const body=grid.createTBody();
+ for(const entries of rows){
+  const row=body.insertRow();
+  for(const [value,span] of entries){
+   const cell=row.insertCell();
+   cell.colSpan=span;
+   if(typeof value==='string')cell.textContent=value;
+   else cell.append(value);
+  }
+ }
+ return grid;
+}
+function pokerTextCard(card){
+ return card===undefined?'盖牌':suitNames[Math.floor(card/13)]+holdemRanks[card%13];
+}
 function renderPoker(table,phase) {
  const playing=phase==='play';
  const options=playing?table.options:null;
@@ -838,6 +873,16 @@ function renderPoker(table,phase) {
   if(immersive&&balance>0)wallet.append(chipStack(balance,{front:true}));
   $('poker-hand').append(wallet);
  }
+ if(workbookTable()){
+  const round=[['公共牌',2],...Array.from({length:5},(_,i)=>[pokerTextCard(table.community[i]),1])];
+  center.replaceChildren(pokerCellGrid([
+   [['底池 '+table.pot,2],['小盲 5 / 大盲 10',2],['本轮投入 '+streetTotal,3]],
+   round
+  ]));
+  $('poker-hand').replaceChildren(pokerCellGrid([
+   [['我的底牌',2],...Array.from({length:2},(_,i)=>[pokerTextCard(table.hand[i]),1]),['剩余筹码 '+table.stacks[room.seat],3]]
+  ]));
+ }
  show('poker-actions',!!options);
  if(!options)delete $('poker-raise').dataset.raiseKey;
  if(options) {
@@ -862,7 +907,15 @@ function renderPoker(table,phase) {
    if(table.hands?.[seat]?.length)line.append(holdemCards(table.hands[seat]));
    return line;
   });
-  $('result').replaceChildren(...reports);
+  if(workbookTable()){
+   const rows=room.players.map((player,seat)=>{
+    const delta=room.result.deltas[seat];
+    const hand=table.hands?.[seat]??[];
+    return [[player.name,1],[(delta>0?'+':'')+delta+' 筹码',2],
+     [table.categories[seat]??'',2],[hand.map(pokerTextCard).join('、'),2]];
+   });
+   $('result').replaceChildren(pokerCellGrid(rows));
+  }else $('result').replaceChildren(...reports);
  }
 }
 function renderRaiseChips(options,immersive){
