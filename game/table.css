@@ -518,9 +518,15 @@ summary{cursor:pointer;font-weight:780}
  transform:rotate(var(--flat-rotation,0deg));
 }
 :root[data-ui=immersive] [data-game=mahjong] .hand-area{
- left:var(--hand-left,6.4%);right:auto;
+ left:var(--hand-left,6.4%);right:auto;top:var(--hand-top,auto);bottom:auto;
 }
 :root[data-ui=immersive] [data-game=mahjong] #hand{
  display:flex;gap:var(--mahjong-hand-gap,.23cqw);
 }
-:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{width:var(--mahjong-tile,5.8cqw)}
+:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{
+ width:var(--mahjong-tile,5.8cqw);height:var(--mahjong-tile-height,7.9cqw);aspect-ratio:auto;
+ transform:none;
+}
+:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-face{
+ background-image:url('./art/mahjong-meld-flat.webp?v=1');
+}

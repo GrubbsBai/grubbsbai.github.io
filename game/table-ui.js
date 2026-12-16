@@ -581,7 +581,7 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
  const xSlope=leftNear*weight-leftFar,ySlope=nearY*weight-farY;
  const depthWeight=weight-1;
  const tileScale=Number(plane.dataset.tileScale||1);
- const elevation=width*.67*tileScale;
+ const elevation=width*.49*tileScale;
  plane.style.transform='matrix3d('+[
   farWidth,0,0,0,xSlope/tableDepth,ySlope*height/(width*tableDepth),0,depthWeight/(width*tableDepth),
   0,0,1,0,leftFar*width,farY*height-tileThickness*elevation,0,1
@@ -649,21 +649,34 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
  for(const lane of JSON.parse(plane.dataset.racks??'[]')){
   const {side,count,scale,start}=lane;
   const axis=meldLanes[side];
+  if(side==='bottom'){
+   const front=axis.y+tileThickness*scale/(2*tableDepth);
+   const left=axis.x-start-(count-.5)*handPitch*scale-tileWidth*scale/2;
+   const [leftX,topY]=project(left,front,tileLength);
+   const [rightX,bottomY]=project(left+tileWidth*scale,front);
+   const [pitchX]=project(left+handPitch*scale,front);
+   mahjongHandArea.style.setProperty('--hand-left',leftX/width*100+'%');
+   mahjongHandArea.style.setProperty('--hand-top',topY/height*100+'%');
+   mahjongHandArea.style.setProperty('--mahjong-tile',(rightX-leftX)/width*100+'cqw');
+   mahjongHandArea.style.setProperty('--mahjong-tile-height',(bottomY-topY)/width*100+'cqw');
+   mahjongHandArea.style.setProperty('--mahjong-hand-gap',(pitchX-rightX)/width*100+'cqw');
+  }
   for(let i=0;i<count;i++){
-   const slot=side==='left'?count-1-i:i;
+   const slot=side==='left'||side==='bottom'?count-1-i:i;
    const position=start+(slot+.5)*handPitch*scale;
    const x=axis.x+axis.dx*position,y=axis.y+axis.dy*position/tableDepth;
    const half=tileWidth*scale/2,thickness=tileThickness*scale/2;
    const w=axis.dx?half:thickness,h=(axis.dy?half:thickness)/tableDepth;
    const floor=projectCorners(x,y,w,h,0),cap=projectCorners(x,y,w,h,tileLength);
-   const faceWidth=side==='top'?w:w/2,faceHeight=side==='top'?h/2:h;
+   const faceWidth=axis.dx?w:w/2,faceHeight=axis.dx?h/2:h;
    const faceX=x+(side==='left'?-w/2:side==='right'?w/2:0);
-   const faceY=y-(side==='top'?h/2:0);
+   const faceY=y+(side==='top'?-h/2:side==='bottom'?h/2:0);
    const ceramicCap=projectCorners(faceX,faceY,faceWidth,faceHeight,tileLength);
    walls.push(...sides(cap,floor,'url(#mahjong-rack-back)','#255437',.16));
    // Paint the white layer only on the exposed exterior edges, never at the internal seam.
    const ranges={
     top:[[0,1],[0,.5],null,[.5,1]],
+    bottom:[null,[.5,1],[0,1],[0,.5]],
     left:[[0,.5],null,[.5,1],[0,1]],
     right:[[.5,1],[0,1],[0,.5],null]
    }[side];
@@ -842,14 +855,7 @@ function renderMahjongTable(table) {
   const lane=meldLanes[side];
   const layout=meldLayout(melds,count,lane,scale);
   renderMahjongMelds(rack,melds,side,scale);
-  if(side==='bottom'){
-   const weight=1+(.470/.646-1)*lane.y;
-   const width=.470/weight;
-   const start=width*(lane.x-layout.start-count*handPitch*scale)+(.265+(.177*.470/.646-.265)*lane.y)/weight;
-   mahjongHandArea.style.setProperty('--hand-left',start*100+'%');
-   mahjongHandArea.style.setProperty('--mahjong-tile',width*tileWidth*scale*100+'cqw');
-   mahjongHandArea.style.setProperty('--mahjong-hand-gap',width*(handPitch-tileWidth)*scale*100+'cqw');
-  }else racks.push({side,count,scale,start:layout.start});
+  racks.push({side,count,scale,start:layout.start});
  }
  const plane=scene.querySelector('.mahjong-meld-plane');
  plane.dataset.racks=JSON.stringify(racks);
