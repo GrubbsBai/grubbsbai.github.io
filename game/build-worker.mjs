@@ -20,9 +20,8 @@ const modules=[
   await wrapModule('poker.mjs','pokerModule','','pokerStart,pokerMove,pokerView,pokerTransfer'),
   await wrapModule('table-bots.mjs','botsModule',`const {beats,cardRank,combinations}=landlordModule; const {mahjongView}=mahjongModule;`,'botModes,botMove'),
   await wrapModule('undercover.mjs','undercoverModule','','undercoverStart,undercoverMove,undercoverView,advanceUndercover'),
-  await wrapModule('trpg-scenario.mjs','scenarioModule','','twinLakes'),
-  await wrapModule('trpg.mjs','trpgModule','const {twinLakes}=scenarioModule;','trpgStart,trpgMove,trpgView'),
-  await wrapModule('table-server.mjs','tableModule',`const {trpgStart,trpgMove,trpgView}=trpgModule; const {undercoverStart,undercoverMove,undercoverView,advanceUndercover}=undercoverModule; const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,mahjongRules}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView,pokerTransfer}=pokerModule; const {botModes,botMove}=botsModule;`,'tableGame')
+  await wrapModule('trpg.mjs','trpgModule','','trpgStart,trpgMove,trpgView,runTrpgNarration'),
+  await wrapModule('table-server.mjs','tableModule',`const {trpgStart,trpgMove,trpgView,runTrpgNarration}=trpgModule; const {undercoverStart,undercoverMove,undercoverView,advanceUndercover}=undercoverModule; const {landlordStart,landlordMove,landlordView}=landlordModule; const {mahjongStart,mahjongMove,mahjongView,resolveMahjong,advanceMahjongSetup,mahjongRules}=mahjongModule; const {gomokuStart,gomokuMove,gomokuView}=gomokuModule; const {soupStart,soupMove,soupView,warmSoup}=soupModule; const {pokerStart,pokerMove,pokerView,pokerTransfer}=pokerModule; const {botModes,botMove}=botsModule;`,'tableGame')
 ].join('');
 const worker=`
 const assets=${JSON.stringify(assets)};

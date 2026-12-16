@@ -5,7 +5,7 @@ import {gomokuStart,gomokuMove,gomokuView} from './gomoku.mjs';
 import {soupStart,soupMove,soupView,warmSoup} from './soup.mjs';
 import {undercoverStart,undercoverMove,undercoverView,advanceUndercover} from './undercover.mjs';
 import {pokerStart,pokerMove,pokerView,pokerTransfer} from './poker.mjs';
-import {trpgStart,trpgMove,trpgView} from './trpg.mjs';
+import {trpgStart,trpgMove,trpgView,runTrpgNarration} from './trpg.mjs';
 import {botModes,botMove} from './table-bots.mjs';
 const ROOM_SIZE={landlord:3,mahjong:4,gomoku:2,soup:8,poker:8,undercover:8,trpg:8};
 const alternateRule={landlord:'no-spring',mahjong:'self-draw',gomoku:'exact-five'};
@@ -55,6 +55,12 @@ function finish(room,deltas,summary){
   room.result={deltas,summary};
 }
 const kit=now=>({now,assert,shuffle,finish});
+function narrateTrpg(room,store){
+  if(room.mode==='trpg'&&room.phase==='play'){
+    void runTrpgNarration(store,room,{finish,cutoff:()=>Date.now()-ROOM_IDLE_MS})
+      ?.catch(()=>console.warn('TRPG narration could not be saved'));
+  }
+}
 function player(token){return {token,id:uid(),name:'',score:0};}
 async function tableView(store,room,seat) {
   const now=Date.now(), self=room.players[seat];
@@ -153,6 +159,7 @@ export async function tableGame(request,store,origin,mode) {
           return reply({error:'应答时间已结束'},409);
         }
         if(action==='state'){
+          narrateTrpg(room,store);
           const automated=room.phase==='play'&&botModes.includes(mode)&&now-room.touched>=700?botMove(room):null;
           if(automated) {
             const pendingClaim=mode==='mahjong'?room.table.claim:null;
@@ -217,7 +224,8 @@ export async function tableGame(request,store,origin,mode) {
           const parallelSetup=mode==='mahjong'&&['exchange','missing'].includes(room.table.stage)&&cmd.move===room.table.stage;
           const parallelVote=mode==='undercover'&&room.table.stage==='vote'&&cmd.kind==='vote';
           if(parallelVote)assert(cmd.round===room.table.round,'这一轮投票已结束');
-          assert(parallelSetup||parallelVote?cmd.hand===room.hand:cmd.revision===room.revision,'对局已推进，请重试');
+          const parallelTrpg=mode==='trpg'&&['character','say','retry'].includes(cmd.move);
+          assert(parallelSetup||parallelVote||parallelTrpg?cmd.hand===room.hand:cmd.revision===room.revision,'对局已推进，请重试');
           const pendingClaim=mode==='mahjong'?room.table.claim:null;
           await engines[mode].move(room,seat,cmd,kit(now));
           if(!pendingClaim||pendingClaim!==room.table.claim)room.revision++;
@@ -226,6 +234,7 @@ export async function tableGame(request,store,origin,mode) {
     } catch(error){return reply({error:error.message},400);}
     room.touched=Date.now();
     if(await store.write(record,room)){
+      narrateTrpg(room,store);
       if(mode==='soup'&&(action==='start'||action==='skip-question')&&!room.table.clues) {
         void warmSoup(room.table).catch(()=>console.warn('Soup AI warm-up failed'));
       }

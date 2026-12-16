@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TRPG跑团 · 摸鱼搭子</title><script src="../interface.js?v=82"></script><link rel="stylesheet" href="../table.css?v=67"><link rel="stylesheet" href="../trpg.css?v=1"><script type="module" src="../table-ui.js?v=82"></script><link rel="stylesheet" href="../workbook.css?v=81">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TRPG跑团 · 摸鱼搭子</title><script src="../interface.js?v=82"></script><link rel="stylesheet" href="../table.css?v=67"><link rel="stylesheet" href="../trpg.css?v=1"><script type="module" src="../table-ui.js?v=86"></script><link rel="stylesheet" href="../workbook.css?v=81">
 </head>
 <body data-game="trpg">
 <header class="bar"><a href="../">返回摸鱼搭子</a><span class="mark">TRPG跑团</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
 <main class="shell">
-<section class="banner"><h1>TRPG跑团</h1><p>2–8 人。房主主持故事，玩家扮演角色、自由行动并掷骰检定。</p></section>
+<section class="banner"><h1>TRPG跑团</h1><p>2–8 人。AI 主持故事，每位玩家都扮演角色、自由行动并掷骰检定。</p></section>
 <p id="status" class="status" role="status" hidden></p>
 <section id="entrance" class="lobby-grid">
 <form id="create" class="panel">
@@ -31,36 +31,23 @@
 <section id="board" class="board" hidden aria-label="跑团桌">
 <div class="board-head trpg-inline"><h2 id="trpg-title"></h2><span id="timer" hidden></span></div>
 <section class="panel trpg-section">
-<h3 id="trpg-scene"></h3><p id="trpg-prompt"></p>
-<div class="trpg-inline"><span id="trpg-credit"></span><a id="trpg-source" target="_blank" rel="noopener">剧本原文（含剧透）</a><a id="trpg-license" target="_blank" rel="noopener">CC BY-SA 4.0</a></div>
+<h3 id="trpg-scene"></h3><p id="trpg-ai-status" role="status"></p><button id="trpg-retry" type="button" hidden>重试主持回复</button>
+<div id="trpg-attribution" class="trpg-inline" hidden><span id="trpg-credit"></span><a id="trpg-source" target="_blank" rel="noopener">剧本原文（含剧透）</a><a id="trpg-license" target="_blank" rel="noopener">CC BY-SA 4.0</a></div>
 </section>
 <form id="trpg-character" class="panel" hidden>
 <h3>创建角色</h3><label>角色名<input name="name" required maxlength="24"></label>
-<label>背景<select name="profile"><option value="scout">斥候</option><option value="guard">护卫</option><option value="scholar">学者</option></select></label>
+<label>职业<select name="profile"><option value="scout">斥候</option><option value="guard">护卫</option><option value="scholar">学者</option></select></label>
 <button class="primary">登记角色</button>
 </form>
 <section class="panel trpg-section trpg-inline" id="trpg-character-card" hidden>
 <h3>我的角色</h3><strong id="trpg-character-name"></strong><span id="trpg-character-stats"></span><span id="trpg-character-gear"></span>
-</section>
-<section class="panel trpg-section" id="trpg-host" hidden>
-<h3>主持人手册</h3><p id="trpg-guide"></p>
-<form id="trpg-scene-form">
-<label>切换场景<select name="scene" id="trpg-scenes" required></select></label><button>切换场景</button>
-</form>
-<form id="trpg-check-form">
-<label>检定玩家<select name="target" id="trpg-targets" required></select></label>
-<label>属性<select name="trait"><option>体魄</option><option>机敏</option><option>意志</option></select></label>
-<label>难度<select name="difficulty"><option value="8">简单 8</option><option value="12" selected>普通 12</option><option value="16">困难 16</option></select></label>
-<button>发起检定</button>
-</form>
-<form id="trpg-end-form"><label>结局<input name="text" maxlength="1000" required></label><button>结团</button></form>
 </section>
 <section class="panel trpg-section" id="trpg-live" hidden>
 <h3>行动与掷骰</h3>
 <p id="trpg-check" role="status" hidden></p>
 <div class="actions">
 <button id="trpg-resolve" type="button" class="primary" hidden>掷 D20 检定</button>
-<button id="trpg-cancel" type="button" hidden>取消检定</button>
+
 </div>
 <form id="trpg-dice">
 <label>自由掷骰<select name="sides"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option selected>20</option><option>100</option></select></label>
@@ -77,7 +64,7 @@
 </section>
 </section>
 </section>
-<details class="panel rules"><summary>跑团规则</summary><p>主持人描述场景和裁定行动。玩家选择角色背景后自由发言。结果有风险时，主持人指定角色、属性和难度。掷 D20 加对应属性，达到难度即成功。主持人根据行动推进场景并记录结局。</p></details>
+<details class="panel rules"><summary>跑团规则</summary><p>所有人都是参与者。选好职业后描述你的行动，等待 AI 主持人回应。遇到有风险的行动，按主持人要求掷 D20 加对应属性，达到难度即成功。AI 根据行动和检定结果推进故事。</p></details>
 </main>
 </body>
 </html>

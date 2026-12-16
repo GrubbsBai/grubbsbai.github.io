@@ -502,17 +502,25 @@ summary{cursor:pointer;font-weight:780}
 .mahjong-playfield{container-type:inline-size}
 .mahjong-melds{pointer-events:none}
 .mahjong-melds[hidden]{display:none}
-.mahjong-playfield>.mahjong-melds{position:absolute;inset:0;z-index:1}
-.mahjong-playfield>.mahjong-melds .mahjong-meld-tile{
- position:absolute;width:calc(8.75cqw * var(--meld-scale,1));aspect-ratio:1;
- left:calc(var(--meld-x) - var(--meld-offset)*var(--meld-dx)*var(--meld-scale,1));
- top:calc(var(--meld-y) - var(--meld-offset)*var(--meld-dy)*var(--meld-scale,1));
- translate:-50% -50%;
- background:url('./art/mahjong-meld-perspective.webp?v=2') var(--face-x) var(--perspective-y) / 900% 2400% no-repeat;
+/* All three meld lanes share the same transformation as the table's inner border. */
+.mahjong-meld-projection{
+ position:absolute;inset:0;z-index:1;pointer-events:none;
+ filter:drop-shadow(0 1px 0 #d1c09b) drop-shadow(0 2px 0 #204c33);
 }
-.mahjong-playfield>.melds-top{--meld-x:31%;--meld-y:18%;--meld-dx:-.06157cqw;--meld-dy:0cqw}
-.mahjong-playfield>.melds-left{--meld-x:22%;--meld-y:76%;--meld-dx:-.01458cqw;--meld-dy:.05509cqw}
-.mahjong-playfield>.melds-right{--meld-x:74%;--meld-y:22%;--meld-dx:-.01458cqw;--meld-dy:-.05509cqw}
+.mahjong-meld-plane{position:absolute;inset:0;transform-origin:0 0}
+.mahjong-meld-plane .mahjong-melds{position:absolute;inset:0}
+.mahjong-meld-plane .mahjong-meld-tile{position:absolute;translate:-50% -50%}
+.mahjong-flat-face{
+ position:absolute;inset:0;
+ background:url('./art/mahjong-meld-flat.webp?v=1') var(--face-x) var(--face-y) / 900% 400% no-repeat;
+ transform:rotate(var(--flat-rotation));
+}
+/* A quarter turn swaps axes in the square world before its 16:9 CSS scaling. */
+.mahjong-flat-face.is-quarter-turn{
+ inset:auto;left:50%;top:50%;
+ width:38.879%;height:257.210%;
+ translate:-50% -50%;rotate:var(--flat-rotation);transform:none;
+}
 :root[data-ui=immersive] [data-game=mahjong] .hand-area{
  display:flex;align-items:flex-end;gap:1.25cqw;
  --mahjong-tile:calc((85cqw - 2.5cqw)/var(--mahjong-slots,14));

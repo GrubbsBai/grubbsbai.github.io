@@ -2,14 +2,14 @@ import {setupChat} from './chat-ui.js?v=62';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.game;
 const mahjong=mode==='mahjong',gomoku=mode==='gomoku',soup=mode==='soup',poker=mode==='poker',undercover=mode==='undercover',trpg=mode==='trpg';
-const ruleLabel=rule=>trpg?'主持人带团':undercover?'轮流发言 · 投票':soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
+const ruleLabel=rule=>trpg?'AI 主持':undercover?'轮流发言 · 投票':soup?'经典问答':gomoku?(rule==='exact-five'?'恰好五子':'自由五子'):mahjong?({standard:'推倒胡', 'self-draw':'推倒胡 · 仅自摸',guangdong:'广东麻将 · 自摸简化','blood-battle':'四川 · 血战到底','blood-flow':'四川 · 血流成河'}[rule]??'推倒胡'):(rule==='no-spring'?'春天不翻倍':'经典计分');
 const api=location.hostname==='grubbsbai.github.io'?new URL('https://218.244.145.79/game/'+mode+'/api/'):new URL('api/',location.href);
 const key='party-table:'+mode+':';
 const sessionKey=key+'session';
 // Use the exact versioned URLs from table.css so CSS can reuse the image loads.
 const mahjongArt=[
  'mahjong-table.webp?v=43','mahjong-racks-v33.svg?v=43','mahjong-compass.webp?v=43',
- 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-sideways.webp?v=1','mahjong-meld-perspective.webp?v=2','mahjong-winds.webp?v=43'
+ 'mahjong-dice.webp?v=43','mahjong-face.webp?v=43','mahjong-sideways.webp?v=1','mahjong-meld-flat.webp?v=1','mahjong-winds.webp?v=43'
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
@@ -608,17 +608,36 @@ function renderMahjongSideRack(rack,count,mirrored,hasMelds){
  svg.append(row);
  rack.replaceChildren(svg);
 }
+// Project the square play area onto the inner border of the table artwork.
+const mahjongPlaneObserver=new ResizeObserver(entries=>{
+ for(const {target,contentRect:{width,height}} of entries){
+  if(!width||!height)continue;
+  const leftFar=.265,farY=.158,farWidth=.470,leftNear=.177,nearY=.763,nearWidth=.646;
+  const weight=farWidth/nearWidth;
+  const xSlope=(leftNear*weight-leftFar)*width/height;
+  target.style.transform='matrix3d('+[
+   farWidth,0,0,0,xSlope,nearY*weight-farY,0,(weight-1)/height,
+   0,0,1,0,leftFar*width,farY*height,0,1
+  ].join(',')+')';
+ }
+});
+const meldLanes={
+ top:{x:.14,y:.08,dx:1,dy:0,angle:180,space:.72},
+ left:{x:.065,y:.94,dx:0,dy:-1,angle:90,space:.78},
+ right:{x:.935,y:.14,dx:0,dy:1,angle:-90,space:.68}
+};
 function renderMahjongMelds(rack,melds,side){
- const own=side==='bottom';
- const atlasSide=['top','left','right'].indexOf(side);
- const tileWidth=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0)?66:47;
- // Build each group from the corner back toward its seat's hand.
- const groupGap=10;
- let remaining=melds.reduce((sum,meld)=>sum+meld.tiles.reduce((total,_,i)=>total+tileWidth(meld,i),0)+groupGap,0)-groupGap;
  const key=JSON.stringify(melds);
  if(rack.dataset.melds===key)return;
  rack.dataset.melds=key;
- rack.style.setProperty('--meld-scale',own||side==='top'?1:Math.min(1,2.75/Math.max(1,melds.length)));
+ const own=side==='bottom';
+ const lane=meldLanes[side];
+ const sidewaysAt=(meld,index)=>!meld.concealed&&index===(meld.claimedIndex??0);
+ const along=(meld,index)=>sidewaysAt(meld,index) ? .068 : .047;
+ const groupGap=.014, tileGap=.003;
+ const length=melds.reduce((sum,meld)=>sum+meld.tiles.reduce((total,_,i)=>total+along(meld,i)+tileGap,0)+groupGap,0);
+ const scale=own||!length?1:Math.min(1,lane.space/length);
+ let cursor=0;
  rack.hidden=!melds.length;
  rack.replaceChildren(...melds.map(meld=>{
   const type=meld.concealed?'暗杠':({chi:'吃',pong:'碰',kong:'明杠'})[meld.kind];
@@ -626,7 +645,7 @@ function renderMahjongMelds(rack,melds,side){
   group.setAttribute('role','group');
   group.setAttribute('aria-label',type);
   meld.tiles.forEach((value,index)=>{
-   const sideways=!meld.concealed&&index===(meld.claimedIndex??0);
+   const sideways=sidewaysAt(meld,index);
    const covered=meld.concealed&&(!own||index===0||index===3);
    const tile=element('span','','mahjong-meld-tile');
    tile.classList.toggle('is-sideways',sideways);
@@ -637,15 +656,22 @@ function renderMahjongMelds(rack,melds,side){
    tile.style.setProperty('--face-x',faceIndex%9*100/8+'%');
    tile.style.setProperty('--face-y',Math.floor(faceIndex/9)*100/3+'%');
    if(!own){
-    const width=tileWidth(meld,index);
-    const position=remaining-width/2;
-    remaining-=width;
-    tile.style.setProperty('--meld-offset',position);
-    tile.style.setProperty('--perspective-y',(atlasSide*8+(sideways?4:0)+Math.floor(faceIndex/9))*100/23+'%');
+    const distance=(cursor+along(meld,index)/2)*scale;
+    const angle=lane.angle+(sideways?-90:0);
+    const quarterTurn=angle%180!==0;
+    tile.style.left=(lane.x+lane.dx*distance)*100+'%';
+    tile.style.top=(lane.y+lane.dy*distance)*100+'%';
+    tile.style.width=(quarterTurn ? .068 : .047)*scale*100+'%';
+    tile.style.height=(quarterTurn ? .047 : .068)*scale*100+'%';
+    const slab=element('span','','mahjong-flat-face');
+    slab.style.setProperty('--flat-rotation',angle+'deg');
+    slab.classList.toggle('is-quarter-turn',quarterTurn);
+    tile.append(slab);
+    cursor+=along(meld,index)+tileGap;
    }
    group.append(tile);
   });
-  remaining-=groupGap;
+  cursor+=groupGap;
   return group;
  }));
 }
@@ -654,6 +680,7 @@ function renderMahjongTable(table) {
  if(!immersiveTable()){
   $('board').insertBefore(mahjongHandArea,$('moves'));
   mahjongHandArea.querySelector('.melds-bottom')?.remove();
+  mahjongPlaneObserver.disconnect();
   scene.hidden=true;scene.replaceChildren();mahjongTableKey='';return;
  }
  scene.hidden=false;
@@ -686,8 +713,17 @@ function renderMahjongTable(table) {
   compass.append(dice);
   field.append(surface,compass,element('p','','mahjong-wall'));
   scene.replaceChildren(field);
+  const plane=element('div','','mahjong-meld-plane');
+  const projected=element('div','','mahjong-meld-projection');
+  projected.append(plane);
+  field.append(projected);
+  mahjongPlaneObserver.disconnect();
+  mahjongPlaneObserver.observe(plane);
   for(const side of ['left','top','right','bottom']){
-   if(side!=='bottom') field.append(element('div','','mahjong-rack rack-'+side),element('div','','mahjong-melds melds-'+side));
+   if(side!=='bottom'){
+    field.append(element('div','','mahjong-rack rack-'+side));
+    plane.append(element('div','','mahjong-melds melds-'+side));
+   }
    const profile=element('div','','mahjong-profile profile-'+side);
    const avatar=element('span','','mahjong-profile-avatar');
    avatar.setAttribute('aria-hidden','true');
@@ -1006,45 +1042,29 @@ if(poker) {
   pokerAction('raise',Number(event.currentTarget.elements.amount.value));
  };
 }
-function trpgOptions(select,entries){
- const signature=JSON.stringify(entries);
- if(select.dataset.entries===signature)return;
- const selected=select.value;
- select.replaceChildren(...entries.map(([value,label])=>{
-  const option=element('option',label);
-  option.value=String(value);
-  return option;
- }));
- if(entries.some(([value])=>String(value)===selected))select.value=selected;
- select.dataset.entries=signature;
-}
 function renderTrpg(table,phase,players,seat){
  const playing=phase==='play',character=table.characters[seat],check=table.check;
  $('trpg-title').textContent=table.scenario.title;
  $('trpg-scene').textContent=table.publicScene.title;
- $('trpg-prompt').textContent=table.publicScene.prompt;
- $('trpg-credit').textContent=table.scenario.credit;
- $('trpg-source').href=table.scenario.source;
- $('trpg-license').href=table.scenario.license;
- show('trpg-character',playing&&seat!==0&&!character);
+ show('trpg-attribution',phase==='results'&&!!table.scenario.source);
+ if(table.scenario.source){
+  $('trpg-credit').textContent=table.scenario.credit;
+  $('trpg-source').href=table.scenario.source;
+  $('trpg-license').href=table.scenario.license;
+ }
+ $('trpg-ai-status').textContent=table.aiError?'主持人暂时无法回复，可重试上一次请求。':table.pending?'AI 主持人正在回应…':'';
+ show('trpg-retry',playing&&table.aiError);
+ show('trpg-character',playing&&!character);
  show('trpg-character-card',!!character);
  if(character){
   $('trpg-character-name').textContent=character.name+' · '+character.title;
   $('trpg-character-stats').textContent=['体魄','机敏','意志'].map((trait,i)=>trait+' +'+character.values[i]).join(' · ');
   $('trpg-character-gear').textContent='随身物件：'+character.gear;
  }
- show('trpg-host',playing&&room.host);
- if(room.host){
-  $('trpg-guide').textContent=table.guide;
-  trpgOptions($('trpg-scenes'),table.sceneTitles.flatMap((title,i)=>i===table.scene?[]:[[i,title]]));
-  const targets=table.characters.flatMap((entry,i)=>entry?[[i,entry.name+'（'+players[i].name+'）']]:[]);
-  trpgOptions($('trpg-targets'),targets.length?targets:[['','等待玩家登记角色']]);
-  $('trpg-check-form').querySelector('button').disabled=!targets.length||!!check;
- }
- show('trpg-live',playing);
+ show('trpg-live',playing&&!!character);
+ $('trpg-speech').querySelector('button').disabled=!!(table.pending||check);
  show('trpg-check',!!check);
  show('trpg-resolve',check?.target===seat);
- show('trpg-cancel',!!check&&room.host);
  $('trpg-check').textContent=check?table.characters[check.target].name+' · '+check.trait+' · 难度 '+check.difficulty:'';
  show('trpg-ending',phase==='results');
  $('trpg-ending-text').textContent=table.ending;
@@ -1067,17 +1087,14 @@ if(trpg){
    event.preventDefault();
    const form=event.currentTarget;
    const data=map(Object.fromEntries(new FormData(form)));
-   if(await act('move',{...data,move,revision:room.revision,hand:room.hand})&&['say','finish','character'].includes(move))form.reset();
+   if(await act('move',{...data,move,revision:room.revision,hand:room.hand})&&['say','character'].includes(move))form.reset();
   };
  };
  bind('trpg-character','character');
  bind('trpg-speech','say');
- bind('trpg-end-form','finish');
- bind('trpg-scene-form','scene',data=>({scene:Number(data.scene)}));
- bind('trpg-check-form','check',data=>({...data,target:Number(data.target),difficulty:Number(data.difficulty)}));
  bind('trpg-dice','roll',data=>({sides:Number(data.sides)}));
  $('trpg-resolve').onclick=()=>move('roll',{sides:20,resolve:true});
- $('trpg-cancel').onclick=()=>move('cancel-check');
+ $('trpg-retry').onclick=()=>move('retry');
 }
 function render(){
  show('entrance',!room);show('room',!!room);
@@ -1096,7 +1113,7 @@ function render(){
  $('players').replaceChildren(...players.map((p,i)=>{
   const li=element('li','','player');
   if(table?.turn===i&&phase==='play')li.classList.add('current');
-  const detail=[p.bot?'机器人':p.online?'在线':'离线',trpg?(i===0?'主持人':table?.characters[i]?.name??'冒险者'):'',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
+  const detail=[p.bot?'机器人':p.online?'在线':'离线',trpg?(table?.characters[i]?.name??'冒险者'):'',table&&mode==='landlord'&&table.landlord!==null?(table.landlord===i?'地主':'农民'):'',
     undercover&&table&&!table.active[i]?'已出局':'',table&&mahjong&&table.dealer===i?'庄家':'',table?.counts?table.counts[i]+' 张':'',table&&gomoku?(table.black===i?'黑棋':'白棋'):'',table&&poker?((i===table.button?'庄家 ':'')+(i===table.smallBlind?'小盲 ':i===table.bigBlind?'大盲 ':'')+(table.folded[i]?'已弃牌':table.street[i]?'下注 '+table.street[i]:'' )).trim():''].filter(Boolean).join(' · ');
   li.append(element('strong',(p.name||'待填写昵称')+(i===seat?'（你）':'')),element('span',detail),element('b',poker?(table?.stacks[i]??room.settings.initialChips)+' 筹码':(soup||trpg)?'':p.score+' 分'));
   if(poker){

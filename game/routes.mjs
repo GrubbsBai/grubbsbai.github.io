@@ -34,6 +34,7 @@ export const assets={
   '/art/mahjong-racks-v27.webp':['art/mahjong-racks-v27.webp','image/webp'],
   '/art/mahjong-compass.webp':['art/mahjong-compass.webp','image/webp'],
   '/art/mahjong-table.webp':['art/mahjong-table.webp','image/webp'],
+  '/art/mahjong-meld-flat.webp':['art/mahjong-meld-flat.webp','image/webp'],
   '/art/mahjong-meld-perspective.webp':['art/mahjong-meld-perspective.webp','image/webp'],
   '/art/mahjong-sideways.webp':['art/mahjong-sideways.webp','image/webp'],
   '/art/mahjong-face.webp':['art/mahjong-face.webp','image/webp'],
