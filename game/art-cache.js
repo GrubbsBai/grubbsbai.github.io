@@ -8,7 +8,7 @@ const filenames=[
 const art=new Set(filenames.map(name=>new URL('./art/'+name+'?v='+version,self.registration.scope).href));
 art.add(new URL('./art/mahjong-meld-flat.webp?v=1',self.registration.scope).href);
 art.add(new URL('./art/mahjong-sideways.webp?v=1',self.registration.scope).href);
-art.add(new URL('./art/trpg.webp?v=1',self.registration.scope).href);
+art.add(new URL('./art/trpg.webp?v=2',self.registration.scope).href);
 art.add(new URL('./art/undercover.webp?v=60',self.registration.scope).href);
 art.add(new URL('./art/playing-cards-v52.webp?v=52',self.registration.scope).href);
 for(const name of ['playing-cards-v51.webp','playing-card-back-v51.webp','poker-chips-v51.webp']){

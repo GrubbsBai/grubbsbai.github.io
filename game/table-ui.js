@@ -13,7 +13,7 @@ const mahjongArt=[
 ];
 const warmedImages=new Map();
 function warmTableArt(background=false){
- const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51']:trpg?['trpg.webp?v=1']:[];
+ const art=mahjong?mahjongArt:poker?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51','poker-chips-v51.webp?v=51']:mode==='landlord'?['playing-cards-v52.webp?v=52','playing-card-back-v51.webp?v=51']:trpg?['trpg.webp?v=2']:[];
  if(document.documentElement.dataset.ui==='office')return;
  const connection=navigator.connection;
  if(background&&(document.hidden||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType)))return;

@@ -1,8 +1,7 @@
 .trpg-card .art{--art-fill:#e5d9f7;--art-tilt:3deg}
-[data-ui=immersive] .trpg-card .art img{width:auto;max-width:100%;border-radius:.85rem}
 [data-ui=immersive] body[data-game=trpg]{background:#f1eaf8}
 [data-ui=immersive] [data-game=trpg] .banner{
-  background:#dfcdf3 url(./art/trpg.webp?v=1) right .6rem center / auto 112% no-repeat;
+  background:#dfcdf3 url(./art/trpg.webp?v=2) right .6rem center / auto 112% no-repeat;
   padding-inline-end:35%;
 }
 [data-game=trpg] .board{color:var(--ink);background:var(--paper)}
