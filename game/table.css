@@ -509,7 +509,7 @@ summary{cursor:pointer;font-weight:780}
 }
 .mahjong-meld-bodies{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* The tabletop coordinate system is square so tile rotations preserve aspect ratio. */
-.mahjong-meld-plane{position:absolute;top:0;left:0;width:100%;aspect-ratio:1;transform-origin:0 0}
+.mahjong-meld-plane{position:absolute;top:0;left:0;width:100%;aspect-ratio:1;transform-origin:0 0;opacity:0}
 .mahjong-meld-plane .mahjong-melds{position:absolute;inset:0}
 .mahjong-meld-plane .mahjong-meld-tile{position:absolute;translate:-50% -50%}
 .mahjong-flat-face{
@@ -528,5 +528,5 @@ summary{cursor:pointer;font-weight:780}
  transform:none;
 }
 :root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-face{
- background-image:url('./art/mahjong-meld-flat.webp?v=1');
+ opacity:0;
 }
