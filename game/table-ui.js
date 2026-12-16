@@ -610,21 +610,59 @@ function renderMahjongSideRack(rack,count,mirrored,hasMelds){
 }
 // Project the square play area onto the inner border of the table artwork.
 const mahjongPlaneObserver=new ResizeObserver(entries=>{
- for(const {target,contentRect:{width,height}} of entries){
-  if(!width||!height)continue;
-  const leftFar=.265,farY=.158,farWidth=.470,leftNear=.177,nearY=.763,nearWidth=.646;
-  const weight=farWidth/nearWidth;
-  const xSlope=(leftNear*weight-leftFar)*width/height;
-  target.style.transform='matrix3d('+[
-   farWidth,0,0,0,xSlope,nearY*weight-farY,0,(weight-1)/height,
-   0,0,1,0,leftFar*width,farY*height,0,1
-  ].join(',')+')';
- }
+ for(const {target,contentRect:{width,height}} of entries)projectMahjongMeldPlane(target,width,height);
 });
+function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.clientHeight){
+ if(!width||!height)return;
+ const tiles=[...plane.querySelectorAll('.mahjong-meld-tile')];
+ const key=[width,height,...tiles.map(tile=>tile.style.cssText)].join('/');
+ if(plane.dataset.projection===key)return;
+ plane.dataset.projection=key;
+ const leftFar=.265,farY=.158,farWidth=.470,leftNear=.177,nearY=.763,nearWidth=.646;
+ const weight=farWidth/nearWidth;
+ const xSlope=leftNear*weight-leftFar,ySlope=nearY*weight-farY;
+ const depthWeight=weight-1;
+ plane.style.transform='matrix3d('+[
+  farWidth,0,0,0,xSlope*width/height,ySlope,0,depthWeight/height,
+  0,0,1,0,leftFar*width,farY*height,0,1
+ ].join(',')+')';
+ const bodies=plane.previousElementSibling;
+ bodies.setAttribute('viewBox','0 0 '+width+' '+height);
+ const ns='http://www.w3.org/2000/svg';
+ function project(x,y){
+  const depth=1+depthWeight*y;
+  return [width*(farWidth*x+xSlope*y+leftFar)/depth,height*(ySlope*y+farY)/depth];
+ }
+ function wall(a,b,top,bottom,fill){
+  const polygon=document.createElementNS(ns,'polygon');
+  const points=[[a[0],a[1]+top],[b[0],b[1]+top],[b[0],b[1]+bottom],[a[0],a[1]+bottom]];
+  polygon.setAttribute('points',points.map(point=>point.join(',')).join(' '));
+  polygon.setAttribute('fill',fill);
+  return polygon;
+ }
+ const ordered=tiles.map(tile=>{
+  const x=parseFloat(tile.style.left)/100,y=parseFloat(tile.style.top)/100;
+  const halfWidth=parseFloat(tile.style.width)/200,halfHeight=parseFloat(tile.style.height)/200;
+  return {x,y,halfWidth,halfHeight,covered:tile.classList.contains('is-covered')};
+ }).sort((a,b)=>a.y-b.y);
+ const walls=[];
+ for(const {x,y,halfWidth:w,halfHeight:h,covered} of ordered){
+  const corners=[project(x-w,y-h),project(x+w,y-h),project(x+w,y+h),project(x-w,y+h)];
+  const thickness=width*.0075/(1+depthWeight*y);
+  for(const [i,a] of corners.entries()){
+   const b=corners[(i+1)%corners.length];
+   if(b[0]>=a[0])continue;
+   const lighter=i===2;
+   const ivory=thickness*(covered ? .22 : .62);
+   walls.push(wall(a,b,0,ivory,lighter?'#dbcca5':'#b8a582'),wall(a,b,ivory,thickness,lighter?'#296244':'#1c4a32'));
+  }
+ }
+ bodies.replaceChildren(...walls);
+}
 const meldLanes={
- top:{x:.14,y:.08,dx:1,dy:0,angle:180,space:.72},
- left:{x:.065,y:.94,dx:0,dy:-1,angle:90,space:.78},
- right:{x:.935,y:.14,dx:0,dy:1,angle:-90,space:.68}
+ top:{x:.14,y:-.027,dx:1,dy:0,angle:180,space:.72},
+ left:{x:-.165,y:.94,dx:0,dy:-1,angle:90,space:.78},
+ right:{x:1.165,y:.14,dx:0,dy:1,angle:-90,space:.68}
 };
 function renderMahjongMelds(rack,melds,side){
  const key=JSON.stringify(melds);
@@ -715,7 +753,10 @@ function renderMahjongTable(table) {
   scene.replaceChildren(field);
   const plane=element('div','','mahjong-meld-plane');
   const projected=element('div','','mahjong-meld-projection');
-  projected.append(plane);
+  const bodies=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  bodies.setAttribute('class','mahjong-meld-bodies');
+  bodies.setAttribute('aria-hidden','true');
+  projected.append(bodies,plane);
   field.append(projected);
   mahjongPlaneObserver.disconnect();
   mahjongPlaneObserver.observe(plane);
@@ -781,6 +822,7 @@ function renderMahjongTable(table) {
    }
   }
  }
+ projectMahjongMeldPlane(scene.querySelector('.mahjong-meld-plane'));
 }
 
 const chipValues=[10000,1000,500,100,25,10,5,1];

@@ -505,8 +505,9 @@ summary{cursor:pointer;font-weight:780}
 /* All three meld lanes share the same transformation as the table's inner border. */
 .mahjong-meld-projection{
  position:absolute;inset:0;z-index:1;pointer-events:none;
- filter:drop-shadow(0 1px 0 #d1c09b) drop-shadow(0 2px 0 #204c33);
+
 }
+.mahjong-meld-bodies{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mahjong-meld-plane{position:absolute;inset:0;transform-origin:0 0}
 .mahjong-meld-plane .mahjong-melds{position:absolute;inset:0}
 .mahjong-meld-plane .mahjong-meld-tile{position:absolute;translate:-50% -50%}
