@@ -639,11 +639,15 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   ctx.fillStyle=color;ctx.fill();
   if(edge){ctx.strokeStyle=edge;ctx.lineWidth=Math.max(.5,width*.0008);ctx.stroke();}
  }
- function band(start,end,first,second,split=.5){
-  const gradient=ctx.createLinearGradient(...start,...end);
-  gradient.addColorStop(0,first);gradient.addColorStop(split,first);
-  gradient.addColorStop(split,second);gradient.addColorStop(1,second);
-  return gradient;
+ function splitFace(points,firstPart,first,second){
+  ctx.save();
+  outline(points);ctx.clip();
+  ctx.fillStyle=second;ctx.fillRect(0,0,width,height);
+  outline(firstPart,0);
+  ctx.fillStyle=first;ctx.fill();
+  ctx.restore();
+  outline(points);
+  ctx.strokeStyle='#345342';ctx.lineWidth=Math.max(.5,width*.0008);ctx.stroke();
  }
  const ivory='#f2e5c6',green='#2b7146';
  function texture(value,face,point){
@@ -688,25 +692,30 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
    const j=(i+1)%4;
    if(cap[j][0]>=cap[i][0])continue;
    const points=[cap[i],cap[j],floor[j],floor[i]];
-   let color;
    if(!side){
-    color=band(mix(cap[i],cap[j],.5),mix(floor[i],floor[j],.5),value===34?green:ivory,value===34?ivory:green);
+    const seam=corners(x,y,w,h,z/2);
+    splitFace(points,[cap[i],cap[j],seam[j],seam[i]],value===34?green:ivory,value===34?ivory:green);
    }else{
     const whiteFrom=[side==='left'||side==='top',side==='top',side==='right'||side==='bottom',side==='bottom'];
     const mixed=i%2===(side==='left'||side==='right'?0:1);
     const whiteEdge=side==='left'?3:side==='right'?1:side==='top'?0:2;
-    color=mixed?band(cap[i],cap[j],whiteFrom[i]?ivory:green,whiteFrom[i]?green:ivory):i===whiteEdge?ivory:green;
+    if(mixed){
+     const midX=i===1?x+w:i===3?x-w:x;
+     const midY=i===0?y-h:i===2?y+h:y;
+     const seamTop=project(midX,midY,z),seamBottom=project(midX,midY);
+     splitFace(points,[cap[i],seamTop,seamBottom,floor[i]],whiteFrom[i]?ivory:green,whiteFrom[i]?green:ivory);
+    }else fill(points,i===whiteEdge?ivory:green,'#345342');
    }
-   fill(points,color,'#345342');
   }
   if(!side){
    fill(cap,value===34?green:'#f5ead0','#5e634c');
    texture(value,cap,facePoint);
   }else{
-   const edges=side==='left'?[3,1]:side==='right'?[1,3]:side==='top'?[0,2]:[2,0];
-   const midA=mix(cap[edges[0]],cap[(edges[0]+1)%4],.5);
-   const midB=mix(cap[edges[1]],cap[(edges[1]+1)%4],.5);
-   fill(cap,band(midA,midB,'#fff4d5','#479256'),'#345342');
+   const split=side==='left'?[cap[0],project(x,y-h,z),project(x,y+h,z),cap[3]]:
+    side==='right'?[project(x,y-h,z),cap[1],cap[2],project(x,y+h,z)]:
+    side==='top'?[cap[0],cap[1],project(x+w,y,z),project(x-w,y,z)]:
+    [project(x-w,y,z),project(x+w,y,z),cap[2],cap[3]];
+   splitFace(cap,split,'#fff4d5','#479256');
    if(side==='bottom'){
     const front=y+h;
     const face=[cap[3],cap[2],floor[2],floor[3]];
