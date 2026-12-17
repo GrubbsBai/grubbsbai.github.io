@@ -711,57 +711,42 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   }
   return [...edge(points),...edge([...points].reverse())];
  }
- function bevelLine(points){
-  outline(points,.13);
-  ctx.lineWidth=Math.max(.45,width*.00075);
-  ctx.strokeStyle='#877c61';
-  ctx.stroke();
- }
- // Three short arcs join the three radiused edges at each exposed vertex.
- function cornerCuts(cap,floor,greenBack=false,whiteBase=false){
-  function blendCorner(corner,neighbors,color){
-   const ends=neighbors.map(point=>{
-    const length=Math.hypot(point[0]-corner[0],point[1]-corner[1]);
-    return mix(corner,point,Math.min(.21,width*.0019/Math.max(length,.01)));
-   });
-   ctx.beginPath();
-   ctx.moveTo(...ends[0]);
-   for(let i=0;i<3;i++){
-    const next=ends[(i+1)%3];
-    const midpoint=mix(ends[i],next,.5);
-    ctx.quadraticCurveTo(...mix(midpoint,corner,.61),...next);
-   }
-   ctx.closePath();
-   ctx.fillStyle=color;ctx.fill();
+ // Straight runs meet short, equally inset arcs on each projected face.
+ function roundedFace(points,color,edge='#877c61'){
+  const radius=width*.0032;
+  function tangent(a,b){
+   return mix(a,b,Math.min(.26,radius/Math.max(.01,Math.hypot(b[0]-a[0],b[1]-a[1]))));
   }
-  for(const [i,corner] of cap.entries()){
-   const prev=(i+3)%4,next=(i+1)%4;
-   const exposed=corner[0]<cap[prev][0]||cap[next][0]<corner[0];
-   if(exposed){
-    blendCorner(corner,[cap[prev],cap[next],floor[i]],greenBack?'#407f50':'#efe0ba');
-    const bottom=floor[i];
-    blendCorner(bottom,[floor[prev],floor[next],corner],whiteBase?'#e6d6ad':'#44875b');
-   }else blendCorner(corner,[cap[prev],cap[next],floor[i]],greenBack?'#508c58':'#fff3d4');
-  }
+  ctx.beginPath();
+  points.forEach((corner,i)=>{
+   const start=tangent(corner,points[(i+points.length-1)%points.length]);
+   const end=tangent(corner,points[(i+1)%points.length]);
+   if(i===0)ctx.moveTo(...start);else ctx.lineTo(...start);
+   ctx.quadraticCurveTo(...corner,...end);
+  });
+  ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();
+  ctx.lineWidth=Math.max(.45,width*.00072);
+  ctx.strokeStyle=edge;ctx.stroke();
  }
  function ownStandingTile(tile,floor,cap){
   const {x,y,w,z,value}=tile;
   const silhouette=tileSilhouette(floor,cap);
   ctx.save();
   outline(silhouette,.15);ctx.clip();
-  ctx.fillStyle=green;ctx.fillRect(0,0,width,height);
-  const ceramic=[project(x-w,y,z),project(x+w,y,z),cap[2],floor[2],floor[3],cap[3]];
-  outline(ceramic,.10);
+  ctx.fillStyle='#53664a';ctx.fillRect(0,0,width,height);
+  const seamLeft=project(x-w,y,z),seamRight=project(x+w,y,z);
+  roundedFace([cap[0],cap[1],seamRight,seamLeft],green,'#3b593e');
+  roundedFace([seamLeft,seamRight,cap[2],cap[3]],'#efe0b9');
+  const front=[cap[3],cap[2],floor[2],floor[3]];
   const glaze=ctx.createLinearGradient(0,cap[3][1],0,floor[3][1]);
   glaze.addColorStop(0,'#fff3d7');glaze.addColorStop(1,'#efe1bd');
-  ctx.fillStyle=glaze;ctx.fill();
-  bevelLine([cap[3],cap[2],floor[2],floor[3]]);
+  roundedFace(front,glaze);
   const ink=handTileInk(value);
   if(ink){
    const faceWidth=cap[2][0]-cap[3][0],faceHeight=floor[3][1]-cap[3][1];
    ctx.drawImage(ink,cap[3][0]+faceWidth*.065,cap[3][1]+faceHeight*.055,faceWidth*.87,faceHeight*.89);
   }
-  cornerCuts(cap,floor,false,true);
   ctx.restore();
   outline(silhouette,.15);
   ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
@@ -772,18 +757,17 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
   const silhouette=tileSilhouette(floor,cap);
   ctx.save();
   outline(silhouette,.15);ctx.clip();
-  ctx.fillStyle=covered?ivory:green;ctx.fillRect(0,0,width,height);
+  ctx.fillStyle=covered?'#667052':'#937f5f';ctx.fillRect(0,0,width,height);
   const seam=corners(x,y,w,h,z/2);
   for(const [i,top] of cap.entries()){
    const j=(i+1)%cap.length;
    if(cap[j][0]>=top[0])continue;
-   const sideTint=covered?(i===2?'#337c4d':'#275e41'):(i===2?'#e7d6b2':'#d5c59f');
-   outline([top,cap[j],seam[j],seam[i]],0);
-   ctx.fillStyle=sideTint;ctx.fill();
+   const ceramic=i===2?'#e7d6b2':'#d5c59f';
+   const back=i===2?'#337c4d':'#275e41';
+   roundedFace([seam[i],seam[j],floor[j],floor[i]],covered?ceramic:back,covered?'#877c61':'#3b593e');
+   roundedFace([top,cap[j],seam[j],seam[i]],covered?back:ceramic,covered?'#3b593e':'#877c61');
   }
-  outline(cap,.13);
-  ctx.fillStyle=covered?'#428653':'#fff0cf';ctx.fill();
-  bevelLine(cap);
+  roundedFace(cap,covered?'#428653':'#fff0cf',covered?'#3b593e':'#877c61');
   if(!covered){
    const c=Math.cos(angle),s=Math.sin(angle);
    texture(value,cap,(u,v)=>{
@@ -791,7 +775,6 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
     return project(x+dx*c-dy*s,y+(dx*s+dy*c)/tableDepth,z);
    });
   }
-  cornerCuts(cap,floor,covered,covered);
   ctx.restore();
   outline(silhouette,.15);
   ctx.strokeStyle='#43573d';ctx.lineWidth=Math.max(.5,width*.0009);ctx.stroke();
@@ -819,7 +802,6 @@ function projectMahjongMeldPlane(plane,width=plane.clientWidth,height=plane.pare
    side==='right'?[project(x,y-h,z),cap[1],cap[2],project(x,y+h,z)]:
    [cap[0],cap[1],project(x+w,y,z),project(x-w,y,z)];
   splitFace(cap,split,'#fff4d5','#479256');
-  cornerCuts(cap,floor,true);
  }
  const drawn=tiles.map(tile=>({
   x:parseFloat(tile.style.left)/100,y:parseFloat(tile.style.top)/100,
