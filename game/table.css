@@ -334,17 +334,23 @@ summary{cursor:pointer;font-weight:780}
 :root:not([data-ui=office]) [data-game=mahjong] .board{gap:.5rem}
 :root:not([data-ui=office]) [data-game=mahjong] .board-head{order:0}
 :root:not([data-ui=office]) [data-game=mahjong] #mahjong-table{order:1}
-:root:not([data-ui=office]) [data-game=mahjong] .hand-area{
-  position:absolute;left:6.4%;right:6.4%;bottom:1.7%;z-index:4;margin:0;background:transparent;padding:0
+[data-ui=immersive] [data-game=mahjong] .hand-area{
+  order:2;position:relative;z-index:4;padding:.25rem 0;margin:0;background:transparent;min-width:0
 }
-:root:not([data-ui=office]) [data-game=mahjong] #handTitle{
+[data-ui=immersive] [data-game=mahjong] .hand-area:not(:has(#hand>.mahjong-piece)){display:none}
+[data-ui=immersive] [data-game=mahjong] #handTitle{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
 }
-:root:not([data-ui=office]) [data-game=mahjong] #hand{
-  display:grid;grid-template-columns:repeat(14,minmax(0,1fr));
-  gap:clamp(1px,.3vw,4px);margin:0
+[data-ui=immersive] [data-game=mahjong] #hand{
+  display:grid;grid-template-columns:repeat(var(--hand-count,14),minmax(0,1fr));
+  justify-items:center;gap:clamp(1px,.28vw,4px);margin:0
 }
-:root:not([data-ui=office]) [data-game=mahjong] #hand .mahjong-piece{width:100%}
+[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{width:100%;max-width:5.5rem}
+@media(max-width:40rem){
+  [data-ui=immersive] [data-game=mahjong] .board{grid-template-columns:minmax(0,1fr)}
+  [data-ui=immersive] [data-game=mahjong] .hand-area{width:calc(100vw - .75rem);justify-self:center}
+  [data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{max-width:3.6rem}
+}
 :root:not([data-ui=office]) [data-game=mahjong] #moves{order:3}
 :root:not([data-ui=office]) [data-game=mahjong] #center{order:4}
 :root:not([data-ui=office]) [data-game=mahjong] #result{order:5}
@@ -516,17 +522,4 @@ summary{cursor:pointer;font-weight:780}
  position:absolute;left:50%;top:50%;translate:-50% -50%;
  background:url('./art/mahjong-meld-flat.webp?v=1') var(--face-x) var(--face-y) / 900% 400% no-repeat;
  transform:rotate(var(--flat-rotation,0deg));
-}
-:root[data-ui=immersive] [data-game=mahjong] .hand-area{
- left:var(--hand-left,6.4%);right:auto;top:var(--hand-top,auto);bottom:auto;
-}
-:root[data-ui=immersive] [data-game=mahjong] #hand{
- display:flex;gap:var(--mahjong-hand-gap,.23cqw);
-}
-:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-piece{
- width:var(--mahjong-tile,5.8cqw);height:var(--mahjong-tile-height,7.9cqw);aspect-ratio:auto;
- transform:none;
-}
-:root[data-ui=immersive] [data-game=mahjong] #hand .mahjong-face{
- opacity:0;
 }
