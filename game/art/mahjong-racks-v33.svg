@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="330" viewBox="0 0 144 330">
+  <defs>
+    <linearGradient id="back" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#1f7b40"/>
+      <stop offset="1" stop-color="#14542a"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff5d9"/>
+      <stop offset="1" stop-color="#e5d4ab"/>
+    </linearGradient>
+    <g id="farTile" stroke="#153a25" stroke-width="2.4" stroke-linejoin="round">
+      <path fill="url(#back)" d="M9 101 7 28Q7 20 11 14L17 6Q20 3 25 3H52Q57 3 60 9L65 18Q67 22 67 27L65 100Q65 106 60 107H14Q9 107 9 101Z"/>
+      <path fill="url(#ivory)" stroke-width="1.5" d="m9 22 7-14q3-4 9-4h26q5 0 8 5l6 13q-3-3-8-3H16q-4 0-7 3Z"/>
+      <path fill="none" stroke="#529a54" stroke-width="1.7" d="M14 30q0-5 6-5h34q5 0 7 4"/>
+    </g>
+    <!-- Adjacent tile centers differ by (-13.5, 40.92) in this cell. -->
+    <g id="sideTile" stroke="#173e28" stroke-width="1.7" stroke-linejoin="round">
+      <path fill="#226039" d="M53 5 39.5 45.92 47.5 99.92 61 59Z"/>
+      <path fill="var(--end-face, #18552e)" d="M14.5 45.92H39.5L47.5 99.92H22.5Z"/>
+      <path fill="url(#ivory)" d="M28 5H53L39.5 45.92H14.5Z"/>
+      <path fill="none" stroke="#529358" stroke-width="1.25" d="M53.6 13 42.4 46.9"/>
+    </g>
+  </defs>
+  <use href="#farTile"/>
+  <use href="#farTile" x="72"/>
+  <use href="#sideTile" y="110"/>
+  <g transform="translate(72 110)"><use href="#sideTile" style="--end-face:#dfcea4"/></g>
+  <g transform="translate(72 220) scale(-1 1)"><use href="#sideTile"/></g>
+  <g transform="translate(144 220) scale(-1 1)"><use href="#sideTile" style="--end-face:#dfcea4"/></g>
+</svg>

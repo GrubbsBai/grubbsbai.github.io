@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>海龟汤 · 摸鱼搭子</title><script src="../interface.js?v=81"></script><link rel="stylesheet" href="../table.css?v=15"><script type="module" src="../table-ui.js?v=80"></script><link rel="stylesheet" href="../workbook.css?v=81">
+</head>
+<body data-game="soup">
+<header class="bar"><a href="../">返回摸鱼搭子</a><span class="mark">海龟汤</span><a href="../../">个人主页</a><div class="ui-switch" role="group" aria-label="界面样式"><button type="button" data-ui-choice="immersive" aria-pressed="true">沉浸模式</button><button type="button" data-ui-choice="office" aria-pressed="false">摸鱼模式</button></div></header>
+<main class="shell">
+<section class="banner"><h1>海龟汤</h1><p>读汤面、提问，一起还原故事。</p></section>
+<p id="status" class="status" role="status" hidden></p>
+<section id="entrance" class="lobby-grid">
+<form id="create" class="panel">
+<h2>创建房间</h2><label>房间名称<input name="roomName" maxlength="24" required autocomplete="off"></label>
+<label class="password-option"><input type="checkbox" name="passwordProtected"> 设置密码</label>
+<label data-room-password hidden>房间密码<input type="password" name="password" minlength="4" maxlength="64" autocomplete="new-password" disabled></label>
+<button class="primary">创建房间</button>
+</form>
+<form id="join" class="panel">
+<div class="bar-line"><h2>加入房间</h2><button type="button" id="refresh">刷新房间</button></div>
+<p id="directoryStatus">正在加载房间…</p><ul id="directory" class="directory" aria-label="现有房间"></ul>
+<label>房间号<input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters"></label>
+<label>房间密码<input type="password" name="password" maxlength="64" autocomplete="current-password" placeholder="公开房间无需填写"></label><button class="primary">加入房间</button>
+</form>
+</section>
+<section id="room" hidden>
+<div class="panel bar-line"><div><h2 id="code"></h2><small id="room-id"></small><p id="progress"></p></div><div class="actions"><button id="copy-room-invite" type="button" hidden>复制邀请链接</button><button id="back" type="button">返回大厅</button><button id="withdraw" type="button" hidden>退出房间</button><button id="close" type="button" hidden>关闭房间</button></div></div>
+<form id="nickname" class="panel" hidden><label>你的昵称<input name="name" autocomplete="nickname" maxlength="18" required></label><button class="primary">进入房间</button></form>
+<div id="roster" class="panel" hidden>
+<h3>玩家</h3><ul id="players" class="players"></ul><p id="waiting"></p>
+<div class="actions table-actions"><button id="start" class="primary" type="button" hidden>开始游戏</button><button id="prepare" type="button" hidden>返回准备阶段</button></div>
+</div>
+<section id="board" class="board" hidden aria-label="海龟汤问答">
+<div class="board-head"><h3 id="notice"></h3><span id="timer" role="timer" hidden></span></div>
+<div id="center"></div>
+<div class="soup-progress">
+<label for="soup-progress-bar" id="soup-progress-label">正在整理线索…</label>
+<progress id="soup-progress-bar" max="1"></progress>
+</div>
+<section class="soup-conversation" aria-labelledby="soup-conversation-title">
+<h4 id="soup-conversation-title">本题问答</h4>
+<ol id="soup-chat" role="log" class="soup-chat" aria-label="问答记录"></ol>
+<form id="soup-question" class="soup-question">
+<label>向 AI 主持人提问<input name="text" type="text" inputmode="text" enterkeyhint="send" maxlength="300" required autocomplete="off"></label>
+<button id="soup-send" type="submit" class="primary">发送</button>
+</form>
+<p id="soup-send-status" role="status"></p>
+<p id="soup-key-status" hidden>AI 判题尚未配置 API Key。</p>
+</section>
+<div id="soup-host-actions" class="actions" hidden>
+<button id="soup-reveal" type="button">揭晓汤底</button>
+<button id="soup-skip" type="button">换一题</button>
+</div>
+<div id="result" class="result" hidden></div>
+
+</section>
+</section>
+<details class="panel rules"><summary>题目参考</summary><p>部分故事参考「汤很热」的经典情境与题目合集，本站重写汤面和汤底并整理了可验证的线索。</p><p><a href="https://tanghenre.com/topics/classic">经典情境合集</a> · <a href="https://tanghenre.com/topics/answers">题目与答案合集</a></p></details>
+</main>
+</body>
+</html>

@@ -1,0 +1,223 @@
+.workbook-only{display:none}
+:root[data-sheet]{
+ --ink:#000;--muted:#000;--edge:#111;--line:#111;--paper:#fff;
+ --sheet-font:14px;--sheet-link:#0000ee;
+ background:white;color:black;font:var(--sheet-font) Arial,"Microsoft YaHei",sans-serif
+}
+[data-sheet] :is(body,main){margin:0;padding:0;width:100%;max-width:none;background:white;color:black}
+[data-sheet] :is(header,.bar,.topbar){
+ position:static;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ width:100%;padding:0;gap:0;background:white;border:0;border-bottom:1px solid #111;box-shadow:none
+}
+[data-sheet] :is(.art,.cover-art,.brand-mark,.mode-icon,.avatar,.danmu-layer){display:none!important}
+[data-sheet] :is(main,header) :is(h1,h2,h3,h4,p,small,span,b,strong,label,button,input,select,textarea,li,a,summary){
+ font:inherit;color:black;box-shadow:none;text-shadow:none;text-align:center
+}
+[data-sheet] :is(main,header) :is(h1,h2,h3,h4,strong,b,th){font-weight:bold}
+[data-sheet] :is(main,header) :is(a,button,summary){
+ color:var(--sheet-link);text-decoration:underline;text-underline-offset:.13em;background:white;
+ border:0;border-radius:0;box-shadow:none;transform:none;filter:none;min-height:0
+}
+[data-sheet] :is(main,header) button:disabled{color:#555}
+[data-sheet] :is(main,header) :is(a,button,summary,input,select,textarea):focus-visible{
+ outline:1px solid #111;outline-offset:-2px
+}
+[data-sheet] :is(main,header) :is(input,select,textarea){
+ min-width:0;max-width:100%;background:white;border:1px solid #111;border-radius:0;padding:.2rem
+}
+[data-sheet] :is(main,header) :is(a,button,summary,input,select,textarea){accent-color:#000}
+[data-sheet] :is(.sheet-table, .gomoku-grid){
+ width:100%;border-collapse:collapse;background:white;color:black;border-radius:0;box-shadow:none
+}
+[data-sheet] .sheet-table{margin:0;table-layout:auto}
+[data-sheet] .sheet-table td{
+ padding:.22rem .36rem;border:1px solid #111;vertical-align:middle;text-align:center;overflow-wrap:anywhere
+}
+[data-sheet] .sheet-table td:has(>.sheet-table){padding:0}
+[data-sheet] .sheet-table td:has(>[hidden]):not(:has(>:not([hidden]))){display:none}
+[data-sheet] .sheet-table tbody tr:not(.sheet-empty-row):not(:has(>td:not(.sheet-row-number)>:not([hidden]))){display:none}
+[data-sheet] .sheet-main{counter-reset:sheet-row;table-layout:fixed}
+[data-sheet] .sheet-main>thead th{padding:.18rem;border:1px solid #ddd;background:#f2f2f2;font-weight:400}
+[data-sheet] .sheet-main>thead th:first-child{width:2.4rem}
+[data-sheet] .sheet-main>tbody>tr{counter-increment:sheet-row}
+[data-sheet] .sheet-main>tbody>tr>.sheet-row-number{
+ padding:.2rem;width:2.4rem;border-color:#ddd;background:#f2f2f2
+}
+[data-sheet] .sheet-row-number::before{content:counter(sheet-row)}
+[data-sheet] :is(.panel,.board,.banner,.intro,.studio,.room-head,.turn,.hand-area,.result,.undercover-word,.undercover-record,.soup-conversation,details,dialog,.chat-log,.player,.mode-tile,.game-card){
+ min-height:0;width:auto;max-width:none;margin:0;padding:0;gap:0;
+ border:0;border-radius:0;box-shadow:none;background:white;color:black;transform:none
+}
+[data-sheet] :is(.sheet-table td>section,.sheet-table td>form,.sheet-table td>aside,.sheet-table td>.actions,.sheet-table td>.board,.sheet-table td>.bar-line,.sheet-table td>.mode-grid,.sheet-table td>.undercover-room-summary){
+ display:block
+}
+[data-sheet] :is(.sheet-table td>.game-card,.sheet-table td>.mode-tile){display:block}
+[data-sheet] :is(main,header) :is(h1,h2,h3,h4,p,ul,ol,label){margin:0}
+[data-sheet] .sheet-table td>label{display:flex;align-items:center;justify-content:center;gap:.32rem;flex-wrap:wrap}
+[data-sheet] .sheet-table td>label :is(input:not([type=checkbox]),select){width:auto;max-width:min(100%,14rem)}
+[data-sheet] .sheet-table td>.panel:has(>.sheet-table){padding:0}
+[data-sheet] :is(.game-card,.mode-tile):hover{background:white;box-shadow:none;transform:none}
+[data-sheet] :is(.game-card,.mode-tile) .sheet-table td:last-child{color:var(--sheet-link)}
+[data-sheet] :is(.player,.directory li,.chat-log li,#undercover-ballots li,.soup-chat li){
+ margin:0;padding:.24rem .4rem;border:1px solid #111;border-radius:0;background:white;color:black
+}
+[data-sheet] :is(.players,.directory,.chat-log,.soup-chat,#undercover-ballots){margin:0;padding:0;gap:0;list-style:none}
+[data-sheet] .chat-log{min-height:7rem}
+[data-sheet] #chat-panel.floating{position:static;width:auto;max-height:none;overflow:visible}
+[data-sheet] #chat-grip{pointer-events:none;cursor:default}
+[data-sheet] #chat-reset{display:none!important}
+[data-sheet] #chat-form{display:block;position:relative}
+[data-sheet] #emoji-toggle{font-size:0}
+[data-sheet] #emoji-toggle::after{content:"表情";font-size:var(--sheet-font)}
+[data-sheet] .emoji-picker{border-radius:0;background:white;border-color:#111}
+[data-sheet] :is(.undercover-word,#timer,.countdown,.turn-label,.word-hint,.workbook-covered-card,.player.current,.player[data-current=true],.player[data-drawing=true]){
+ background:white;color:black;border-radius:0;box-shadow:none
+}
+[data-sheet] #undercover-round{display:inline}
+[data-sheet] .gomoku-grid{padding:0;border:1px solid #111;gap:0}
+[data-sheet] .gomoku-cell{border:1px solid #111;border-radius:0;background:white;padding:0}
+[data-sheet] .gomoku-cell::before,[data-sheet] .gomoku-cell::after{display:none}
+[data-sheet] .gomoku-cell[data-stone=black]::after,[data-sheet] .gomoku-cell[data-stone=white]::after{
+ display:block;content:"黑";width:auto;aspect-ratio:auto;background:none;border:0;outline:0;color:black;font:inherit;font-weight:bold
+}
+[data-sheet] .gomoku-cell[data-stone=white]::after{content:"白"}
+[data-sheet] .gomoku-cell:is(.last-stone,.winning-stone){outline:1px solid black;outline-offset:-2px}
+[data-sheet] .studio canvas,[data-sheet] .studio:not(.no-grid) canvas{
+ max-width:100%;border:1px solid #111;border-radius:0;
+ background:linear-gradient(to right,#ddd 1px,transparent 1px),linear-gradient(to bottom,#ddd 1px,transparent 1px),white;
+ background-size:20px 20px
+}
+@media(max-width:39rem){
+ [data-sheet] .sheet-table td{padding:.18rem .22rem}
+ [data-sheet] .sheet-main>thead th:first-child{width:1.65rem}
+}
+[data-sheet] table.gomoku-grid{display:table;table-layout:fixed;width:min(100%,34rem)}
+[data-sheet] table.gomoku-grid td{border:1px solid #111;padding:0}
+[data-sheet] table.gomoku-grid button{width:100%;text-decoration:none}
+
+[data-sheet][data-ui=office] :is(main,header) :is(a,button,button.primary,summary){color:var(--sheet-link);background:white;text-decoration:underline}
+[data-sheet][data-ui=office] :is(main,header) button:disabled{color:#555}
+
+/* One column grid with explicit borders and merged cells. */
+[data-sheet] body{--sheet-gutter:36px;--sheet-row-height:26px}
+[data-sheet] .sheet-table{table-layout:fixed;border-spacing:0}
+[data-sheet] .sheet-table col.sheet-gutter{width:var(--sheet-gutter)}
+[data-sheet] .sheet-table col.sheet-column-a{width:10.9%}
+[data-sheet] .sheet-table col.sheet-column-c{width:17.2%}
+[data-sheet] .sheet-main{min-width:960px}
+[data-sheet] main:has(>.sheet-main){overflow-x:auto}
+[data-sheet] .sheet-table td,
+[data-sheet] .sheet-main>thead th{
+ height:var(--sheet-row-height);padding:.16rem .26rem;vertical-align:middle
+}
+[data-sheet] .sheet-table td.sheet-bordered{border:1px solid #111}
+[data-sheet] .sheet-table td.sheet-blank{border:1px solid #d5d5d5;background:white}
+[data-sheet] .sheet-main>tbody>tr>.sheet-row-number{
+ width:var(--sheet-gutter);padding:0;font-size:12px;text-align:center
+}
+[data-sheet] .sheet-table td:has(.sheet-table){padding:0;border-color:#d5d5d5}
+[data-sheet] .sheet-table td:has(.sheet-table) .sheet-table{margin:0}
+[data-sheet] .hub>header,
+[data-sheet] .hub main>:is(.banner,.game-grid){display:none!important}
+[data-sheet] .hub .sheet-main td:not(.sheet-row-number){text-align:left}
+[data-sheet] .hub .sheet-main :is(h1,h2,p,strong,a,button){
+ margin:0;padding:0;text-align:left;line-height:1.25;font-size:13px
+}
+[data-sheet] .hub .sheet-main :is(h1,h2,strong){font-weight:700}
+[data-sheet] .hub .sheet-main a,
+[data-sheet] .hub .sheet-main button{display:inline;color:#0000ee;text-decoration:underline}
+[data-sheet] .hub .sheet-main button[aria-pressed=true]{font-weight:700}
+
+[data-sheet] .hub .sheet-main .mark{color:black;font-weight:700;text-decoration:none}
+
+/* In game sheets, the data grid owns the borders. Controls render as text. */
+.sheet-text-control,.sheet-drawing{display:none}
+[data-sheet] body>header{display:none!important}
+[data-sheet] main .sheet-table td:has(>.sheet-table),
+[data-sheet] main .sheet-table td:has(>:is(section,form,aside,div):not([hidden])>.sheet-table){padding:0;border-color:#111}
+[data-sheet] main .sheet-table td>.sheet-table{width:100%}
+[data-sheet] .sheet-text-control{display:inline}
+[data-sheet] .sheet-original-control{
+ position:absolute!important;inline-size:1px!important;block-size:1px!important;
+ opacity:0;margin:0;padding:0;pointer-events:none;clip-path:inset(50%)
+}
+[data-sheet] main :is(input:not([type=checkbox],[type=color]),textarea,select){
+ background:transparent;border:0;border-bottom:1px solid #111;border-radius:0;
+ font:inherit;box-shadow:none;min-width:0
+}
+[data-sheet] main :is(progress,.brand-mark,.mode-icon,.avatar,img,svg,.danmu-layer){display:none!important}
+[data-sheet] .soup-progress{padding:.15rem}
+[data-sheet] :is(.status,#status,.soup-reply,.room-invite,.waiting,.word-hint,.turn-label,.countdown,#timer,.gamemode,.result,.chat-log,.player,.ranking li,.directory li,.soup-chat li,.table-row){
+ border:0;border-radius:0;background:white!important;color:black!important;box-shadow:none
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots){
+ display:table;width:100%;border-collapse:collapse;table-layout:auto
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li{
+ display:table-row;border-bottom:1px solid #111
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li>*{
+ display:table-cell;vertical-align:middle;border-inline-end:1px solid #111;padding:.2rem .3rem
+}
+[data-sheet] :is(.soup-chat,.chat-log,.directory,.players,.ranking,#undercover-ballots)>li>:last-child{border-inline-end:0}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group,.poker-raise-chips){
+ gap:0;justify-content:center
+}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group)> :is(.holdem-card,.piece){
+ border-radius:0;border:1px solid #111;margin:0;padding:.2rem .28rem;
+ width:auto;height:auto;min-height:0;font:inherit;background:white;box-shadow:none;transform:none
+}
+[data-sheet] :is(.holdem-cards,.hand,.piece-group)>button.piece[aria-pressed=true]{font-weight:700}
+[data-sheet] .palette button[data-color]{width:auto;height:auto;border-radius:0;padding:.15rem;background:white!important}
+[data-sheet] .palette button[data-color]::after{content:attr(aria-label)}
+[data-sheet] .palette button[aria-pressed=true]{font-weight:700}
+[data-sheet] .studio .editor-bar{display:none}
+[data-sheet] .canvas-frame,[data-sheet] #replay figure{position:relative;container-type:inline-size}
+[data-sheet] .canvas-frame canvas{opacity:0}
+[data-sheet] #replay canvas:has(+.sheet-drawing){display:none}
+[data-sheet] .sheet-drawing{
+ display:block;margin:0;color:black;background:white;white-space:pre;text-align:left;
+ font-family:"Segoe UI Symbol",monospace;font-weight:400;
+ font-size:2.5cqw;line-height:3.9cqw;letter-spacing:0;overflow:hidden;pointer-events:none
+}
+[data-sheet] .canvas-frame>.sheet-drawing{position:absolute;inset:0;display:grid;place-content:start center}
+[data-sheet] #replay .sheet-drawing{width:100%;text-align:center}
+[data-sheet] #emoji-picker{background:white;border:1px solid #111;border-radius:0}
+
+/* Poker entrance uses the seven equal columns of the reference worksheet. */
+[data-sheet] main:has(>.poker-entrance-sheet)>:is(.banner,#entrance){display:none!important}
+[data-sheet] .sheet-main.poker-entrance-sheet{
+ --sheet-gutter:41px;--sheet-row-height:26px;
+ width:756px;min-width:756px;font-size:13px;
+}
+[data-sheet] .poker-entrance-sheet col:not(.sheet-gutter){width:102px}
+[data-sheet] .poker-entrance-sheet>tbody>tr{display:table-row!important}
+[data-sheet] .poker-entrance-sheet>tbody>tr>td{display:table-cell!important;height:26px;padding:0 4px}
+[data-sheet] .poker-entrance-sheet>tbody>tr>.sheet-row-number{font-size:13px}
+[data-sheet] .poker-entrance-sheet :is(button,input,label,p,h1,h2,span,a){font-size:inherit;line-height:1.2;margin:0}
+[data-sheet] .poker-entrance-sheet :is(button,#status){padding:0}
+[data-sheet] .poker-entrance-sheet input:not([type=checkbox]){width:84px;max-width:100%;padding:0}
+[data-sheet] .poker-entrance-sheet input::placeholder{color:transparent}
+[data-sheet] .poker-entrance-sheet input[type=number]{appearance:textfield}
+[data-sheet] .poker-entrance-sheet input::-webkit-inner-spin-button{appearance:none}
+[data-sheet] .poker-entrance-sheet .mark{font-weight:400}
+
+[data-sheet] main:has(>.poker-room-sheet)>.banner,
+[data-sheet] main:has(>.poker-room-sheet)>#room{display:none!important}
+[data-sheet] .sheet-main.poker-room-sheet{
+ --sheet-gutter:41px;--sheet-row-height:26px;
+ width:756px;min-width:756px;font-size:13px;
+}
+[data-sheet] .poker-room-sheet col:not(.sheet-gutter){width:102px}
+[data-sheet] .poker-room-sheet :is(button,input,label,p,h1,h2,h3,span,small,strong,b,a){font-size:13px;line-height:1.2;margin:0}
+[data-sheet] .poker-room-sheet :is(button,#status){padding:0}
+[data-sheet] .poker-room-sheet td>label{display:inline}
+[data-sheet] .poker-room-sheet td>label input{width:84px}
+[data-sheet] #poker-rules .poker-rules-header{display:none}
+[data-sheet] #poker-rules{width:min(756px,95vw);padding:0;border:1px solid #111;border-radius:0;font-size:13px}
+[data-sheet] #poker-rules form[method=dialog]{display:block}
+[data-sheet] .poker-room-sheet>tbody>tr>td{height:26px;padding:0 4px}
+[data-sheet] .poker-room-sheet>tbody>tr.sheet-empty-row>td{border-color:#d5d5d5}
+[data-sheet] .poker-room-sheet>tbody>tr:not(.sheet-empty-row):has(>td.sheet-bordered:not(:empty)){display:table-row}
+[data-sheet] .poker-room-sheet>tbody>tr>td:has(>[hidden]){display:table-cell}
+[data-sheet] .poker-room-sheet .sheet-row-number{font-size:13px}

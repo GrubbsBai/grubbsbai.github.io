@@ -1,0 +1,47 @@
+.trpg-card .art{--art-fill:#e5d9f7;--art-tilt:3deg}
+[data-ui=immersive] body[data-game=trpg]{background:#f1eaf8}
+[data-ui=immersive] [data-game=trpg] .banner{
+  background:#dfcdf3 url(./art/trpg.webp?v=2) right .6rem center / auto 112% no-repeat;
+  padding-inline-end:35%;
+}
+[data-game=trpg] .board{color:var(--ink);background:var(--paper)}
+[data-ui=immersive] [data-game=trpg] .board{background:#ddccef}
+[data-game=trpg] .board .panel{display:grid;gap:.65rem;min-width:0}
+[data-game=trpg] .board :is(p,td){overflow-wrap:anywhere;line-height:1.55}
+[data-game=trpg] .board :is(input,select){min-width:0;max-width:100%}
+[data-game=trpg] .board select{
+  font:inherit;color:inherit;background:white;border:1px solid var(--edge);border-radius:.35rem;padding:.45rem;
+}
+.trpg-inline{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}
+.trpg-log{max-height:24rem;overflow:auto}
+.trpg-log table{width:100%;table-layout:fixed;border-collapse:collapse}
+.trpg-log :is(th,td){text-align:start;padding:.35rem .5rem;vertical-align:top;border-bottom:1px solid var(--edge)}
+.trpg-log th:first-child{width:4rem}
+.trpg-log th:nth-child(2){width:8rem}
+:root:not([data-sheet]) [data-game=trpg] .board form{
+  display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;
+}
+:root:not([data-sheet]) :is(#trpg-speech,#trpg-end-form) label{flex:1 1 14rem}
+[data-sheet] [data-game=trpg] .board .panel{display:block;padding:0}
+[data-sheet] [data-game=trpg] .board select{border-radius:0}
+[data-sheet] .trpg-log :is(th,td){border:1px solid #111;text-align:center;padding:.18rem .25rem}
+@media(max-width:36rem){
+  [data-ui=immersive] [data-game=trpg] .banner{background-image:none;padding-inline-end:1.2rem}
+  .trpg-log th:first-child{width:3rem}
+  .trpg-log th:nth-child(2){width:5rem}
+}
+
+[data-game=trpg] :is(#trpg-people,#trpg-objects,#trpg-action-hints,.trpg-log td:last-child){white-space:pre-line}
+
+:root:not([data-sheet]) .trpg-inventory{display:flex;flex-wrap:wrap;gap:.45rem}
+:root:not([data-sheet]) .trpg-inventory button[aria-pressed=true]{background:var(--blue,#e5d9f7);outline:2px solid currentColor;outline-offset:-2px}
+:root:not([data-sheet]) .trpg-action-field{flex:1 1 14rem;min-width:0}
+:root:not([data-sheet]) .trpg-action-composer{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.35rem;border:1px solid var(--edge);border-radius:.45rem;background:var(--paper)}
+:root:not([data-sheet]) .trpg-action-composer input{flex:1 1 9rem;width:0;min-width:6rem!important;border:0!important;padding:.35rem;outline-offset:0;background:transparent;color:inherit}
+:root:not([data-sheet]) #trpg-selected-items{display:flex;flex-wrap:wrap;gap:.3rem}
+:root:not([data-sheet]) .trpg-item-tag{display:inline-flex;align-items:center;gap:.2rem;background:#e5e7ef;color:#21314a;border-radius:.35rem;padding:.15rem .35rem;font-size:.9em}
+:root:not([data-sheet]) .trpg-item-tag button{padding:0 .2rem;border:0;background:transparent;color:inherit;min-height:0;font-size:1em}
+:root:not([data-sheet]) .trpg-event-row td{font-weight:600}
+:root:not([data-sheet]) #trpg-event-status{padding:.45rem .65rem;border-left:3px solid #6c7fbb;background:#eef1f8;color:#27334c;font-weight:600}
+[data-sheet] .trpg-inventory button{margin-inline:.25rem}
+[data-sheet] .trpg-item-tag{display:inline-flex;gap:.2rem;align-items:center;margin-inline:.25rem}

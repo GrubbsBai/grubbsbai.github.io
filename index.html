@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="GrubbsBai 的个人主页，分享项目、开发笔记和技术学习资源。">
+<title>GrubbsBai · 个人主页</title>
+<style>
+:root{color-scheme:light;--ink:#182d29;--muted:#52645d;--green:#16533f;--line:#d8e2da;--paper:#f8faf5;--white:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0}
+a{color:var(--green);text-underline-offset:.24em}
+a:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.shell{width:min(calc(100% - 2rem),70rem);margin-inline:auto}
+.site-header,.site-footer,.section-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.site-header{min-height:4.5rem;border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;align-items:center;gap:.6rem;color:var(--ink);font-weight:800;text-decoration:none}
+.brand-mark{background:var(--green);color:white;border-radius:.5rem;padding:.35rem .45rem;font-family:monospace}
+nav{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem}
+nav a{font-size:.89rem;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);align-items:center;gap:2rem;margin:1.65rem 0 3.5rem;padding:clamp(1.4rem,5vw,4rem);border:1px solid #cadbcc;border-radius:1.65rem;background:radial-gradient(ellipse at 95% 10%,#d9ece0,transparent 58%),#eef5e9}
+h1{font-size:clamp(2.6rem,7vw,5.25rem);line-height:1.02;margin:0;letter-spacing:-.075em;overflow-wrap:anywhere}
+.hero p{margin:1.15rem 0 1.5rem;line-height:1.75;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.7rem;padding:.55rem .8rem;border:1px solid #b8cdbf;border-radius:.55rem;text-decoration:none;font-size:.9rem;font-weight:700;background:#f8fcf7}
+.button.primary{background:var(--green);color:white;border-color:var(--green)}
+.button:hover{box-shadow:0 0 0 3px #88a99848}
+.project{background:#153c33;color:#e3f5ea;border:1px solid #0c2e25;border-radius:1rem;padding:1.25rem;box-shadow:.45rem .5rem 0 #bad3c3}
+.project .project-kind{color:#b4d8c4;font: .78rem ui-monospace,monospace}
+.project h2{margin:.8rem 0 0;font-size:clamp(1.5rem,4vw,2.3rem)}
+.project p{color:#d5e9df;margin:.55rem 0 1rem;font-size:.9rem}
+.project a{color:#fff3c5;font-weight:700}
+.section-heading{align-items:end;margin-bottom:1rem}
+.section-heading h2{margin:0;font-size:clamp(1.45rem,4vw,2.1rem);letter-spacing:-.04em}
+.section-heading p{margin:0;color:var(--muted);font-size:.88rem}
+.resources{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}
+.resource{border:1px solid var(--line);border-radius:1rem;background:var(--white);padding:1rem;min-width:0}
+.resource h3{display:flex;align-items:center;gap:.6rem;margin:0 0 .45rem;font-size:1rem}
+.resource-icon{background:var(--tint,#e1f1e6);color:#243e36;border-radius:.5rem;padding:.42rem .5rem;font:700 .76rem ui-monospace,monospace}
+.resource ul{list-style:none;padding:0;margin:0}
+.resource li+li{border-top:1px solid #e5ebe6}
+.resource a{position:relative;display:block;padding:.67rem 1.05rem .67rem 0;text-decoration:none;font-size:.89rem;font-weight:750}
+.resource a:hover{text-decoration:underline}
+.resource a::after{content:"↗";position:absolute;right:.12rem;top:.67rem}
+.resource a span{display:block;margin-top:.2rem;color:var(--muted);font-weight:400;font-size:.78rem;line-height:1.5}
+#notes{margin-block:3.2rem}
+.note{border-left:3px solid #7ba692;padding:.25rem 0 .25rem 1rem}
+.note time,.site-footer{font-size:.83rem;color:var(--muted)}
+.note h3{margin:.35rem 0}
+.note p{margin:.3rem 0;color:var(--muted);line-height:1.65}
+.site-footer{border-top:1px solid var(--line);padding-block:1.4rem 2.2rem}
+@media(max-width:56rem){.resources{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:42rem){.hero{grid-template-columns:1fr;gap:1.2rem;margin-bottom:2.3rem}.site-header{flex-wrap:wrap;padding-block:1rem}.section-heading{align-items:start;flex-direction:column;gap:.35rem}}
+@media(max-width:31rem){.resources{grid-template-columns:1fr}}
+</style>
+</head>
+<body id="top">
+<header class="site-header shell">
+<a class="brand" href="./"><span class="brand-mark" aria-hidden="true">G/B</span> GrubbsBai</a>
+<nav aria-label="网站导航"><a href="#learn">学习资源</a><a href="#notes">开发笔记</a><a href="./game/?v=hub">摸鱼搭子</a><a href="https://github.com/GrubbsBai">GitHub ↗</a></nav>
+</header>
+<main class="shell">
+<section class="hero" aria-labelledby="intro">
+<div>
+<h1 id="intro">GrubbsBai</h1>
+<p>分享开发项目、记录实践笔记，也收藏值得反复翻看的技术文档和开源课程。</p>
+<div class="actions"><a class="button primary" href="#learn">浏览学习资源 <span aria-hidden="true">↓</span></a><a class="button" href="https://github.com/GrubbsBai?tab=repositories">查看 GitHub 项目 <span aria-hidden="true">↗</span></a></div>
+</div>
+<article class="project"><span class="project-kind">/game · 网页小游戏</span><h2>摸鱼搭子</h2><p>和朋友开一桌斗地主、德州扑克、麻将，或者来一局你画我猜。</p><a href="./game/?v=hub">进入游戏大厅 <span aria-hidden="true">→</span></a></article>
+</section>
+<section id="learn" aria-labelledby="learn-title">
+<div class="section-heading"><h2 id="learn-title">技术学习资源</h2><p>按技术栈查找官方文档、公开课程和练习。</p></div>
+<div class="resources">
+<article class="resource"><h3><span class="resource-icon" aria-hidden="true">WEB</span>前端基础</h3><ul>
+<li><a href="https://developer.mozilla.org/zh-CN/docs/Learn_web_development">MDN Web 开发课程<span>HTML、CSS、JavaScript 与无障碍基础</span></a></li>
+<li><a href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook<span>类型收窄、泛型与日常类型建模</span></a></li>
+</ul></article>
+<article class="resource" style="--tint:#e7e5f7"><h3><span class="resource-icon" aria-hidden="true">UI</span>前端框架与全栈</h3><ul>
+<li><a href="https://zh-hans.react.dev/learn">React 中文文档<span>组件、状态、交互和内置练习</span></a></li>
+<li><a href="https://fullstackopen.com/en/">Full Stack Open<span>通过项目练习 React、Node.js、API 和测试</span></a></li>
+</ul></article>
+<article class="resource" style="--tint:#f9ebd7"><h3><span class="resource-icon" aria-hidden="true">API</span>后端开发</h3><ul>
+<li><a href="https://nodejs.org/en/learn">Node.js 学习指南<span>从运行时入门到异步、HTTP 和文件系统</span></a></li>
+<li><a href="https://docs.python.org/zh-cn/3/tutorial/">Python 官方教程<span>从语言基础到模块和虚拟环境</span></a></li>
+</ul></article>
+<article class="resource" style="--tint:#dff0f5"><h3><span class="resource-icon" aria-hidden="true">GO</span>Go 与 Rust</h3><ul>
+<li><a href="https://go.dev/tour/welcome/1">A Tour of Go<span>在线练习接口、方法和并发</span></a></li>
+<li><a href="https://doc.rust-lang.org/book/">The Rust Programming Language<span>系统学习所有权、错误处理和并发</span></a></li>
+</ul></article>
+<article class="resource" style="--tint:#f4e6ed"><h3><span class="resource-icon" aria-hidden="true">SQL</span>数据库与部署</h3><ul>
+<li><a href="https://www.postgresql.org/docs/current/tutorial.html">PostgreSQL SQL 教程<span>从查询和连接到事务、窗口函数</span></a></li>
+<li><a href="https://docs.docker.com/learn/">Docker 入门<span>容器、镜像与 Compose 实践</span></a></li>
+</ul></article>
+<article class="resource" style="--tint:#eeeadd"><h3><span class="resource-icon" aria-hidden="true">CLI</span>工程工具</h3><ul>
+<li><a href="https://git-scm.com/book/zh/v2">Pro Git 中文版<span>从日常提交到分支协作和历史整理</span></a></li>
+<li><a href="https://missing.csail.mit.edu/">MIT Missing Semester<span>Shell、编辑器、调试和开发工具公开课</span></a></li>
+</ul></article>
+</div>
+</section>
+<section id="notes" aria-labelledby="notes-title">
+<div class="section-heading"><h2 id="notes-title">开发笔记</h2></div>
+<article class="note"><time datetime="2026-12-11">2026 年 12 月 11 日</time><h3>个人主页开站</h3><p>从一个静态页面开始。后续可以在这里添加项目进展、踩坑记录和学习笔记。</p></article>
+</section>
+</main>
+<footer class="site-footer shell"><span>GrubbsBai</span><a href="#top">回到顶部 ↑</a></footer>
+</body>
+</html>
