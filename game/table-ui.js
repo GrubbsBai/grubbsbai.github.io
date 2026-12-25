@@ -414,16 +414,18 @@ function renderSoup(table,phase) {
  const transcript=JSON.stringify(table.chat);
  if(chat.dataset.transcript!==transcript) {
   chat.dataset.transcript=transcript;
-  chat.replaceChildren(...table.chat.map(({name,question,answer})=>{
+  chat.replaceChildren(...table.chat.map(({name,question,answer,hint})=>{
    const entry=element('li');
    const reply=element('div','','soup-reply');
    reply.append(element('blockquote',name+'：'+question),element('strong','AI 主持人：'+answer));
+   if(hint)reply.append(element('div','提示：'+hint));
    entry.append(reply);
    return entry;
   }));
   chat.scrollTop=chat.scrollHeight;
  }
  show('soup-question',playing&&table.judgeReady);
+ if($('soup-hint'))$('soup-hint').disabled=!table.hintAvailable;
  show('soup-key-status',playing&&!table.judgeReady);
  show('soup-host-actions',playing&&room.host);
  show('result',!playing);
@@ -463,6 +465,7 @@ if(soup) {
   event.preventDefault();
   $('soup-question').requestSubmit();
  });
+ if($('soup-hint'))$('soup-hint').onclick=()=>act('move',{kind:'hint',revision:room.revision});
  $('soup-skip').onclick=()=>act('skip-question',{hand:room.hand});
  $('soup-reveal').onclick=()=>{
   if(confirm('现在为全房间揭晓汤底？')) act('move',{kind:'reveal',revision:room.revision});
